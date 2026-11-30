@@ -8,19 +8,32 @@ import {
   financeGoalContributions,
   financeGoals,
   financePockets,
-  financeTags,
   financeTransactions,
   financeTransfers,
 } from "@/features/finance/schema";
-import { beautyProducts, beautyStores, beautyWishlist } from "@/features/beauty/schema";
+import {
+  beautyProducts,
+  beautyStores,
+  beautyWishlist,
+} from "@/features/beauty/schema";
 import { foodLogs, foodPlaces, foodRecipes } from "@/features/food/schema";
-import { lifeBuyItems, lifeEvents, lifeMemories, lifeNotes, lifeTasks } from "@/features/life/schema";
+import {
+  lifeBuyItems,
+  lifeEvents,
+  lifeMemories,
+  lifeNotes,
+  lifeTasks,
+} from "@/features/life/schema";
 import { ForbiddenError } from "./errors";
 import { runPurge, type PurgeEntry, type PurgeReport } from "./purge-core";
 import { roleAtLeast } from "./tenancy-core";
 import type { HouseholdContext } from "./tenancy";
 
-type SoftDeletableTable = PgTable & { id: AnyPgColumn; householdId: AnyPgColumn; deletedAt: AnyPgColumn };
+type SoftDeletableTable = PgTable & {
+  id: AnyPgColumn;
+  householdId: AnyPgColumn;
+  deletedAt: AnyPgColumn;
+};
 
 /**
  * Every household-owned table with soft delete registers here, CHILDREN BEFORE PARENTS
@@ -34,7 +47,6 @@ export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
   { name: "finance_transactions", table: financeTransactions },
   { name: "finance_transfers", table: financeTransfers },
   { name: "finance_goals", table: financeGoals },
-  { name: "finance_tags", table: financeTags },
   { name: "finance_pockets", table: financePockets },
   { name: "finance_categories", table: financeCategories },
   { name: "finance_accounts", table: financeAccounts },
@@ -61,7 +73,10 @@ export async function purgeSoftDeleted(
   opts: { olderThanDays?: number } = {},
   entries: PurgeEntry<SoftDeletableTable>[] = softDeletableTables,
 ): Promise<PurgeReport> {
-  if (!roleAtLeast(ctx.role, "owner")) throw new ForbiddenError("Only a household owner can permanently delete data");
+  if (!roleAtLeast(ctx.role, "owner"))
+    throw new ForbiddenError(
+      "Only a household owner can permanently delete data",
+    );
 
   const cutoff =
     opts.olderThanDays && opts.olderThanDays > 0
@@ -69,7 +84,10 @@ export async function purgeSoftDeleted(
       : null;
 
   return runPurge(entries, async ({ table }) => {
-    const conditions: (SQL | undefined)[] = [eq(table.householdId, ctx.householdId), isNotNull(table.deletedAt)];
+    const conditions: (SQL | undefined)[] = [
+      eq(table.householdId, ctx.householdId),
+      isNotNull(table.deletedAt),
+    ];
     if (cutoff) conditions.push(lt(table.deletedAt, cutoff));
     const rows = await db
       .delete(table)

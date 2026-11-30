@@ -1,28 +1,99 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { beautyProducts as p } from "@/features/beauty/schema";
-import { productColumns } from "@/features/beauty/server/resources";
-import { useBody } from "@/features/beauty/validation";
+import {
+  beautyProducts as p,
+  beautyProductUnits as u,
+} from "@/features/beauty/schema";
+import {
+  productColumns,
+  unitColumns,
+} from "@/features/beauty/server/resources";
+import { openUnitBody } from "@/features/beauty/validation";
 import { NotFoundError } from "@/server/errors";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 import { idParam } from "@/server/validation";
 
-/**
- * "Use -15%": one atomic UPDATE (no read-modify-write race between the two of you tapping at once).
- * The first use also sets the opened date, which starts the PAO countdown.
- */
 export const POST = defineRoute(
-  { name: "beauty.products.use", auth: "household", params: idParam, body: useBody },
+  {
+    name: "beauty.products.use",
+    auth: "household",
+    params: idParam,
+    body: openUnitBody,
+  },
   async ({ household, params, body }) => {
-    const opened = body.on ? sql`coalesce(${p.openedOn}, ${body.on}::date)` : sql`coalesce(${p.openedOn}, current_date)`;
-    const rows = await db
-      .update(p)
-      .set({ remainingPercent: sql`greatest(0, ${p.remainingPercent} - ${body.percent})`, isBackup: false, openedOn: opened })
-      .where(and(forHousehold(p, household.householdId), eq(p.id, params.id)))
-      .returning({ id: p.id });
-    if (!rows.length) throw new NotFoundError("Product not found");
-    const [out] = await db.select(productColumns()).from(p).where(eq(p.id, params.id));
-    return out;
+    const [product] = await db
+      .select({
+        id: p.id,
+        defaultPaoMonths: p.defaultPaoMonths,
+        defaultPrice: p.defaultPrice,
+        storeId: p.storeId,
+      })
+      .from(p)
+      .where(and(forHousehold(p, household.householdId), eq(p.id, params.id)));
+
+    if (!product) throw new NotFoundError("Product not found");
+
+    const openedDateSql = body.openedDate
+      ? sql`${body.openedDate}::date`
+      : sql`current_date`;
+    const paoMonths = body.paoMonths ?? product.defaultPaoMonths ?? null;
+
+    const [backupUnit] = await db
+      .select({ id: u.id, paoMonths: u.paoMonths })
+      .from(u)
+      .where(
+        and(
+          forHousehold(u, household.householdId),
+          eq(u.productId, product.id),
+          eq(u.status, "backup"),
+        ),
+      )
+      .orderBy(asc(u.createdAt))
+      .limit(1);
+
+    let activeUnitId: string;
+
+    if (backupUnit) {
+      const [updated] = await db
+        .update(u)
+        .set({
+          status: "opened",
+          openedDate: openedDateSql,
+          paoMonths: paoMonths ?? backupUnit.paoMonths,
+        })
+        .where(
+          and(forHousehold(u, household.householdId), eq(u.id, backupUnit.id)),
+        )
+        .returning({ id: u.id });
+      activeUnitId = updated.id;
+    } else {
+      activeUnitId = crypto.randomUUID();
+      await db.insert(u).values({
+        id: activeUnitId,
+        householdId: household.householdId,
+        createdBy: household.userId,
+        productId: product.id,
+        status: "opened",
+        openedDate: openedDateSql,
+        paoMonths,
+        price: product.defaultPrice,
+        storeId: product.storeId,
+      });
+    }
+
+    const [productOut] = await db
+      .select(productColumns())
+      .from(p)
+      .where(and(forHousehold(p, household.householdId), eq(p.id, product.id)));
+
+    const [unitOut] = await db
+      .select(unitColumns())
+      .from(u)
+      .where(
+        and(forHousehold(u, household.householdId), eq(u.id, activeUnitId)),
+      );
+
+    return { product: productOut, openedUnit: unitOut };
   },
 );

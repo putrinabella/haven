@@ -1,59 +1,124 @@
-import { and, asc, eq, gte, isNull, lt, sum } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { z } from "zod";
 import { db } from "@/db";
-import { financeAccounts as a, financeTransactions as t } from "@/features/finance/schema";
-import { accountBalance } from "@/features/finance/server/queries";
-import { rangeQuery } from "@/features/finance/validation";
+import {
+  financeAccounts,
+  financeCategories,
+  financePockets,
+  financeTransactions as tx,
+} from "@/features/finance/schema";
+import {
+  accountBalance,
+  pocketSpent,
+} from "@/features/finance/server/resources";
+import { isoDate } from "@/features/finance/validation";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 
-/**
- * Totals per currency (amounts in different currencies are never added together).
- *  - balance: all non-archived accounts, right now
- *  - income / expense: completed transactions in [from, to)
- * Pocket budgets for the same range: GET /finance/pockets?from&to
- */
+const summaryQuery = z
+  .object({
+    from: isoDate.optional(),
+    to: isoDate.optional(),
+  })
+  .refine((v) => (!v.from && !v.to) || (Boolean(v.from) && Boolean(v.to)), {
+    message: "Provide both `from` and `to`, or neither",
+  })
+  .refine((v) => !v.from || !v.to || v.from < v.to, {
+    message: "`from` must be before `to`",
+    path: ["from"],
+  });
+
+function defaultMonthRange(): { from: Date; to: Date } {
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return { from, to };
+}
+
 export const GET = defineRoute(
-  { name: "finance.summary", auth: "household", query: rangeQuery },
+  { name: "finance.summary", auth: "household", query: summaryQuery },
   async ({ household, query }) => {
-    const hid = household.householdId;
+    const { from, to } =
+      query.from && query.to
+        ? { from: new Date(query.from), to: new Date(query.to) }
+        : defaultMonthRange();
 
-    const perAccount = db
-      .select({ currency: a.currency, balance: accountBalance.as("balance") })
-      .from(a)
-      .where(and(forHousehold(a, hid), eq(a.isArchived, false)))
-      .as("per_account");
-    const balances = await db
-      .select({ currency: perAccount.currency, total: sum(perAccount.balance) })
-      .from(perAccount)
-      .groupBy(perAccount.currency)
-      .orderBy(asc(perAccount.currency));
+    const periodFilter = and(
+      forHousehold(tx, household.householdId),
+      eq(tx.status, "completed"),
+      gte(tx.occurredAt, from),
+      lt(tx.occurredAt, to),
+    );
 
-    const flows = await db
-      .select({ currency: a.currency, type: t.type, total: sum(t.amount) })
-      .from(t)
-      .innerJoin(a, eq(a.id, t.accountId))
+    const [totalsRow] = await db
+      .select({
+        income: sql<string>`coalesce(sum(case when ${tx.type} = 'income' then ${tx.amount} else 0 end), 0)`,
+        expense: sql<string>`coalesce(sum(case when ${tx.type} = 'expense' then ${tx.amount} else 0 end), 0)`,
+        net: sql<string>`coalesce(sum(case when ${tx.type} = 'income' then ${tx.amount} else -${tx.amount} end), 0)`,
+      })
+      .from(tx)
+      .where(periodFilter);
+
+    const accountsList = await db
+      .select({
+        id: financeAccounts.id,
+        name: financeAccounts.name,
+        type: financeAccounts.type,
+        currency: financeAccounts.currency,
+        balance: accountBalance,
+        isArchived: financeAccounts.isArchived,
+      })
+      .from(financeAccounts)
       .where(
         and(
-          eq(t.householdId, hid),
-          isNull(t.deletedAt),
-          eq(t.status, "completed"),
-          gte(t.occurredAt, query.from),
-          lt(t.occurredAt, query.to),
+          forHousehold(financeAccounts, household.householdId),
+          eq(financeAccounts.isArchived, false),
         ),
       )
-      .groupBy(a.currency, t.type);
+      .orderBy(asc(financeAccounts.name));
 
-    const byCurrency = new Map<string, { currency: string; balance: string; income: string; expense: string }>();
-    const row = (currency: string) => {
-      let r = byCurrency.get(currency);
-      if (!r) byCurrency.set(currency, (r = { currency, balance: "0", income: "0", expense: "0" }));
-      return r;
+    const pocketsList = await db
+      .select({
+        id: financePockets.id,
+        name: financePockets.name,
+        monthlyBudget: financePockets.monthlyBudget,
+        spent: pocketSpent(from, to),
+        color: financePockets.color,
+        iconSlug: financePockets.iconSlug,
+      })
+      .from(financePockets)
+      .where(forHousehold(financePockets, household.householdId))
+      .orderBy(asc(financePockets.sortOrder), asc(financePockets.name));
+
+    const expenseByCategory = await db
+      .select({
+        categoryId: financeCategories.id,
+        name: financeCategories.name,
+        color: financeCategories.color,
+        iconSlug: financeCategories.iconSlug,
+        total: sql<string>`coalesce(sum(${tx.amount}), 0)`,
+      })
+      .from(tx)
+      .innerJoin(financeCategories, eq(tx.categoryId, financeCategories.id))
+      .where(and(periodFilter, eq(tx.type, "expense")))
+      .groupBy(
+        financeCategories.id,
+        financeCategories.name,
+        financeCategories.color,
+        financeCategories.iconSlug,
+      )
+      .orderBy(desc(sql`sum(${tx.amount})`));
+
+    return {
+      period: { from: from.toISOString(), to: to.toISOString() },
+      totals: {
+        income: totalsRow?.income ?? "0",
+        expense: totalsRow?.expense ?? "0",
+        net: totalsRow?.net ?? "0",
+      },
+      accounts: accountsList,
+      pockets: pocketsList,
+      expenseByCategory,
     };
-    for (const b of balances) row(b.currency).balance = b.total ?? "0";
-    for (const f of flows) {
-      const key: "income" | "expense" = f.type;
-      row(f.currency)[key] = f.total ?? "0";
-    }
-    return { from: query.from, to: query.to, currencies: [...byCurrency.values()] };
   },
 );

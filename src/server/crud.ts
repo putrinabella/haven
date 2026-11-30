@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, type SQL } from "drizzle-orm";
+import { and, count, eq, ilike, or, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, SelectedFields } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
@@ -34,26 +34,29 @@ export interface CrudConfig<
   update: U;
   /** List filters. With `paginate` it must also contain page and size (see pageQuery). */
   query?: Q;
-  filter?: (q: NonNullable<Q> extends z.ZodType ? z.infer<NonNullable<Q>> : never) => SQL | undefined;
+  /** Optional columns matched with case-insensitive `ilike` when `query.search` is provided. */
+  searchableColumns?: () => AnyPgColumn[];
+  filter?: (
+    q: NonNullable<Q> extends z.ZodType ? z.infer<NonNullable<Q>> : never,
+  ) => SQL | undefined;
   orderBy: () => (SQL | AnyPgColumn)[];
   paginate?: boolean;
   /** Message for a unique-index violation (duplicate name). */
   conflictMessage?: string;
   /** Cross-row checks (references belong to this household, ...). Runs on create and update with the input. */
-  check?: (ctx: { householdId: string; userId: string }, input: Row) => Promise<void>;
+  check?: (
+    ctx: { householdId: string; userId: string },
+    input: Row,
+  ) => Promise<void>;
   /** Throw ConflictError here to refuse deleting a row that other rows still depend on. */
-  canDelete?: (ctx: { householdId: string; userId: string }, id: string) => Promise<void>;
+  canDelete?: (
+    ctx: { householdId: string; userId: string },
+    id: string,
+  ) => Promise<void>;
   /** Maps the validated input to table values (derived fields such as done -> completedAt). */
   toRow?: (input: Row, ctx: { userId: string }) => Row;
 }
 
-/**
- * Standard REST resource for a household-owned, soft-deletable table:
- *   collection: GET (list) + POST     item: GET + PATCH + DELETE (soft)
- * Everything goes through defineRoute (auth, CSRF, rate limit, validation, envelope) and every query is
- * scoped by forHousehold, so an id from another household is a 404. Resources with real business rules
- * beyond this (actions, multi-table writes) write their routes by hand next to it.
- */
 export function defineCrud<
   T extends CrudTable,
   C extends z.ZodType,
@@ -74,11 +77,14 @@ export function defineCrud<
     return row as Row;
   };
 
-  const write = async <R,>(fn: () => Promise<R>): Promise<R> => {
+  const write = async <R>(fn: () => Promise<R>): Promise<R> => {
     try {
       return await fn();
     } catch (e) {
-      if (isUniqueViolation(e)) throw new ConflictError(cfg.conflictMessage ?? `${cfg.label} already exists`);
+      if (isUniqueViolation(e))
+        throw new ConflictError(
+          cfg.conflictMessage ?? `${cfg.label} already exists`,
+        );
       throw e;
     }
   };
@@ -88,11 +94,30 @@ export function defineCrud<
       { name: `${cfg.name}.list`, auth: "household", query: cfg.query as Q },
       async ({ household, query }) => {
         const q = query as never;
-        const where = and(forHousehold(table, household.householdId), cfg.filter ? cfg.filter(q) : undefined);
+        const searchText =
+          typeof (query as { search?: unknown } | undefined)?.search ===
+          "string"
+            ? (query as { search: string }).search.trim()
+            : "";
+        const searchCols = cfg.searchableColumns ? cfg.searchableColumns() : [];
+        const searchFilter =
+          searchText && searchCols.length
+            ? or(...searchCols.map((col) => ilike(col, `%${searchText}%`)))
+            : undefined;
+
+        const where = and(
+          forHousehold(table, household.householdId),
+          searchFilter,
+          cfg.filter ? cfg.filter(q) : undefined,
+        );
         const order = cfg.orderBy();
+
         if (cfg.paginate) {
           const { page, size } = sizeOf(query);
-          const [total] = await db.select({ n: count() }).from(table).where(where);
+          const [total] = await db
+            .select({ n: count() })
+            .from(table)
+            .where(where);
           const items = await db
             .select(cfg.columns())
             .from(table)
@@ -102,8 +127,13 @@ export function defineCrud<
             .offset((page - 1) * size);
           return paginated(items, total?.n ?? 0, page, size);
         }
-        // Not paginated: a hard cap protects the server, lists this small are meant to be read whole.
-        return db.select(cfg.columns()).from(table).where(where).orderBy(...order).limit(500);
+
+        return db
+          .select(cfg.columns())
+          .from(table)
+          .where(where)
+          .orderBy(...order)
+          .limit(500);
       },
     ),
 
@@ -111,13 +141,20 @@ export function defineCrud<
       { name: `${cfg.name}.create`, auth: "household", body: cfg.create },
       async ({ household, body }) => {
         const input = body as Row;
-        const ctx = { householdId: household.householdId, userId: household.userId };
+        const ctx = {
+          householdId: household.householdId,
+          userId: household.userId,
+        };
         await cfg.check?.(ctx, input);
         const values = cfg.toRow ? cfg.toRow(input, ctx) : input;
         const [row] = await write(() =>
           db
             .insert(table)
-            .values({ ...values, householdId: ctx.householdId, createdBy: ctx.userId } as never)
+            .values({
+              ...values,
+              householdId: ctx.householdId,
+              createdBy: ctx.userId,
+            } as never)
             .returning({ id: table.id }),
         );
         return created(await one(ctx.householdId, (row as { id: string }).id));
@@ -126,37 +163,62 @@ export function defineCrud<
   };
 
   const item = {
-    GET: defineRoute({ name: `${cfg.name}.get`, auth: "household", params: idParam }, ({ household, params }) =>
-      one(household.householdId, params.id),
+    GET: defineRoute(
+      { name: `${cfg.name}.get`, auth: "household", params: idParam },
+      ({ household, params }) => one(household.householdId, params.id),
     ),
 
     PATCH: defineRoute(
-      { name: `${cfg.name}.update`, auth: "household", params: idParam, body: cfg.update },
+      {
+        name: `${cfg.name}.update`,
+        auth: "household",
+        params: idParam,
+        body: cfg.update,
+      },
       async ({ household, params, body }) => {
         await one(household.householdId, params.id);
         const input = body as Row;
-        const ctx = { householdId: household.householdId, userId: household.userId };
+        const ctx = {
+          householdId: household.householdId,
+          userId: household.userId,
+        };
         await cfg.check?.(ctx, input);
         const values = cfg.toRow ? cfg.toRow(input, ctx) : input;
         await write(() =>
           db
             .update(table)
             .set(values as never)
-            .where(and(forHousehold(table, ctx.householdId), eq(table.id, params.id))),
+            .where(
+              and(
+                forHousehold(table, ctx.householdId),
+                eq(table.id, params.id),
+              ),
+            ),
         );
         return one(ctx.householdId, params.id);
       },
     ),
 
-    DELETE: defineRoute({ name: `${cfg.name}.delete`, auth: "household", params: idParam }, async ({ household, params }) => {
-      await one(household.householdId, params.id);
-      await cfg.canDelete?.({ householdId: household.householdId, userId: household.userId }, params.id);
-      await db
-        .update(table)
-        .set(softDeleteValues(household) as never)
-        .where(and(forHousehold(table, household.householdId), eq(table.id, params.id)));
-      return noContent();
-    }),
+    DELETE: defineRoute(
+      { name: `${cfg.name}.delete`, auth: "household", params: idParam },
+      async ({ household, params }) => {
+        await one(household.householdId, params.id);
+        await cfg.canDelete?.(
+          { householdId: household.householdId, userId: household.userId },
+          params.id,
+        );
+        await db
+          .update(table)
+          .set(softDeleteValues(household) as never)
+          .where(
+            and(
+              forHousehold(table, household.householdId),
+              eq(table.id, params.id),
+            ),
+          );
+        return noContent();
+      },
+    ),
   };
 
   return { collection, item };
@@ -176,5 +238,8 @@ export async function assertOwnedRef(
     .from(table)
     .where(and(forHousehold(table, householdId), eq(table.id, id)))
     .limit(1);
-  if (!row) throw new ValidationError("Invalid reference", { [field]: [`${label} not found in this household`] });
+  if (!row)
+    throw new ValidationError("Invalid reference", {
+      [field]: [`${label} not found in this household`],
+    });
 }
