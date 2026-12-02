@@ -4,6 +4,7 @@ import { TrashIcon } from "@phosphor-icons/react";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { Sheet } from "@/shared/layout/Sheet";
 import { ApiError } from "@/shared/service/apiFetch";
+import { moneyDisplay, moneyParse } from "@/shared/utils/money-input";
 import { formatMoney } from "@/shared/utils/format";
 import { Stars, btn } from "./kit";
 
@@ -418,7 +419,7 @@ function FieldInput({
       return (
         <input
           required={f.required}
-          value={str}
+          value={f.type === "money" ? moneyDisplay(str) : str}
           placeholder={f.placeholder}
           min={f.min}
           max={f.max}
@@ -430,12 +431,10 @@ function FieldInput({
               time: "time",
             }[f.type as string] ?? "text"
           }
-          inputMode={f.type === "money" ? "decimal" : undefined}
+          inputMode={f.type === "money" ? "numeric" : undefined}
           onChange={(e) =>
             onChange(
-              f.type === "money"
-                ? e.target.value.replace(/[^\d.-]/g, "")
-                : e.target.value,
+              f.type === "money" ? moneyParse(e.target.value) : e.target.value,
             )
           }
           className={input}

@@ -1,14 +1,42 @@
 "use client";
+import { useQueryClient } from "@tanstack/react-query";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { QueryView } from "@/shared/ui/kit";
-import { REMINDERS, useMeCrud, useSettings, type ReminderKind } from "../api";
+import {
+  REMINDERS,
+  useMeCrud,
+  useSettings,
+  type ReminderKind,
+  type Settings,
+} from "../api";
+
+const KEY = ["settings", "prefs"];
 
 /** Which reminder kinds appear in Home and the morning push digest, for this account (all devices). */
 export function ReminderPrefsCard() {
   const settings = useSettings();
   const crud = useMeCrud();
-  const set = (kind: ReminderKind, on: boolean) =>
-    crud.action("PATCH", "/settings", { reminders: { [kind]: on } }, null);
+  const qc = useQueryClient();
+  /** Flip the switch at once; put it back if saving fails (the failure toast says why). */
+  const set = async (kind: ReminderKind, on: boolean) => {
+    const prev = qc.getQueryData<Settings>(KEY);
+    if (prev)
+      qc.setQueryData<Settings>(KEY, {
+        ...prev,
+        reminders: { ...prev.reminders, [kind]: on },
+      });
+    try {
+      await crud.action(
+        "PATCH",
+        "/settings",
+        { reminders: { [kind]: on } },
+        null,
+      );
+    } catch (e) {
+      if (prev) qc.setQueryData(KEY, prev);
+      throw e;
+    }
+  };
 
   return (
     <QueryView query={settings} rows={3}>

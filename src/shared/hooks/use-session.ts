@@ -61,5 +61,19 @@ export const activeHousehold = (list?: Household[]) =>
   list?.find((h) => h.isActive) ?? list?.[0];
 
 /** First name for greetings ("Hai, Putri"). */
+/**
+ * The first word of the nickname set in Settings → Profil, else of the account name. Shares its
+ * cache with the Settings profile card, so a rename shows up in the header at once.
+ */
+export function useFirstName() {
+  const { data: me } = useMe();
+  const { data: profile } = useQuery({
+    queryKey: ["settings", "profile"],
+    queryFn: () => api.get<{ displayName: string | null }>("/me/profile"),
+    staleTime: 10 * 60_000,
+  });
+  return profile?.displayName?.trim().split(/\s+/)[0] || firstName(me);
+}
+
 export const firstName = (me?: Me | null) =>
   (me?.name || me?.email || "").split(/[\s@]/)[0] || "kamu";

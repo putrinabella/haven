@@ -358,12 +358,12 @@ export function CalendarScreen() {
               Hari ke-{selCycle.cycleDay} · {PHASES[selCycle.phase].name}
             </b>
             {selCycle.isPeriod && (
-              <Chip className="bg-white/70 text-terra">
+              <Chip className="bg-surf/70 text-terra">
                 Haid{selCycle.isProjected ? " (perkiraan)" : ""}
               </Chip>
             )}
             {selCycle.isFertile && (
-              <Chip className="bg-white/70 text-forest">Subur</Chip>
+              <Chip className="bg-surf/70 text-forest">Subur</Chip>
             )}
           </div>
         )}

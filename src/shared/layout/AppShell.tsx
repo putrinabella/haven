@@ -8,7 +8,7 @@ import {
   MagnifyingGlassIcon,
   PlantIcon,
 } from "@phosphor-icons/react";
-import { firstName, useMe, useReminders } from "@/shared/hooks/use-session";
+import { useFirstName, useReminders } from "@/shared/hooks/use-session";
 import { HouseholdGate } from "./HouseholdGate";
 import {
   MAIN_TABS,
@@ -85,11 +85,11 @@ function Header({
   onSearch: () => void;
   onReminders: () => void;
 }) {
-  const { data: me } = useMe();
+  const name = useFirstName();
   const { data: reminders } = useReminders();
   const count = reminders?.length ?? 0;
   const mod = isModule(pathname);
-  const initial = firstName(me).charAt(0).toUpperCase();
+  const initial = name.charAt(0).toUpperCase();
 
   return (
     <header
@@ -115,9 +115,7 @@ function Header({
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate">
               {mod ? <span className="md:hidden">Kembali ke More</span> : null}
-              <span className={mod ? "hidden md:inline" : ""}>
-                Hai, {firstName(me)}
-              </span>
+              <span className={mod ? "hidden md:inline" : ""}>Hai, {name}</span>
             </p>
             <h1 className="truncate text-xl leading-tight font-black text-forest md:text-2xl">
               {titleOf(pathname)}

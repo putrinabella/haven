@@ -105,11 +105,17 @@ export const useActivity = () =>
     queryFn: ({ pageParam }) =>
       api.get<ActivityEntry[]>("/activity", {
         limit: PAGE,
-        ...(pageParam ? { before: pageParam } : {}),
+        ...(pageParam
+          ? { before: pageParam.createdAt, beforeId: pageParam.id }
+          : {}),
       }),
-    initialPageParam: "",
-    getNextPageParam: (last) =>
-      last.length === PAGE ? last[last.length - 1]!.createdAt : undefined,
+    initialPageParam: null as { createdAt: string; id: string } | null,
+    getNextPageParam: (last) => {
+      const end = last[last.length - 1];
+      return last.length === PAGE && end
+        ? { createdAt: end.createdAt, id: end.id }
+        : undefined;
+    },
   });
 
 export const homeKeys = {
