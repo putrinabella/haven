@@ -82,7 +82,7 @@ Tables (`finance_` prefix, public schema): `accounts`, `pockets`, `categories`, 
   cached monthly summaries (derivable, so they would only go stale), category-level budgets.
 
 Endpoints (household scoped, `x-household-id` header or active-household cookie):
-`/finance/accounts`, `/pockets` (`?from&to` adds spent/remaining), `/categories`, `/transactions` (filters + pagination),
+`/finance/accounts`, `/pockets`, `/categories`, `/transactions` (filters + pagination),
 `/transfers`, `/summary?from&to`; each with `/{id}` where it makes sense.
 
 **Private money (couples).** An account or pocket can belong to one member (`ownerUserId`) and be `isPrivate`: then
