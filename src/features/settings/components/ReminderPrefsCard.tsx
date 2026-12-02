@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { QueryView } from "@/shared/ui/kit";
@@ -50,7 +51,7 @@ export function ReminderPrefsCard() {
               <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-sage/50 text-forest">
                 <IconRenderer name={icon} size={16} weight="regular" />
               </span>
-              <span className="flex-1 text-sm font-semibold">{label}</span>
+              <span className="flex-1 text-sm font-semibold">{t(label)}</span>
               <input
                 type="checkbox"
                 className="toggle toggle-success toggle-sm"

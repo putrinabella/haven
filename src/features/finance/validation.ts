@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   color,
   dateOnly,
+  httpsUrl,
   iconSlug,
   id,
   idParam,
@@ -112,6 +113,7 @@ export const categoryCreate = z.object({
   parentId: id.nullable().optional(),
   color: color.nullable().optional(),
   iconSlug: iconSlug.nullable().optional(),
+  monthlyBudget: budget.nullable().optional(),
 });
 
 export const categoryUpdate = nonEmpty({
@@ -119,6 +121,7 @@ export const categoryUpdate = nonEmpty({
   parentId: id.nullable(),
   color: color.nullable(),
   iconSlug: iconSlug.nullable(),
+  monthlyBudget: budget.nullable(),
 }); // type is fixed once created: existing transactions were validated against it
 
 export const categoryQuery = z.object({
@@ -140,6 +143,7 @@ export const transactionCreate = z.object({
   scope: scope.default("household"),
   description: note.nullable().optional(),
   occurredAt: isoDate.optional(),
+  receiptUrl: httpsUrl.nullable().optional(),
 });
 
 export const transactionUpdate = nonEmpty({
@@ -152,6 +156,7 @@ export const transactionUpdate = nonEmpty({
   scope,
   description: note.nullable(),
   occurredAt: isoDate,
+  receiptUrl: httpsUrl.nullable(),
 });
 
 export const transactionQuery = z.object({
@@ -235,6 +240,40 @@ export const expenseTarget = z.object({
 });
 
 /* ---- recurring bills ---- */
+
+/* ---- recurring transactions ---- */
+
+export const recurringCreate = z.object({
+  name: z.string().trim().min(1).max(120),
+  accountId: id,
+  pocketId: id.nullable().optional(),
+  categoryId: id,
+  type: z.enum(["income", "expense"]),
+  scope: scope.default("household"),
+  amount: positiveMoney,
+  description: note.nullable().optional(),
+  dayOfMonth,
+  startsOn: dateOnly,
+  endsOn: dateOnly.nullable().optional(),
+  isActive: z.boolean().default(true),
+});
+
+export const recurringUpdate = nonEmpty({
+  name: z.string().trim().min(1).max(120),
+  accountId: id,
+  pocketId: id.nullable(),
+  categoryId: id,
+  type: z.enum(["income", "expense"]),
+  scope,
+  amount: positiveMoney,
+  description: note.nullable(),
+  dayOfMonth,
+  startsOn: dateOnly,
+  endsOn: dateOnly.nullable(),
+  isActive: z.boolean(),
+});
+
+export const recurringRun = z.object(todayQuery);
 
 export const billCreate = z.object({
   name: z.string().trim().min(1).max(80),

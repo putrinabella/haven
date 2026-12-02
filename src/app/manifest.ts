@@ -6,8 +6,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Haven",
     short_name: "Haven",
     description:
-      "Rumah tangga berdua: keuangan, siklus, makanan, beauty dan agenda dalam satu tempat.",
-    lang: "id",
+      "A home for two: money, cycle, food, beauty and plans in one place.",
+    lang: "en",
     start_url: "/",
     scope: "/",
     display: "standalone",
@@ -37,17 +37,17 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       {
-        name: "Catat transaksi",
+        name: "Record a transaction",
         url: "/finance?tab=tx",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },
       {
-        name: "Buy list",
+        name: "Buy List",
         url: "/life?tab=buy",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },
       {
-        name: "Kalender",
+        name: "Calendar",
         url: "/calendar",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },

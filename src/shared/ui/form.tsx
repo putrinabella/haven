@@ -2,11 +2,15 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
 import IconRenderer from "@/shared/components/IconRenderer";
+import type { DeleteFn } from "@/shared/hooks/use-resource";
 import { Sheet } from "@/shared/layout/Sheet";
 import { ApiError } from "@/shared/service/apiFetch";
 import { moneyDisplay, moneyParse } from "@/shared/utils/money-input";
 import { formatMoney } from "@/shared/utils/format";
+import type { UploadKind } from "@/shared/utils/photo";
+import { t, tx } from "@/shared/i18n";
 import { Stars, btn } from "./kit";
+import { PhotoInput } from "./PhotoInput";
 
 /*
  * Schema-driven create/edit sheet. A screen describes its fields once; the sheet renders inputs, converts
@@ -32,7 +36,8 @@ export type Field = {
     | "icon"
     | "color"
     | "rating"
-    | "tags";
+    | "tags"
+    | "photo";
   required?: boolean;
   /** Static options, or computed from the other values (categories filtered by type, ...). */
   options?: Option[] | ((values: Values) => Option[]);
@@ -48,6 +53,8 @@ export type Field = {
   when?: (values: Values) => boolean;
   /** Icon choices for type "icon". */
   icons?: string[];
+  /** Blob folder for type "photo". */
+  upload?: UploadKind;
 };
 
 export type Values = Record<string, unknown>;
@@ -167,13 +174,13 @@ export function fromFormValues(fields: Field[], values: Values): Values {
 const errorText = (e: unknown) =>
   e instanceof ApiError
     ? e.status === 409
-      ? e.message || "Sudah ada dengan nama itu."
+      ? e.message || t("Something with that name already exists.")
       : e.status === 403
-        ? "Kamu tidak punya akses untuk ini."
+        ? t("You don't have access to this.")
         : e.status === 422 || e.status === 400
-          ? "Periksa lagi isian yang ditandai."
-          : e.message || "Gagal menyimpan."
-    : "Gagal menyimpan. Coba lagi.";
+          ? t("Check the highlighted fields.")
+          : e.message || t("Couldn't save.")
+    : t("Couldn't save. Try again.");
 
 const fieldErrorsOf = (e: unknown): Record<string, string[]> =>
   e instanceof ApiError ? (e.fieldErrors ?? {}) : {};
@@ -188,14 +195,15 @@ export interface FormSheetProps {
   submitLabel?: string;
   /** Receives API-ready values. Throw (or reject) to keep the sheet open and show the error. */
   onSubmit: (values: Values) => Promise<unknown>;
-  onDelete?: () => Promise<unknown>;
+  /** From `useCrud().remove(id)`: undoable deletes happen at once, others ask first. */
+  onDelete?: DeleteFn;
   /** Extra content under the fields (preview, explanation). */
   footer?: (values: Values) => ReactNode;
 }
 
 export function FormSheet(props: FormSheetProps) {
   return (
-    <Sheet open={props.open} onClose={props.onClose} title={props.title}>
+    <Sheet open={props.open} onClose={props.onClose} title={t(props.title)}>
       <FormBody {...props} />
     </Sheet>
   );
@@ -206,7 +214,7 @@ function FormBody({
   onClose,
   fields,
   initial,
-  submitLabel = "Simpan",
+  submitLabel = "Save",
   onSubmit,
   onDelete,
   footer,
@@ -217,6 +225,8 @@ function FormBody({
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [confirm, setConfirm] = useState(false);
+  /** Photos still uploading: saving now would drop them. */
+  const [uploading, setUploading] = useState(0);
   const set = (name: string, v: unknown) =>
     setValues((s) => ({ ...s, [name]: v }));
   const errs = fieldErrorsOf(error);
@@ -237,7 +247,7 @@ function FormBody({
 
   const remove = async () => {
     if (!onDelete) return;
-    if (!confirm) return setConfirm(true);
+    if (!confirm && !onDelete.undoable) return setConfirm(true);
     setBusy("delete");
     setError(null);
     try {
@@ -255,43 +265,48 @@ function FormBody({
     <form onSubmit={submit} className="grid grid-cols-2 gap-x-3 gap-y-3">
       {fields
         .filter((f) => !f.when || f.when(values))
-        .map((f) => (
-          <label
-            key={f.name}
-            className={`block ${f.half ? "col-span-1" : "col-span-2"}`}
-          >
-            {f.type !== "toggle" && (
-              <span className="mb-1 block text-xs font-bold text-slate">
-                {f.label}
-                {f.required && <span className="text-terra"> *</span>}
-              </span>
-            )}
-            <FieldInput
-              field={f}
-              values={values}
-              value={values[f.name]}
-              onChange={(v) => set(f.name, v)}
-            />
-            {f.type === "money" && values[f.name] !== "" && (
-              <span className="mt-1 block text-[11px] text-slate">
-                {formatMoney(String(values[f.name]))}
-              </span>
-            )}
-            {f.hint && (
-              <span className="mt-1 block text-[11px] text-slate">
-                {f.hint}
-              </span>
-            )}
-            {errs[f.name]?.map((m) => (
-              <span
-                key={m}
-                className="mt-1 block text-[11px] font-semibold text-terra"
-              >
-                {m}
-              </span>
-            ))}
-          </label>
-        ))}
+        .map((f) => {
+          // A photo field holds buttons; inside a <label> a tap on its text would open the picker.
+          const Wrap = f.type === "photo" ? "div" : "label";
+          return (
+            <Wrap
+              key={f.name}
+              className={`block ${f.half ? "col-span-1" : "col-span-2"}`}
+            >
+              {f.type !== "toggle" && (
+                <span className="mb-1 block text-xs font-bold text-slate">
+                  {t(f.label)}
+                  {f.required && <span className="text-terra"> *</span>}
+                </span>
+              )}
+              <FieldInput
+                field={f}
+                values={values}
+                value={values[f.name]}
+                onChange={(v) => set(f.name, v)}
+                onBusy={(b) => setUploading((n) => n + (b ? 1 : -1))}
+              />
+              {f.type === "money" && values[f.name] !== "" && (
+                <span className="mt-1 block text-[11px] text-slate">
+                  {formatMoney(String(values[f.name]))}
+                </span>
+              )}
+              {f.hint && (
+                <span className="mt-1 block text-[11px] text-slate">
+                  {t(f.hint)}
+                </span>
+              )}
+              {errs[f.name]?.map((m) => (
+                <span
+                  key={m}
+                  className="mt-1 block text-[11px] font-semibold text-terra"
+                >
+                  {m}
+                </span>
+              ))}
+            </Wrap>
+          );
+        })}
       {footer && <div className="col-span-2">{footer(values)}</div>}
       {error !== null && (
         <p className="col-span-2 text-sm font-semibold text-terra">
@@ -307,15 +322,15 @@ function FormBody({
             className={btn.danger}
           >
             <TrashIcon className="h-4 w-4" />
-            {confirm ? "Yakin hapus?" : "Hapus"}
+            {confirm ? t("Delete for sure?") : t("Delete")}
           </button>
         )}
         <button
           type="submit"
-          disabled={busy !== null}
+          disabled={busy !== null || uploading > 0}
           className={`${btn.primary} flex-1 py-3`}
         >
-          {busy === "save" ? "Menyimpan…" : submitLabel}
+          {busy === "save" ? t("Saving…") : t(submitLabel)}
         </button>
       </div>
     </form>
@@ -327,21 +342,33 @@ function FieldInput({
   values,
   value,
   onChange,
+  onBusy,
 }: {
   field: Field;
   values: Values;
   value: unknown;
   onChange: (v: unknown) => void;
+  onBusy?: (busy: boolean) => void;
 }) {
   const str = value === null || value === undefined ? "" : String(value);
   switch (f.type) {
+    case "photo":
+      return (
+        <PhotoInput
+          value={str}
+          onChange={onChange}
+          kind={f.upload ?? "food"}
+          round={f.upload === "avatars"}
+          onBusy={onBusy}
+        />
+      );
     case "textarea":
       return (
         <textarea
           required={f.required}
           value={str}
           rows={4}
-          placeholder={f.placeholder}
+          placeholder={tx(f.placeholder)}
           onChange={(e) => onChange(e.target.value)}
           className={input}
         />
@@ -357,7 +384,7 @@ function FieldInput({
           {!f.required && <option value="">—</option>}
           {f.required && !str && (
             <option value="" disabled>
-              Pilih…
+              {t("Choose…")}
             </option>
           )}
           {(typeof f.options === "function"
@@ -365,7 +392,7 @@ function FieldInput({
             : (f.options ?? [])
           ).map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label}
+              {t(o.label)}
             </option>
           ))}
         </select>
@@ -373,7 +400,7 @@ function FieldInput({
     case "toggle":
       return (
         <span className="flex items-center gap-3 rounded-2xl border border-line bg-surf px-3.5 py-2.5">
-          <span className="flex-1 text-sm font-semibold">{f.label}</span>
+          <span className="flex-1 text-sm font-semibold">{t(f.label)}</span>
           <input
             type="checkbox"
             className="toggle toggle-success toggle-sm"
@@ -420,7 +447,7 @@ function FieldInput({
         <input
           required={f.required}
           value={f.type === "money" ? moneyDisplay(str) : str}
-          placeholder={f.placeholder}
+          placeholder={tx(f.placeholder)}
           min={f.min}
           max={f.max}
           type={

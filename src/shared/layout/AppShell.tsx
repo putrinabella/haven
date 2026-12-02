@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -103,7 +104,7 @@ function Header({
             <Link
               href="/more"
               className="tap grid h-11 w-11 flex-none place-items-center rounded-2xl border border-line bg-surf md:hidden"
-              aria-label="Kembali ke More"
+              aria-label={t("Back to More")}
             >
               <CaretLeftIcon className="h-5 w-5" />
             </Link>
@@ -114,8 +115,12 @@ function Header({
           )}
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate">
-              {mod ? <span className="md:hidden">Kembali ke More</span> : null}
-              <span className={mod ? "hidden md:inline" : ""}>Hai, {name}</span>
+              {mod ? (
+                <span className="md:hidden">{t("Back to More")}</span>
+              ) : null}
+              <span className={mod ? "hidden md:inline" : ""}>
+                {t("Hi, {name}", { name })}
+              </span>
             </p>
             <h1 className="truncate text-xl leading-tight font-black text-forest md:text-2xl">
               {titleOf(pathname)}
@@ -127,7 +132,7 @@ function Header({
             type="button"
             onClick={onSearch}
             className="tap grid h-10 w-10 place-items-center rounded-full border border-line bg-surf"
-            aria-label="Cari"
+            aria-label={t("Search")}
           >
             <MagnifyingGlassIcon className="h-5 w-5" />
           </button>
@@ -135,7 +140,7 @@ function Header({
             type="button"
             onClick={onReminders}
             className="tap relative grid h-10 w-10 place-items-center rounded-full border border-line bg-surf"
-            aria-label={`Pengingat (${count})`}
+            aria-label={t("Reminders ({count})", { count })}
           >
             <BellIcon className="h-5 w-5" />
             {count > 0 && (
@@ -147,7 +152,7 @@ function Header({
           <Link
             href="/settings"
             className="tap grid h-10 w-10 place-items-center rounded-full border-2 border-ivory bg-forest text-sm font-extrabold text-white"
-            aria-label="Profil dan pengaturan"
+            aria-label={t("Profile and settings")}
           >
             {initial || "·"}
           </Link>
@@ -162,7 +167,7 @@ function BottomNav({ pathname }: { pathname: string }) {
   return (
     <nav
       id="hv-nav"
-      aria-label="Navigasi utama"
+      aria-label={t("Main navigation")}
       className="fixed inset-x-0 bottom-0 z-40 flex justify-around rounded-t-[26px] border-t border-line bg-surf px-2 pt-2 md:hidden"
       style={{
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 6px)",
@@ -183,7 +188,7 @@ function BottomNav({ pathname }: { pathname: string }) {
             >
               <Icon className="h-5 w-5" weight={on ? "fill" : "regular"} />
             </span>
-            <span className="text-[11px] font-bold">{label}</span>
+            <span className="text-[11px] font-bold">{t(label)}</span>
           </Link>
         );
       })}
@@ -204,7 +209,7 @@ function SideNav({ pathname }: { pathname: string }) {
       }`}
     >
       <Icon className="h-5 w-5 flex-none" weight={on ? "fill" : "regular"} />
-      <span className="truncate">{label}</span>
+      <span className="truncate">{t(label)}</span>
     </Link>
   );
   return (
@@ -219,13 +224,16 @@ function SideNav({ pathname }: { pathname: string }) {
         </span>
       </div>
       {/* On md the rail shows the five tabs (modules live under More); on lg every module is listed. */}
-      {MAIN_TABS.map((t) => (
-        <span key={t.href} className={t.href === "/more" ? "lg:hidden" : ""}>
-          {item(t, active === t.href)}
+      {MAIN_TABS.map((tab) => (
+        <span
+          key={tab.href}
+          className={tab.href === "/more" ? "lg:hidden" : ""}
+        >
+          {item(tab, active === tab.href)}
         </span>
       ))}
       <p className="mt-4 mb-1 hidden px-3 text-[11px] font-extrabold tracking-wider text-slate uppercase lg:block">
-        Modul
+        {t("Modules")}
       </p>
       <div className="hidden flex-col gap-1 lg:flex">
         {MODULES.map((m) => item(m, section === m.href))}

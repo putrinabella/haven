@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
@@ -15,6 +16,7 @@ import {
   IconTile,
   QueryView,
   Section,
+  tone,
 } from "@/shared/ui/kit";
 import { formatMoney, monthName, percent } from "@/shared/utils/format";
 import {
@@ -25,6 +27,7 @@ import {
   usePockets,
   useSummary,
   type Account,
+  type Budget,
   type Category,
   type Pocket,
   type Summary,
@@ -70,7 +73,7 @@ export function OverviewTab() {
                   weight="bold"
                 />
                 <p className="mt-2 text-xs font-semibold text-slate">
-                  Pengeluaran
+                  {t("Expense")}
                 </p>
                 <p className="text-lg font-extrabold text-terra">
                   {formatMoney(s.totals.expense)}
@@ -81,6 +84,7 @@ export function OverviewTab() {
             <div className="hv-card p-5">
               <Donut items={s.expenseByCategory} />
             </div>
+            {s.budgets.length > 0 && <Budgets budgets={s.budgets} />}
           </div>
           <div>
             <Accounts />
@@ -108,7 +112,9 @@ function NetBalance({ summary }: { summary: Summary }) {
           "linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
       }}
     >
-      <p className="text-xs font-semibold text-white/70">Total net balance</p>
+      <p className="text-xs font-semibold text-white/70">
+        {t(t("Total net balance"))}
+      </p>
       {rows.length ? (
         rows.map(([c, n]) => (
           <p key={c} className="mt-1 text-3xl font-extrabold">
@@ -126,7 +132,7 @@ function NetBalance({ summary }: { summary: Summary }) {
 }
 
 function Donut({ items }: { items: Summary["expenseByCategory"] }) {
-  if (!items.length) return <Empty>Belum ada pengeluaran bulan ini.</Empty>;
+  if (!items.length) return <Empty>{t("No spending this month yet.")}</Empty>;
   const total = items.reduce((s, x) => s + Number(x.total), 0);
   const shares = items.map((x) => (Number(x.total) / total) * 100);
   const starts = shares.map((_, i) =>
@@ -189,7 +195,7 @@ function Accounts() {
   return (
     <>
       <Section
-        title="Akun"
+        title="Accounts"
         className="lg:mt-0"
         action={
           <button
@@ -203,7 +209,7 @@ function Accounts() {
       />
       <QueryView
         query={accounts}
-        empty="Belum ada akun. Tambahkan rekening, dompet atau e-wallet."
+        empty="No accounts yet. Add a bank account, wallet or e-wallet."
       >
         {(rows) => (
           <div className="hv-card divide-y divide-line">
@@ -222,8 +228,8 @@ function Accounts() {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{a.name}</b>
                   <span className="text-xs text-slate">
-                    {typeLabel(a.type)}
-                    {a.isPrivate && " · Pribadi"}
+                    {t(typeLabel(a.type))}
+                    {a.isPrivate && ` · ${t("Personal")}`}
                   </span>
                 </span>
                 <b
@@ -239,7 +245,7 @@ function Accounts() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah akun" : "Akun baru"}
+        title={ed.item ? "Edit account" : "New account"}
         fields={accountFields}
         initial={ed.item ?? { type: "bank", isPrivate: false }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -249,17 +255,61 @@ function Accounts() {
   );
 }
 
+const LEVEL: Record<Budget["level"], { color: string; chip: string }> = {
+  ok: { color: "var(--color-forest)", chip: tone.ok },
+  warn: { color: "var(--color-gold)", chip: tone.warn },
+  over: { color: "var(--color-terra)", chip: tone.bad },
+};
+
+/** Monthly budget per category: a bar each, gold from 80%, terra from 100%. */
+function Budgets({ budgets }: { budgets: Budget[] }) {
+  return (
+    <>
+      <Section title="This month's budget" />
+      <div className="hv-card space-y-4 p-4">
+        {budgets.map((b) => {
+          const l = LEVEL[b.level];
+          return (
+            <div key={b.categoryId}>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <b className="truncate text-sm">{b.name}</b>
+                <Chip className={l.chip}>
+                  {b.level === "over"
+                    ? t("Over · {pct}%", { pct: b.pct })
+                    : `${b.pct}%`}
+                </Chip>
+              </div>
+              <Bar pct={Math.min(b.pct, 100)} color={l.color} />
+              <p className="mt-1 text-xs text-slate">
+                {t("{spent} of {budget}", {
+                  spent: formatMoney(b.spent),
+                  budget: formatMoney(b.budget),
+                })}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function Categories() {
   const categories = useCategories();
   const crud = useFinanceCrud("/finance/categories");
   const ed = useEditor<Category>();
+  // Type is fixed once created; income categories have no budget.
   const fields = ed.item
-    ? categoryFields.filter((f) => f.name !== "type")
+    ? categoryFields.filter(
+        (f) =>
+          f.name !== "type" &&
+          (f.name !== "monthlyBudget" || ed.item!.type === "expense"),
+      )
     : categoryFields;
   return (
     <>
       <Section
-        title="Kategori"
+        title="Categories"
         action={
           <button
             type="button"
@@ -270,13 +320,13 @@ function Categories() {
           </button>
         }
       />
-      <QueryView query={categories} empty="Belum ada kategori.">
+      <QueryView query={categories} empty="No categories yet.">
         {(rows) => (
           <div className="hv-card space-y-3 p-4">
             {(["expense", "income"] as const).map((type) => (
               <div key={type}>
                 <p className="mb-2 text-xs font-bold text-slate">
-                  {type === "expense" ? "Pengeluaran" : "Pemasukan"}
+                  {type === "expense" ? t("Expense") : t("Income")}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {rows
@@ -308,7 +358,7 @@ function Categories() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah kategori" : "Kategori baru"}
+        title={ed.item ? "Edit category" : "New category"}
         fields={fields}
         initial={ed.item ?? { type: "expense" }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -326,11 +376,11 @@ export function PocketsTab() {
   const ed = useEditor<Pocket>();
   return (
     <>
-      <AddBar label="Tambah pocket" onClick={() => ed.create()} />
+      <AddBar label="Add a pocket" onClick={() => ed.create()} />
       <QueryView
         query={summary}
         isEmpty={(s) => !s.pockets.length}
-        empty="Belum ada pocket. Pocket membagi budget bulanan: belanja, kencan, tagihan…"
+        empty="No pockets yet. Pockets split the monthly budget: groceries, dates, bills…"
       >
         {(s) => (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
@@ -368,14 +418,14 @@ export function PocketsTab() {
                         color={pct < 30 ? "#C86D51" : undefined}
                       />
                       <p className="mt-1 text-[11px] text-slate">
-                        sisa dari {formatMoney(budget)}
+                        {t("left of {budget}", { budget: formatMoney(budget) })}
                       </p>
                     </>
                   ) : (
                     <>
                       <p className="font-extrabold">{formatMoney(p.spent)}</p>
                       <p className="mt-1 text-[11px] text-slate">
-                        terpakai · tanpa budget
+                        {t("spent · no budget")}
                       </p>
                     </>
                   )}
@@ -386,7 +436,7 @@ export function PocketsTab() {
               type="button"
               onClick={() => ed.create()}
               className="tap hidden place-items-center rounded-[22px] border-2 border-dashed border-sage text-forest md:grid"
-              aria-label="Tambah pocket"
+              aria-label={t("Add a pocket")}
             >
               <PlusIcon className="h-6 w-6" />
             </button>
@@ -396,7 +446,7 @@ export function PocketsTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah pocket" : "Pocket baru"}
+        title={ed.item ? "Edit pocket" : "New pocket"}
         fields={pocketFields}
         initial={ed.item ?? { isPrivate: false }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}

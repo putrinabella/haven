@@ -123,6 +123,7 @@ export const buyItems = defineCrud({
   check: ({ householdId }, input) =>
     assertMember(householdId, input.checkedBy, "checkedBy"),
   toRow: stampActor("checkedAt", "checkedBy"),
+  activity: { iconSlug: "basket", created: (r) => `Buy list: ${r.name}` },
 });
 
 export const events = defineCrud({

@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState } from "react";
 import {
   CopyIcon,
@@ -23,9 +24,9 @@ import {
 } from "../api";
 
 const ROLE: Record<string, string> = {
-  owner: "Pemilik",
+  owner: "Owner",
   admin: "Admin",
-  member: "Anggota",
+  member: "Member",
 };
 
 /** Members of the active household, and the "invite your partner" flow (link valid 7 days, single use). */
@@ -47,7 +48,7 @@ export function MembersCard() {
       const { token } = await create.mutateAsync();
       setLink(inviteLink(token));
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Gagal membuat undangan");
+      toast(e instanceof ApiError ? e.message : "Couldn't create an invite");
     }
   }
 
@@ -55,9 +56,9 @@ export function MembersCard() {
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);
-      toast("Link disalin");
+      toast("Link copied");
     } catch {
-      toast("Salin manual: tekan lama pada link");
+      toast("Copy it by hand: long-press the link");
     }
   }
 
@@ -65,8 +66,8 @@ export function MembersCard() {
     if (!link) return;
     try {
       await navigator.share({
-        title: "Undangan Haven",
-        text: `Gabung ke rumah tangga ${house?.name} di Haven:`,
+        title: t("Haven invite"),
+        text: t("Join the {name} household on Haven:", { name: house?.name }),
         url: link,
       });
     } catch {
@@ -81,7 +82,7 @@ export function MembersCard() {
           const isMe = m.userId === me?.id;
           const name = isMe
             ? me?.name || me?.email
-            : m.displayName || "Pasangan";
+            : m.displayName || t("Partner");
           return (
             <div key={m.userId} className="flex items-center gap-3">
               <span
@@ -93,10 +94,13 @@ export function MembersCard() {
                 <b className="block truncate text-sm">
                   {name}
                   {isMe && (
-                    <span className="font-semibold text-slate"> (kamu)</span>
+                    <span className="font-semibold text-slate">
+                      {" "}
+                      ({t("you")})
+                    </span>
                   )}
                 </b>
-                <span className="text-xs text-slate">{ROLE[m.role]}</span>
+                <span className="text-xs text-slate">{t(ROLE[m.role])}</span>
               </span>
             </div>
           );
@@ -108,7 +112,9 @@ export function MembersCard() {
           {link ? (
             <div className="mt-4 rounded-2xl bg-sage/30 p-3">
               <p className="text-xs font-bold text-forest">
-                Kirim link ini ke pasanganmu (berlaku 7 hari, sekali pakai):
+                {t(
+                  "Send this link to your partner (valid 7 days, single use):",
+                )}
               </p>
               <p className="mt-1.5 rounded-xl bg-surf px-3 py-2 font-mono text-xs break-all select-all">
                 {link}
@@ -119,7 +125,7 @@ export function MembersCard() {
                   onClick={copy}
                   className="tap flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest py-2.5 text-sm font-bold text-white"
                 >
-                  <CopyIcon className="h-4 w-4" /> Salin link
+                  <CopyIcon className="h-4 w-4" /> {t("Copy link")}
                 </button>
                 {typeof navigator !== "undefined" && "share" in navigator && (
                   <button
@@ -127,7 +133,7 @@ export function MembersCard() {
                     onClick={share}
                     className="tap flex flex-1 items-center justify-center gap-1.5 rounded-full bg-surf py-2.5 text-sm font-bold text-forest"
                   >
-                    <ShareNetworkIcon className="h-4 w-4" /> Bagikan
+                    <ShareNetworkIcon className="h-4 w-4" /> {t("Share")}
                   </button>
                 )}
               </div>
@@ -140,14 +146,16 @@ export function MembersCard() {
               className="tap mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sage bg-surf/60 py-3 text-sm font-bold text-forest disabled:opacity-60"
             >
               <UserPlusIcon className="h-4 w-4" />
-              {create.isPending ? "Membuat link…" : "Undang pasangan"}
+              {create.isPending
+                ? t("Creating link…")
+                : t("Invite your partner")}
             </button>
           )}
 
           {pending.length > 0 && (
             <div className="mt-3 space-y-1.5">
               <p className="text-xs font-bold text-slate">
-                Undangan belum dipakai
+                {t("Unused invites")}
               </p>
               {pending.map((i) => (
                 <div
@@ -155,18 +163,20 @@ export function MembersCard() {
                   className="flex items-center gap-2 text-xs text-slate"
                 >
                   <span className="flex-1">
-                    Berlaku sampai {formatDay(i.expiresAt.slice(0, 10), true)}
+                    {t("Valid until {date}", {
+                      date: formatDay(i.expiresAt.slice(0, 10), true),
+                    })}
                   </span>
                   <button
                     type="button"
                     onClick={() =>
                       revoke.mutate(i.id, {
-                        onSuccess: () => toast("Undangan dibatalkan"),
+                        onSuccess: () => toast("Invite cancelled"),
                       })
                     }
                     className="tap flex items-center gap-1 rounded-full border border-line bg-surf px-2.5 py-1 font-bold text-terra"
                   >
-                    <XIcon className="h-3 w-3" /> Batalkan
+                    <XIcon className="h-3 w-3" /> {t("Cancel")}
                   </button>
                 </div>
               ))}

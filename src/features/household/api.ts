@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   activeHousehold,
@@ -120,9 +121,11 @@ export function useMemberOptions() {
   const { data: me } = useMe();
   const { data: members } = useMembers(activeHousehold(households)?.id);
   const nameOf = (userId: string | null | undefined) => {
-    if (!userId) return "Berdua";
-    if (userId === me?.id) return "Kamu";
-    return members?.find((m) => m.userId === userId)?.displayName ?? "Pasangan";
+    if (!userId) return t("Both of us");
+    if (userId === me?.id) return t("You");
+    return (
+      members?.find((m) => m.userId === userId)?.displayName ?? t("Partner")
+    );
   };
   return {
     me: me?.id,

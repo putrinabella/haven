@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { PlantIcon } from "@phosphor-icons/react";
 import { SUB_TABS } from "./nav";
 import { SubTabs, useSubTab } from "./SubTabs";
@@ -21,7 +22,7 @@ export function ComingSoon({
           <PlantIcon className="h-7 w-7" />
         </span>
         <h2 className="mt-3 text-lg font-extrabold">
-          {label ?? "Segera hadir"}
+          {t(label ?? "Coming soon")}
         </h2>
         <p className="mt-1 max-w-sm text-sm text-slate">{note}</p>
       </div>

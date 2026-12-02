@@ -14,6 +14,7 @@ import {
   visiblePocket,
   visibleTransaction,
 } from "@/features/finance/server/resources";
+import { categoryBudgets } from "@/features/finance/server/budgets";
 import { isoDate } from "@/features/finance/validation";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
@@ -129,6 +130,8 @@ export const GET = defineRoute(
       accounts: accountsList,
       pockets: pocketsList,
       expenseByCategory,
+      /** Categories with a monthly budget: spent, pct and level ("ok" | "warn" from 80% | "over"). */
+      budgets: await categoryBudgets(household.householdId, household.userId, from, to),
     };
   },
 );

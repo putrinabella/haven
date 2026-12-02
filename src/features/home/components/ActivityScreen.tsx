@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { btn, Empty, ErrorCard, Loading } from "@/shared/ui/kit";
 import { formatDay } from "@/shared/utils/format";
 import { useActivity, type ActivityEntry } from "../api";
@@ -14,7 +15,7 @@ export function ActivityScreen() {
 
   const all = q.data.pages.flat();
   if (!all.length)
-    return <Empty>Belum ada aktivitas. Mulai catat sesuatu!</Empty>;
+    return <Empty>{t("No activity yet. Start logging something!")}</Empty>;
   const days: [string, ActivityEntry[]][] = [];
   for (const a of all) {
     const d = dayOf(a.createdAt);
@@ -29,7 +30,7 @@ export function ActivityScreen() {
       {days.map(([d, items]) => (
         <section key={d} className="mb-4">
           <h3 className="mb-2 text-xs font-bold tracking-wide text-slate uppercase">
-            {d === today ? "Hari ini" : formatDay(d, true)}
+            {d === today ? t("Today") : formatDay(d, true)}
           </h3>
           <ActivityList items={items} />
         </section>
@@ -41,7 +42,7 @@ export function ActivityScreen() {
           onClick={() => void q.fetchNextPage()}
           className={`${btn.soft} w-full`}
         >
-          {q.isFetchingNextPage ? "Memuat…" : "Muat lebih banyak"}
+          {q.isFetchingNextPage ? t("Loading…") : t("Load more")}
         </button>
       )}
     </div>

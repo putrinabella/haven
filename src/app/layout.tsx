@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Inter, Nunito, Space_Grotesk } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { QueryProvider } from "@/lib/query/provider";
+import { LanguageProvider } from "@/shared/i18n/LanguageProvider";
 import { ToastProvider } from "@/shared/layout/Toast";
 import { ServiceWorkerRegistrar } from "@/shared/pwa/ServiceWorkerRegistrar";
 import { LOOK_SCRIPT } from "@/shared/theme/look";
@@ -29,7 +30,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: { default: "Haven", template: "%s · Haven" },
   description:
-    "Rumah tangga berdua: keuangan, siklus, makanan, beauty dan agenda dalam satu tempat.",
+    "A home for two: money, cycle, food, beauty and plans in one place.",
   applicationName: "Haven",
   appleWebApp: { capable: true, title: "Haven", statusBarStyle: "default" },
   icons: {
@@ -55,7 +56,7 @@ export default function RootLayout({
   return (
     // LOOK_SCRIPT swaps these defaults for the saved look before paint (src/shared/theme).
     <html
-      lang="id"
+      lang="en"
       data-theme="light"
       data-mode="light"
       data-accent="sage"
@@ -69,7 +70,9 @@ export default function RootLayout({
       <body className="haven-bg min-h-full">
         <NuqsAdapter>
           <QueryProvider>
-            <ToastProvider>{children}</ToastProvider>
+            <LanguageProvider>
+              <ToastProvider>{children}</ToastProvider>
+            </LanguageProvider>
           </QueryProvider>
         </NuqsAdapter>
         <ServiceWorkerRegistrar />

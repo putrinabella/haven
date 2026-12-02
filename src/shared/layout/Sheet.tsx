@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react";
 
@@ -39,12 +40,12 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
         <div className="mx-auto mb-4 h-1 w-10 rounded bg-line md:hidden" />
         {title && (
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold">{title}</h2>
+            <h2 className="text-lg font-extrabold">{t(title)}</h2>
             <button
               type="button"
               onClick={onClose}
               className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
-              aria-label="Tutup"
+              aria-label={t("Close")}
             >
               <XIcon className="h-4 w-4" />
             </button>

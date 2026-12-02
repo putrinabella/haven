@@ -2,9 +2,9 @@ import "server-only";
 import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import webpush from "web-push";
 import { db } from "@/db";
-import { pushSubscriptions, userSettings } from "@/db/schema";
+import { householdMembers, profiles, pushSubscriptions, userSettings, type ReminderPrefs } from "@/db/schema";
 import { buildReminders } from "@/features/dashboard/server/reminders";
-import { buildDigest, isGone, localDay, type PushPayload } from "./push-core";
+import { buildDigest, isGone, localDay, partnerPush, type PushPayload } from "./push-core";
 import { resolveHousehold } from "./tenancy";
 
 export type { PushPayload } from "./push-core";
@@ -76,6 +76,37 @@ export async function notifyUsers(
   } catch (e) {
     console.error("[push] notifyUsers failed", e);
     return 0;
+  }
+}
+
+/**
+ * Tells the other household members what the actor just did (see partnerPush for which kinds), unless
+ * they turned "partner activity" off. Never throws.
+ */
+export async function notifyPartners(
+  ctx: { householdId: string; userId: string },
+  entry: { kind: string; title: string; visibleTo?: string | null },
+): Promise<void> {
+  if (!pushConfigured()) return;
+  try {
+    const [actor] = await db
+      .select({ name: profiles.displayName })
+      .from(profiles)
+      .where(eq(profiles.id, ctx.userId))
+      .limit(1);
+    const payload = partnerPush(entry, actor?.name ?? null);
+    if (!payload) return;
+    const others = await db
+      .select({ userId: householdMembers.userId, reminders: userSettings.reminders })
+      .from(householdMembers)
+      .leftJoin(userSettings, eq(userSettings.userId, householdMembers.userId))
+      .where(and(eq(householdMembers.householdId, ctx.householdId), ne(householdMembers.userId, ctx.userId)));
+    const wanted = others
+      .filter((o) => (o.reminders as ReminderPrefs | null)?.partner_activity !== false)
+      .map((o) => o.userId);
+    await notifyUsers(wanted, payload);
+  } catch (e) {
+    console.error("[push] notifyPartners failed", e);
   }
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState } from "react";
 import { MapPinIcon, PushPinIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/api";
@@ -75,65 +76,63 @@ function Todos() {
 
   return (
     <>
-      <AddBar label="Tambah tugas" onClick={() => ed.create()} />
-      <QueryView
-        query={tasks}
-        empty="Tidak ada tugas. Tambah lewat tombol di atas."
-      >
+      <AddBar label="Add a task" onClick={() => ed.create()} />
+      <QueryView query={tasks} empty="No tasks. Add one with the button above.">
         {(rows) => {
-          const open = rows.filter((t) => !t.completedAt);
-          const done = rows.filter((t) => t.completedAt);
-          const row = (t: Task) => {
-            const overdue = t.dueOn && !t.completedAt && t.dueOn < today;
+          const open = rows.filter((task) => !task.completedAt);
+          const done = rows.filter((task) => task.completedAt);
+          const row = (task: Task) => {
+            const overdue =
+              task.dueOn && !task.completedAt && task.dueOn < today;
             return (
-              <div key={t.id} className="flex items-center gap-3 p-2.5">
+              <div key={task.id} className="flex items-center gap-3 p-2.5">
                 <button
                   type="button"
                   aria-label={
-                    t.completedAt ? "Tandai belum selesai" : "Tandai selesai"
+                    task.completedAt ? t("Mark not done") : t("Mark done")
                   }
                   onClick={() =>
                     toggle(
-                      t.id,
-                      t.completedAt
+                      task.id,
+                      task.completedAt
                         ? { completedAt: null, completedBy: null }
                         : {
                             completedAt: new Date().toISOString(),
                             completedBy: me ?? null,
                           },
-                      t.completedAt ? null : "Selesai!",
+                      task.completedAt ? null : "Done!",
                     )
                   }
                   className="tap"
                 >
-                  <Check on={!!t.completedAt} />
+                  <Check on={!!task.completedAt} />
                 </button>
                 <button
                   type="button"
-                  onClick={() => ed.edit(t)}
+                  onClick={() => ed.edit(task)}
                   className="tap min-w-0 flex-1 text-left"
                 >
                   <span
-                    className={`block truncate text-sm font-semibold ${t.completedAt ? "strike" : ""}`}
+                    className={`block truncate text-sm font-semibold ${task.completedAt ? "strike" : ""}`}
                   >
-                    {t.title}
+                    {task.title}
                   </span>
-                  {(t.dueOn || t.note) && (
+                  {(task.dueOn || task.note) && (
                     <span
                       className={`block truncate text-xs ${overdue ? "font-bold text-terra" : "text-slate"}`}
                     >
-                      {t.dueOn &&
-                        `${formatDay(t.dueOn)} · ${relativeDays(daysBetween(today, t.dueOn))}`}
-                      {t.dueOn && t.note && " · "}
-                      {t.note}
+                      {task.dueOn &&
+                        `${formatDay(task.dueOn)} · ${relativeDays(daysBetween(today, task.dueOn))}`}
+                      {task.dueOn && task.note && " · "}
+                      {task.note}
                     </span>
                   )}
                 </button>
                 <i
                   className="h-2 w-2 flex-none rounded-full"
-                  style={{ background: PRIORITY[t.priority][1] }}
+                  style={{ background: PRIORITY[task.priority][1] }}
                 />
-                <Chip className={tone.outline}>{nameOf(t.assignedTo)}</Chip>
+                <Chip className={tone.outline}>{nameOf(task.assignedTo)}</Chip>
               </div>
             );
           };
@@ -145,20 +144,20 @@ function Todos() {
                 </div>
               ) : (
                 <p className="py-6 text-center text-sm text-slate">
-                  Semua beres. 🎉
+                  {t("All done. 🎉")}
                 </p>
               )}
               {done.length > 0 && (
                 <>
                   <Section
-                    title={`Selesai (${done.length})`}
+                    title={t("Done ({n})", { n: done.length })}
                     action={
                       <button
                         type="button"
                         onClick={() => setShowDone(!showDone)}
                         className="text-xs font-bold text-forest"
                       >
-                        {showDone ? "Sembunyikan" : "Tampilkan"}
+                        {showDone ? t("Hide") : t("Show")}
                       </button>
                     }
                   />
@@ -176,7 +175,7 @@ function Todos() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah tugas" : "Tugas baru"}
+        title={ed.item ? "Edit task" : "New task"}
         fields={taskFields(options)}
         initial={ed.item ?? { priority: "medium" }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -200,10 +199,10 @@ function BuyList() {
 
   return (
     <>
-      <AddBar label="Tambah ke buy list" onClick={() => ed.create()} />
+      <AddBar label="Add to the buy list" onClick={() => ed.create()} />
       <QueryView
         query={items}
-        empty="Buy list kosong. Tambahkan barang yang perlu dibeli."
+        empty="The buy list is empty. Add things you need to buy."
       >
         {(rows) => {
           const open = rows.filter((b) => !b.checkedAt);
@@ -216,7 +215,7 @@ function BuyList() {
             <div key={b.id} className="flex items-center gap-3 p-2.5">
               <button
                 type="button"
-                aria-label={b.checkedAt ? "Batal centang" : "Centang"}
+                aria-label={b.checkedAt ? t("Untick") : t("Tick")}
                 onClick={() =>
                   toggle(
                     b.id,
@@ -260,7 +259,7 @@ function BuyList() {
             <>
               <div className="hv-card flex items-center justify-between p-4">
                 <span className="text-sm font-semibold text-slate">
-                  Estimasi total ({open.length} barang)
+                  {t("Estimated total ({n} items)", { n: open.length })}
                 </span>
                 <b className="text-lg text-forest">{formatMoney(total)}</b>
               </div>
@@ -280,7 +279,7 @@ function BuyList() {
               {done.length > 0 && (
                 <>
                   <Section
-                    title={`Sudah dibeli (${done.length})`}
+                    title={t("Bought ({n})", { n: done.length })}
                     action={
                       <button
                         type="button"
@@ -296,7 +295,7 @@ function BuyList() {
                         }}
                         className="inline-flex items-center gap-1 text-xs font-bold text-terra"
                       >
-                        <TrashIcon className="h-3.5 w-3.5" /> Bersihkan
+                        <TrashIcon className="h-3.5 w-3.5" /> {t("Clear")}
                       </button>
                     }
                   />
@@ -312,7 +311,7 @@ function BuyList() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah barang" : "Tambah barang"}
+        title={ed.item ? "Edit item" : "Add an item"}
         fields={buyFields}
         initial={ed.item ?? { category: "groceries" }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -361,10 +360,10 @@ function Events() {
 
   return (
     <>
-      <AddBar label="Tambah acara" onClick={() => ed.create()} />
+      <AddBar label="Add an event" onClick={() => ed.create()} />
       <QueryView
         query={events}
-        empty="Belum ada acara. Anniversary, ulang tahun, kontrol dokter…"
+        empty="No events yet. Anniversaries, birthdays, doctor's visits…"
       >
         {(rows) => {
           const dated = rows
@@ -377,8 +376,8 @@ function Events() {
             <>
               <div className="mb-1 flex gap-2">
                 {[
-                  [false, `Akan datang (${upcoming.length})`],
-                  [true, `Sudah lewat (${previous.length})`],
+                  [false, t("Upcoming ({n})", { n: upcoming.length })],
+                  [true, t("Past ({n})", { n: previous.length })],
                 ].map(([v, label]) => (
                   <button
                     key={String(v)}
@@ -412,7 +411,7 @@ function Events() {
                           <span className="min-w-0 flex-1">
                             <b className="block truncate text-sm">
                               {e.title}
-                              {years ? ` (${years} th)` : ""}
+                              {years ? ` (${t("{n} yr", { n: years })})` : ""}
                             </b>
                             <span className="text-xs text-slate">
                               {formatDay(on)} ·{" "}
@@ -423,7 +422,7 @@ function Events() {
                               {e.location && ` · ${e.location}`}
                             </span>
                           </span>
-                          <Chip>{label}</Chip>
+                          <Chip>{t(label)}</Chip>
                         </button>
                       </div>
                     );
@@ -431,7 +430,7 @@ function Events() {
                 </div>
               ) : (
                 <p className="py-8 text-center text-sm text-slate">
-                  Tidak ada acara.
+                  {t("No events.")}
                 </p>
               )}
             </>
@@ -441,7 +440,7 @@ function Events() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah acara" : "Acara baru"}
+        title={ed.item ? "Edit event" : "New event"}
         fields={eventFields}
         initial={
           ed.item
@@ -469,10 +468,10 @@ function Notes() {
   const ed = useEditor<Note>();
   return (
     <>
-      <AddBar label="Tulis catatan" onClick={() => ed.create()} />
+      <AddBar label="Write a note" onClick={() => ed.create()} />
       <QueryView
         query={notes}
-        empty="Belum ada catatan. Password Wi-Fi, ukuran baju, resep keluarga…"
+        empty="No notes yet. Wi-Fi password, clothing sizes, family recipes…"
       >
         {(rows) => (
           <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
@@ -502,7 +501,7 @@ function Notes() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah catatan" : "Catatan baru"}
+        title={ed.item ? "Edit note" : "New note"}
         fields={noteFields}
         initial={ed.item ?? { tone: "sage", isPinned: false }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -522,11 +521,11 @@ function Memories() {
   const ed = useEditor<Memory>();
   return (
     <>
-      <AddBar label="Simpan kenangan" onClick={() => ed.create()} />
+      <AddBar label="Save a memory" onClick={() => ed.create()} />
       <QueryView
         query={memories}
         isEmpty={(d) => !d.items.length}
-        empty="Belum ada kenangan. Simpan momen berdua di sini."
+        empty="No memories yet. Keep your moments together here."
       >
         {(d) => (
           <>
@@ -543,7 +542,7 @@ function Memories() {
                     className="tap hv-card mt-1.5 block w-full p-3 text-left md:max-w-xl"
                   >
                     {m.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- user-supplied external URL
+                      // eslint-disable-next-line @next/next/no-img-element -- uploaded photo or an external URL
                       <img
                         src={m.coverUrl}
                         alt=""
@@ -581,7 +580,7 @@ function Memories() {
                   onClick={() => setSize(Math.min(100, size + 20))}
                   className={btn.ghost}
                 >
-                  Muat lagi
+                  {t("Load more")}
                 </button>
               </div>
             )}
@@ -591,7 +590,7 @@ function Memories() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah kenangan" : "Kenangan baru"}
+        title={ed.item ? "Edit memory" : "New memory"}
         fields={memoryFields}
         initial={ed.item ?? { occurredOn: today }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}

@@ -120,7 +120,11 @@ export type ReminderPrefs = Partial<
     | "income"
     | "pantry"
     | "assets"
-    | "chores",
+    | "chores"
+    /** A category passed 80% or 100% of its monthly budget. */
+    | "budget"
+    /** A push when your partner adds a bill, finishes a chore, adds to the buy list... */
+    | "partner_activity",
     boolean
   >
 >;

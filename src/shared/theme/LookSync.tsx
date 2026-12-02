@@ -1,14 +1,25 @@
 "use client";
 import { useEffect } from "react";
+import { setLanguage, useLanguage } from "@/shared/i18n/LanguageProvider";
 import { useApi } from "@/shared/hooks/use-resource";
 import { applyLook, DEFAULT_LOOK, type Look } from "./look";
 
 /**
- * Applies the signed-in account's saved look (so it follows you to a new device), and keeps
+ * Applies the signed-in account's saved look and language (so it follows you to a new device), and keeps
  * "Otomatis" in step with the OS switching between light and dark.
  */
 export function LookSync() {
-  const { data } = useApi<Look>(["settings", "prefs"], "/me/settings");
+  const { data } = useApi<Look & { language?: "en" | "id" }>(
+    ["settings", "prefs"],
+    "/me/settings",
+  );
+  const lang = useLanguage();
+  const savedLang = data?.language;
+
+  // The account's language wins over this device's cache (chosen on another device).
+  useEffect(() => {
+    if (savedLang && savedLang !== lang) setLanguage(savedLang);
+  }, [savedLang, lang]);
   const look: Look = data
     ? {
         theme: data.theme,

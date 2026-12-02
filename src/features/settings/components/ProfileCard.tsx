@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMe } from "@/shared/hooks/use-session";
@@ -8,11 +9,16 @@ import { useMeCrud, useProfile } from "../api";
 const fields: Field[] = [
   {
     name: "displayName",
-    label: "Nama panggilan",
+    label: "Nickname",
     required: true,
     placeholder: "Na",
   },
-  { name: "avatarUrl", label: "Link foto profil (https, opsional)" },
+  {
+    name: "avatarUrl",
+    label: "Profile photo",
+    type: "photo",
+    upload: "avatars",
+  },
 ];
 
 /** Your name and photo as the household sees them (members, activity, chores). */
@@ -22,7 +28,7 @@ export function ProfileCard() {
   const crud = useMeCrud();
   const [open, setOpen] = useState(false);
   const p = profile.data;
-  const name = p?.displayName || me?.name || "Tanpa nama";
+  const name = p?.displayName || me?.name || t("No name");
 
   return (
     <>
@@ -32,7 +38,7 @@ export function ProfileCard() {
         className="hv-card tap flex w-full items-center gap-3 p-4 text-left"
       >
         {p?.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- user-supplied https URL on any host
+          // eslint-disable-next-line @next/next/no-img-element -- uploaded photo or an https URL on any host
           <img
             src={p.avatarUrl}
             alt=""
@@ -52,7 +58,7 @@ export function ProfileCard() {
       <FormSheet
         open={open}
         onClose={() => setOpen(false)}
-        title="Profil"
+        title="Profile"
         fields={fields}
         initial={{
           displayName: p?.displayName ?? me?.name ?? "",
@@ -61,7 +67,7 @@ export function ProfileCard() {
         onSubmit={(v) =>
           crud.action("PATCH", "/profile", {
             displayName: v.displayName,
-            avatarUrl: (v.avatarUrl as string)?.trim() || null,
+            avatarUrl: (v.avatarUrl as string | null) || null,
           })
         }
       />

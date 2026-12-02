@@ -77,41 +77,41 @@ export const useAssetCrud = () => useCrud("/assets", ["assets", "finance"]);
 
 export const CATEGORIES: Record<AssetCategory, [label: string, icon: string]> =
   {
-    electronics: ["Elektronik", "television"],
-    kitchen: ["Dapur", "cooking-pot"],
+    electronics: ["Electronics", "television"],
+    kitchen: ["Kitchen", "cooking-pot"],
     gadget: ["Gadget", "laptop"],
-    furniture: ["Furnitur", "armchair"],
-    vehicle: ["Kendaraan", "motorcycle"],
-    other: ["Lainnya", "package"],
+    furniture: ["Furniture", "armchair"],
+    vehicle: ["Vehicle", "motorcycle"],
+    other: ["Other", "package"],
   };
 export const SERVICE_KINDS: Option[] = [
-  { value: "routine", label: "Servis rutin" },
-  { value: "repair", label: "Perbaikan" },
-  { value: "part_replacement", label: "Ganti part" },
-  { value: "cleaning", label: "Pembersihan" },
-  { value: "other", label: "Lainnya" },
+  { value: "routine", label: "Routine service" },
+  { value: "repair", label: "Repair" },
+  { value: "part_replacement", label: "Part replacement" },
+  { value: "cleaning", label: "Cleaning" },
+  { value: "other", label: "Other" },
 ];
 export const WARRANTY_TONE: Record<
   WarrantyStatus,
   [label: string, cls: string]
 > = {
-  none: ["Tanpa garansi", "bg-line text-slate"],
-  active: ["Garansi aktif", "bg-sage/60 text-forest"],
-  expiring: ["Garansi segera habis", "bg-butter text-gold-ink"],
-  expired: ["Garansi habis", "bg-blush text-terra"],
+  none: ["No warranty", "bg-line text-slate"],
+  active: ["Warranty active", "bg-sage/60 text-forest"],
+  expiring: ["Warranty ending soon", "bg-butter text-gold-ink"],
+  expired: ["Warranty ended", "bg-blush text-terra"],
 };
 
 export const assetFields: Field[] = [
-  { name: "name", label: "Nama barang", required: true, placeholder: "Kulkas" },
+  { name: "name", label: "Item name", required: true, placeholder: "Fridge" },
   {
     name: "brandModel",
-    label: "Merek / model",
+    label: "Brand / model",
     placeholder: "Sharp SJ-195",
     half: true,
   },
   {
     name: "category",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     required: true,
     half: true,
@@ -122,15 +122,15 @@ export const assetFields: Field[] = [
   },
   {
     name: "purchasedOn",
-    label: "Tanggal beli",
+    label: "Purchase date",
     type: "date",
     required: true,
     half: true,
   },
-  { name: "price", label: "Harga", type: "money", half: true },
+  { name: "price", label: "Price", type: "money", half: true },
   {
     name: "warrantyMonths",
-    label: "Garansi (bulan)",
+    label: "Warranty (months)",
     type: "number",
     min: 0,
     max: 240,
@@ -138,17 +138,22 @@ export const assetFields: Field[] = [
   },
   {
     name: "serviceIntervalMonths",
-    label: "Servis tiap (bulan)",
+    label: "Service every (months)",
     type: "number",
     min: 0,
     max: 120,
     half: true,
   },
-  { name: "location", label: "Lokasi", placeholder: "Dapur", half: true },
-  { name: "store", label: "Dibeli di", half: true },
-  { name: "serialNumber", label: "Nomor seri" },
-  { name: "photoUrl", label: "Link foto / nota (https)" },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "location", label: "Location", placeholder: "Kitchen", half: true },
+  { name: "store", label: "Bought at", half: true },
+  { name: "serialNumber", label: "Serial number" },
+  {
+    name: "photoUrl",
+    label: "Item / receipt photo",
+    type: "photo",
+    upload: "assets",
+  },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const serviceFields = (
@@ -157,7 +162,7 @@ export const serviceFields = (
 ): Field[] => [
   {
     name: "kind",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     options: SERVICE_KINDS,
@@ -165,29 +170,29 @@ export const serviceFields = (
   },
   {
     name: "servicedOn",
-    label: "Tanggal",
+    label: "Date",
     type: "date",
     required: true,
     half: true,
   },
-  { name: "cost", label: "Biaya", type: "money", half: true },
-  { name: "provider", label: "Teknisi / bengkel", half: true },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "cost", label: "Cost", type: "money", half: true },
+  { name: "provider", label: "Technician / workshop", half: true },
+  { name: "note", label: "Note", type: "textarea" },
   {
     name: "recordExpense",
-    label: "Catat biaya sebagai pengeluaran",
+    label: "Record the cost as an expense",
     type: "toggle",
   },
   {
     name: "accountId",
-    label: "Dari akun",
+    label: "From account",
     type: "select",
     options: accounts,
     when: (v) => !!v.recordExpense,
   },
   {
     name: "categoryId",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     options: categories,
     when: (v) => !!v.recordExpense,

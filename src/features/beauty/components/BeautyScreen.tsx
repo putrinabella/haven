@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { parseAsString, useQueryState } from "nuqs";
 import {
   ArrowRightIcon,
@@ -72,11 +73,11 @@ function StockTab() {
 
   return (
     <>
-      <AddBar label="Tambah produk" onClick={() => ed.create()} />
+      <AddBar label="Add a product" onClick={() => ed.create()} />
       {present.length > 1 && (
         <div className="hs mb-2 flex gap-2 pb-2">
           {[
-            ["", "Semua"] as const,
+            ["", "All"] as const,
             ...present.map((c) => [c, CATEGORIES[c][0]] as const),
           ].map(([v, label]) => (
             <button
@@ -85,7 +86,7 @@ function StockTab() {
               onClick={() => setCat(v || null)}
               className={`tap flex-none rounded-full border px-3.5 py-1.5 text-xs font-bold ${cat === v ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -95,8 +96,8 @@ function StockTab() {
         isEmpty={(d) => !d.items.some((p) => !cat || p.category === cat)}
         empty={
           cat
-            ? "Belum ada produk di kategori ini."
-            : "Belum ada produk. Catat skincare dan makeup yang kalian pakai."
+            ? "No products in this category yet."
+            : "No products yet. Log the skincare and makeup you use."
         }
       >
         {(d) => (
@@ -128,10 +129,10 @@ function StockTab() {
                       <span className="min-w-0">
                         <b className="block truncate text-sm">{p.name}</b>
                         <span className="text-xs text-slate">
-                          {p.brand} · {CATEGORIES[p.category][0]}
+                          {p.brand} · {t(CATEGORIES[p.category][0])}
                         </span>
                       </span>
-                      <Chip className={status[1]}>{status[0]}</Chip>
+                      <Chip className={status[1]}>{t(status[0])}</Chip>
                     </button>
                     {unit && (
                       <>
@@ -147,9 +148,18 @@ function StockTab() {
                         <p className="mt-1.5 text-[11px] text-slate">
                           {pao
                             ? left! < 0
-                              ? `Lewat masa pakai sejak ${formatDay(pao)}`
-                              : `Dibuka ${formatDay(unit.openedDate!)} · aman sampai ${formatDay(pao)}`
-                            : `Dibuka ${unit.openedDate ? formatDay(unit.openedDate) : ""}`}
+                              ? t("Past its use-by since {date}", {
+                                  date: formatDay(pao),
+                                })
+                              : t("Opened {opened} · good until {until}", {
+                                  opened: formatDay(unit.openedDate!),
+                                  until: formatDay(pao),
+                                })
+                            : t("Opened {date}", {
+                                date: unit.openedDate
+                                  ? formatDay(unit.openedDate)
+                                  : "",
+                              })}
                         </p>
                       </>
                     )}
@@ -157,10 +167,13 @@ function StockTab() {
                       <span className="text-xs font-bold text-slate">
                         {p.openedCount + p.backupCount > 0 ? (
                           <>
-                            {p.openedCount} dipakai · {p.backupCount} cadangan
+                            {t("{n} in use · {m} backup", {
+                              n: p.openedCount,
+                              m: p.backupCount,
+                            })}
                           </>
                         ) : (
-                          "Habis"
+                          t("Used up")
                         )}
                       </span>
                       <span className="flex gap-1.5">
@@ -172,12 +185,12 @@ function StockTab() {
                                 "PATCH",
                                 `/${unit.id}`,
                                 { status: "finished" },
-                                "Ditandai habis",
+                                "Marked as used up",
                               )
                             }
                             className="tap h-9 rounded-full border border-line px-3 text-xs font-bold text-slate"
                           >
-                            Habis
+                            {t("Used up")}
                           </button>
                         )}
                         {p.backupCount > 0 && (
@@ -188,12 +201,12 @@ function StockTab() {
                                 "POST",
                                 `/${p.id}/use`,
                                 { openedDate: today },
-                                "Cadangan dibuka",
+                                "Backup opened",
                               )
                             }
                             className="tap h-9 rounded-full border border-line px-3 text-xs font-bold text-forest"
                           >
-                            Buka
+                            {t("Open")}
                           </button>
                         )}
                         <button
@@ -203,7 +216,7 @@ function StockTab() {
                               "POST",
                               `/${p.id}/refill`,
                               { status: "backup", purchaseDate: today },
-                              `${p.name} di-restock`,
+                              t("{name} restocked", { name: p.name }),
                             )
                           }
                           className="tap inline-flex h-9 items-center gap-1 rounded-full bg-sage/60 px-3.5 text-xs font-bold text-forest"
@@ -221,7 +234,7 @@ function StockTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah produk" : "Produk baru"}
+        title={ed.item ? "Edit product" : "New product"}
         fields={productFields(storeOptions)}
         initial={
           ed.item ?? {
@@ -265,13 +278,15 @@ function CategoriesTab() {
               className={`tap hv-card flex flex-col p-4 text-left ${c.count ? "" : "opacity-60"}`}
             >
               <IconTile slug={CATEGORIES[c.category][1]} />
-              <b className="mt-3 block text-sm">{CATEGORIES[c.category][0]}</b>
+              <b className="mt-3 block text-sm">
+                {t(CATEGORIES[c.category][0])}
+              </b>
               <span className="text-xs text-slate">
-                {c.count} produk
+                {t("{n} products", { n: c.count })}
                 {c.lowStock > 0 && (
                   <span className="font-bold text-terra">
                     {" "}
-                    · {c.lowStock} menipis
+                    · {t("{n} running low", { n: c.lowStock })}
                   </span>
                 )}
               </span>
@@ -293,10 +308,10 @@ function StoresTab() {
     STORE_KINDS.find((x) => x.value === k)?.label ?? k;
   return (
     <>
-      <AddBar label="Tambah toko" onClick={() => ed.create()} />
+      <AddBar label="Add a store" onClick={() => ed.create()} />
       <QueryView
         query={stores}
-        empty="Belum ada toko. Simpan toko langganan biar gampang restock."
+        empty="No stores yet. Save your usual stores to restock easily."
       >
         {(rows) => (
           <div className="grid gap-3 md:grid-cols-2">
@@ -313,7 +328,7 @@ function StoresTab() {
                 <span className="min-w-0">
                   <b className="block text-sm">{s.name}</b>
                   <span className="text-xs text-slate">
-                    {kindLabel(s.kind)}
+                    {t(kindLabel(s.kind))}
                     {s.platform && ` · ${s.platform}`}
                   </span>
                   {s.note && (
@@ -322,7 +337,7 @@ function StoresTab() {
                     </span>
                   )}
                   <span className="mt-2 flex flex-wrap gap-1">
-                    <Chip>{s.productCount} produk</Chip>
+                    <Chip>{t("{n} products", { n: s.productCount })}</Chip>
                     {s.wishlistCount > 0 && (
                       <Chip className={tone.outline}>
                         {s.wishlistCount} wishlist
@@ -338,7 +353,7 @@ function StoresTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah toko" : "Toko baru"}
+        title={ed.item ? "Edit store" : "New store"}
         fields={storeFields}
         initial={ed.item ?? { kind: "marketplace" }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -359,10 +374,10 @@ function WishlistTab() {
     stores.data?.find((s) => s.id === id)?.name;
   return (
     <>
-      <AddBar label="Tambah ke wishlist" onClick={() => ed.create()} />
+      <AddBar label="Add to the wishlist" onClick={() => ed.create()} />
       <QueryView
         query={wish}
-        empty="Wishlist kosong. Tambahkan produk incaran."
+        empty="The wishlist is empty. Add products you want."
       >
         {(rows) => (
           <div className="grid gap-3 md:grid-cols-2">
@@ -390,7 +405,7 @@ function WishlistTab() {
                   </button>
                   <span className="mt-1.5">
                     <Chip className={PRIORITY[w.priority][1]}>
-                      {PRIORITY[w.priority][0]}
+                      {t(PRIORITY[w.priority][0])}
                     </Chip>
                   </span>
                   <span className="mt-auto flex items-center justify-between pt-2">
@@ -404,12 +419,12 @@ function WishlistTab() {
                           "POST",
                           `/${w.id}/move-to-shelf`,
                           { status: "backup" },
-                          "Dipindah ke Stock",
+                          "Moved to Stock",
                         )
                       }
                       className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3 py-2 text-xs font-bold text-white"
                     >
-                      Sudah beli <ArrowRightIcon className="h-3 w-3" />
+                      {t("Bought")} <ArrowRightIcon className="h-3 w-3" />
                     </button>
                   </span>
                 </span>
@@ -421,7 +436,7 @@ function WishlistTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah wishlist" : "Wishlist baru"}
+        title={ed.item ? "Edit wishlist item" : "New wishlist item"}
         fields={wishFields(optionsOf(stores.data))}
         initial={ed.item ?? { category: "serum", priority: "want" }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}

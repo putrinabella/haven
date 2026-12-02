@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n";
 import {
   CalendarBlankIcon,
   FlowerIcon,
@@ -52,14 +53,14 @@ export const MODULES: (NavItem & { color: string; ink: string })[] = [
   },
   {
     href: "/assets",
-    label: "Aset",
+    label: "Assets",
     Icon: TelevisionIcon,
     color: "var(--color-mist)",
     ink: "var(--color-slate)",
   },
   {
     href: "/settings",
-    label: "Pengaturan",
+    label: "Settings",
     Icon: GearIcon,
     color: "var(--color-mist)",
     ink: "var(--color-slate)",
@@ -80,6 +81,7 @@ export const SUB_TABS: Record<string, [value: string, label: string][]> = {
     ["tx", "Transactions"],
     ["savings", "Savings"],
     ["bills", "Bills"],
+    ["auto", "Recurring"],
     ["money", "Our Money"],
     ["chores", "Chores"],
   ],
@@ -104,10 +106,10 @@ export const SUB_TABS: Record<string, [value: string, label: string][]> = {
     ["mem", "Memories"],
   ],
   "/assets": [
-    ["list", "Aset"],
-    ["svc", "Servis"],
-    ["warr", "Garansi"],
-    ["label", "Label QR"],
+    ["list", "Assets"],
+    ["svc", "Service"],
+    ["warr", "Warranty"],
+    ["label", "QR labels"],
   ],
 };
 
@@ -120,9 +122,9 @@ const TITLES: Record<string, string> = {
   "/beauty": "Beauty",
   "/food": "Food",
   "/life": "Life",
-  "/assets": "Aset",
-  "/settings": "Pengaturan",
-  "/activity": "Aktivitas",
+  "/assets": "Assets",
+  "/settings": "Settings",
+  "/activity": "Activity",
 };
 
 /** "/finance/bills/123" -> "/finance" */
@@ -130,7 +132,7 @@ export const sectionOf = (pathname: string) =>
   "/" + (pathname.split("/")[1] ?? "");
 
 export const titleOf = (pathname: string) =>
-  TITLES[sectionOf(pathname)] ?? "Haven";
+  t(TITLES[sectionOf(pathname)] ?? "Haven");
 
 /** Module pages show a back button to More on phones (they are not bottom-nav tabs). */
 export const isModule = (pathname: string) =>

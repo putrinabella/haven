@@ -1,12 +1,18 @@
 "use client";
 import { useMemberOptions } from "@/features/household/api";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
-import { useAccounts, useCategories, usePockets } from "../api";
+import {
+  useAccounts,
+  useCategories,
+  usePockets,
+  useRecurringRun,
+} from "../api";
 import type { Lookups } from "./forms";
 import { BillsTab } from "./BillsTab";
 import { ChoresTab } from "./ChoresTab";
 import { MoneyTab } from "./MoneyTab";
 import { OverviewTab, PocketsTab } from "./OverviewTab";
+import { RecurringTab } from "./RecurringTab";
 import { SavingsTab } from "./SavingsTab";
 import { TransactionsTab } from "./TransactionsTab";
 
@@ -21,6 +27,7 @@ export function useLookups(): Lookups {
 
 export function FinanceScreen() {
   const [tab] = useSubTab("/finance");
+  useRecurringRun();
   return (
     <div className="fade-in">
       <SubTabs section="/finance" />
@@ -29,6 +36,7 @@ export function FinanceScreen() {
       {tab === "tx" && <TransactionsTab />}
       {tab === "savings" && <SavingsTab />}
       {tab === "bills" && <BillsTab />}
+      {tab === "auto" && <RecurringTab />}
       {tab === "money" && <MoneyTab />}
       {tab === "chores" && <ChoresTab />}
     </div>

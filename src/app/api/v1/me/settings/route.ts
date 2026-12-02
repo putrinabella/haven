@@ -7,6 +7,7 @@ import { defineRoute } from "@/server/route";
 
 const REMINDER_KINDS = [
   "period_heads_up", "pms", "fertile_window", "beauty_expiry", "events", "bills", "income", "pantry", "assets", "chores",
+  "budget", "partner_activity",
 ] as const;
 
 const toDto = (s: typeof userSettings.$inferSelect) => ({

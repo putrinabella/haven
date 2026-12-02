@@ -1,19 +1,20 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { BellRingingIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
 import { ApiError } from "@/shared/service/apiFetch";
 import { usePush } from "./use-push";
 
 const COPY: Record<string, string> = {
-  unsupported: "Browser ini belum mendukung notifikasi push.",
+  unsupported: "This browser doesn't support push notifications yet.",
   "not-configured":
-    "Notifikasi belum disiapkan di server (kunci VAPID belum diisi).",
+    "Notifications aren't set up on the server yet (VAPID keys missing).",
   "needs-install":
-    "Di iPhone/iPad, pasang Haven ke layar utama dulu, lalu buka dari ikonnya.",
+    "On iPhone/iPad, add Haven to the Home Screen first, then open it from the icon.",
   denied:
-    "Notifikasi diblokir. Izinkan dari pengaturan browser, lalu muat ulang.",
-  off: "Ringkasan pengingat tiap pagi: tagihan, agenda, siklus, pantry dan lainnya.",
-  on: "Aktif di perangkat ini. Ringkasan pengingat dikirim tiap pagi.",
+    "Notifications are blocked. Allow them in the browser settings, then reload.",
+  off: "A reminder digest every morning: bills, events, cycle, pantry and more.",
+  on: "On for this device. The reminder digest arrives every morning.",
 };
 
 /** Push notifications on/off for THIS device, plus a test button. */
@@ -27,22 +28,22 @@ export function NotificationsCard() {
     try {
       if (on) {
         await disable();
-        toast("Notifikasi dimatikan di perangkat ini");
-      } else if (await enable()) toast("Notifikasi aktif");
+        toast("Notifications turned off on this device");
+      } else if (await enable()) toast("Notifications on");
     } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Gagal mengubah notifikasi");
+      toast(
+        e instanceof ApiError ? e.message : "Couldn't change notifications",
+      );
     }
   }
 
   async function sendTest() {
     try {
       const { sent } = await test();
-      toast(
-        sent ? "Notifikasi uji dikirim" : "Belum ada perangkat yang terdaftar",
-      );
+      toast(sent ? "Test notification sent" : "No device registered yet");
     } catch (e) {
       toast(
-        e instanceof ApiError ? e.message : "Gagal mengirim notifikasi uji",
+        e instanceof ApiError ? e.message : "Couldn't send a test notification",
       );
     }
   }
@@ -54,15 +55,15 @@ export function NotificationsCard() {
           <BellRingingIcon className="h-6 w-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <b className="block text-sm">Notifikasi push</b>
-          <span className="text-xs text-slate">{COPY[state]}</span>
+          <b className="block text-sm">{t("Push notifications")}</b>
+          <span className="text-xs text-slate">{t(COPY[state])}</span>
         </div>
         {usable && (
           <button
             type="button"
             role="switch"
             aria-checked={on}
-            aria-label="Notifikasi push"
+            aria-label={t("Push notifications")}
             disabled={busy}
             onClick={toggle}
             className={`relative h-7 w-12 flex-none rounded-full transition-colors disabled:opacity-60 ${on ? "bg-forest" : "bg-line"}`}
@@ -79,7 +80,7 @@ export function NotificationsCard() {
           onClick={sendTest}
           className="tap mt-3 w-full rounded-full bg-sage/60 py-2.5 text-sm font-bold text-forest"
         >
-          Kirim notifikasi uji
+          {t("Send a test notification")}
         </button>
       )}
     </div>

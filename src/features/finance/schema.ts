@@ -9,6 +9,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -124,6 +125,8 @@ export const financeCategories = pgTable(
     type: categoryType("type").notNull(),
     color: varchar("color", { length: 7 }),
     iconSlug: varchar("icon_slug", { length: 40 }),
+    /** Spending limit per calendar month (expense categories); null = no budget. */
+    monthlyBudget: money("monthly_budget"),
   },
   (t) => [
     foreignKey({
@@ -159,13 +162,61 @@ export const financeTransactions = pgTable(
     occurredAt: timestamp("occurred_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
+    /** Photo of the receipt (Vercel Blob URL). */
+    receiptUrl: text("receipt_url"),
+    /** Set when posted automatically by a recurring transaction, with the month (YYYY-MM) it is for. */
+    recurringId: uuid("recurring_id").references(
+      () => financeRecurring.id,
+      { onDelete: "set null" }, // purging a rule keeps the money it posted
+    ),
+    recurringMonth: varchar("recurring_month", { length: 7 }),
   },
   (t) => [
+    // One post per rule and month, even if deleted later: a deleted post is not re-created.
+    uniqueIndex("finance_tx_recurring_month_uq")
+      .on(t.recurringId, t.recurringMonth)
+      .where(sql`${t.recurringId} IS NOT NULL`),
     index("finance_tx_household_date_idx").on(t.householdId, t.occurredAt),
     index("finance_tx_account_idx").on(t.accountId),
     index("finance_tx_pocket_idx").on(t.pocketId),
     index("finance_tx_category_idx").on(t.categoryId),
     check("finance_tx_amount_positive", sql`${t.amount} > 0`),
+  ],
+);
+
+/**
+ * A transaction that repeats every month (rent, subscriptions, salary). Posted automatically as a real
+ * transaction on its day; see src/features/finance/server/recurring.ts.
+ */
+export const financeRecurring = pgTable(
+  "finance_recurring",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    name: varchar("name", { length: 120 }).notNull(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => financeAccounts.id),
+    pocketId: uuid("pocket_id").references(() => financePockets.id),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => financeCategories.id),
+    type: categoryType("type").notNull(),
+    scope: transactionScope("scope").default("household").notNull(),
+    amount: money("amount").notNull(),
+    description: text("description"),
+    dayOfMonth: smallint("day_of_month").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on"),
+    isActive: boolean("is_active").default(true).notNull(),
+  },
+  (t) => [
+    index("finance_recurring_household_idx").on(t.householdId),
+    check("finance_recurring_amount_positive", sql`${t.amount} > 0`),
+    check(
+      "finance_recurring_day_range",
+      sql`${t.dayOfMonth} between 1 and 31`,
+    ),
   ],
 );
 

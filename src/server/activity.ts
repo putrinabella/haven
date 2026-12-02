@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import { db } from "@/db";
 import { activityLog } from "@/db/schema";
 
@@ -32,5 +33,13 @@ export async function recordActivity(ctx: { householdId: string; userId: string 
     });
   } catch (e) {
     console.error("[activity]", entry.kind, e);
+    return;
+  }
+  // Push the partner after the response is sent, so the tap that caused it stays fast.
+  const send = async () => (await import("./push")).notifyPartners(ctx, entry);
+  try {
+    after(send);
+  } catch {
+    void send(); // outside a request (scripts, tests): just fire it
   }
 }

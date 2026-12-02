@@ -12,6 +12,7 @@ import {
   financeIncomePlans,
   financeIncomeReceipts,
   financePockets,
+  financeRecurring,
   financeTransactions,
   financeTransfers,
 } from "@/features/finance/schema";
@@ -71,6 +72,7 @@ export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
   { name: "finance_goal_contributions", table: financeGoalContributions },
   { name: "finance_transactions", table: financeTransactions },
   { name: "finance_transfers", table: financeTransfers },
+  { name: "finance_recurring", table: financeRecurring },
   { name: "finance_bills", table: financeBills },
   { name: "finance_income_plans", table: financeIncomePlans },
   { name: "finance_goals", table: financeGoals },

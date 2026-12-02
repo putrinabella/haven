@@ -14,7 +14,8 @@ const enforcedCsp = ["frame-ancestors 'none'", "base-uri 'self'", "form-action '
 const reportOnlyCsp = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  // https: for uploaded photos (Vercel Blob) and older pasted photo links on other hosts.
+  "img-src 'self' data: blob: https:",
   "font-src 'self'",
   "media-src 'self' blob:",
   "object-src 'none'",

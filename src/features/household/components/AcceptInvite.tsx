@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useRouter } from "next/navigation";
 import { HeartIcon } from "@phosphor-icons/react";
 import { ApiError } from "@/shared/service/apiFetch";
@@ -9,9 +10,11 @@ export function AcceptInvite({ token, name }: { token: string; name: string }) {
   const accept = useAcceptInvite();
   const error =
     accept.error instanceof ApiError && accept.error.status === 404
-      ? "Link undangan ini tidak berlaku: sudah dipakai, dibatalkan, atau lewat 7 hari. Minta link baru ke pasanganmu."
+      ? t(
+          "This invite link is no longer valid: already used, cancelled, or older than 7 days. Ask your partner for a new one.",
+        )
       : accept.error
-        ? "Gagal bergabung. Coba lagi sebentar."
+        ? t("Couldn't join. Try again shortly.")
         : null;
 
   return (
@@ -24,10 +27,14 @@ export function AcceptInvite({ token, name }: { token: string; name: string }) {
         }}
       >
         <HeartIcon className="h-8 w-8" weight="fill" />
-        <h1 className="mt-3 text-2xl font-extrabold">Kamu diundang ke Haven</h1>
+        <h1 className="mt-3 text-2xl font-extrabold">
+          {t("You're invited to Haven")}
+        </h1>
         <p className="mt-1 text-sm text-white/80">
-          Masuk sebagai <b className="text-white">{name}</b>. Setelah bergabung,
-          kalian berbagi keuangan rumah, agenda, menu, dan lainnya.
+          {t("Signed in as")} <b className="text-white">{name}</b>.{" "}
+          {t(
+            "Once you join, you share household money, plans, menus and more.",
+          )}
         </p>
       </div>
       {error && (
@@ -43,14 +50,14 @@ export function AcceptInvite({ token, name }: { token: string; name: string }) {
         }
         className="tap mt-5 w-full rounded-full bg-forest py-3.5 font-extrabold text-white disabled:opacity-60"
       >
-        {accept.isPending || accept.isSuccess ? "Bergabung…" : "Gabung"}
+        {accept.isPending || accept.isSuccess ? t("Joining…") : t("Join")}
       </button>
       <button
         type="button"
         onClick={() => router.replace("/")}
         className="tap mt-2 w-full rounded-full py-3 text-sm font-bold text-slate"
       >
-        Nanti saja
+        {t("Not now")}
       </button>
     </div>
   );

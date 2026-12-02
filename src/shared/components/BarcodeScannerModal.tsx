@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/shared/i18n";
 import { useEffect, useRef } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { Barcode } from "@phosphor-icons/react";
@@ -67,7 +68,7 @@ export default function BarcodeScannerModal({
       <div className="bg-base-100 p-4 rounded-2xl max-w-md w-full flex flex-col gap-4 shadow-xl">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-lg flex items-center gap-2">
-            <Barcode size={22} /> {title}
+            <Barcode size={22} /> {t(title)}
           </h3>
           <button onClick={onClose} className="btn btn-sm btn-circle btn-ghost">
             ✕
@@ -79,7 +80,7 @@ export default function BarcodeScannerModal({
         </div>
 
         <p className="text-xs text-center text-base-content/60">
-          Arahkan kamera ke barcode pada kotak atau botol skincare.
+          {t("Point the camera at the barcode on the box or bottle.")}
         </p>
       </div>
     </div>

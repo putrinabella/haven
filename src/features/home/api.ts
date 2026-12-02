@@ -146,7 +146,7 @@ export function useCompleteTask() {
       if (prev)
         qc.setQueryData<HomeData>(homeKeys.day(today), {
           ...prev,
-          tasks: prev.tasks.filter((t) => t.id !== id),
+          tasks: prev.tasks.filter((task) => task.id !== id),
         });
       return { prev };
     },

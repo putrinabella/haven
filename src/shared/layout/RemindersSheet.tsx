@@ -1,9 +1,10 @@
 "use client";
+import { t } from "@/shared/i18n";
 import Link from "next/link";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { useReminders } from "@/shared/hooks/use-session";
 import { formatDay, relativeDays } from "@/shared/utils/format";
-import { reminderMeta } from "./reminder-meta";
+import { reminderMeta, reminderTitle } from "./reminder-meta";
 import { Sheet } from "./Sheet";
 
 export function RemindersSheet({
@@ -15,18 +16,20 @@ export function RemindersSheet({
 }) {
   const { data, isLoading, isError } = useReminders();
   return (
-    <Sheet open={open} onClose={onClose} title="Pengingat">
+    <Sheet open={open} onClose={onClose} title="Reminders">
       {isLoading && (
-        <p className="py-8 text-center text-sm text-slate">Memuat pengingat…</p>
+        <p className="py-8 text-center text-sm text-slate">
+          {t("Loading reminders…")}
+        </p>
       )}
       {isError && (
         <p className="py-8 text-center text-sm text-terra">
-          Pengingat gagal dimuat. Coba lagi sebentar.
+          {t("Couldn't load reminders. Try again shortly.")}
         </p>
       )}
       {data && !data.length && (
         <p className="py-8 text-center text-sm text-slate">
-          Belum ada pengingat. Semua aman.
+          {t("No reminders. All good.")}
         </p>
       )}
       <div className="space-y-2.5">
@@ -46,7 +49,7 @@ export function RemindersSheet({
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <b className="block truncate text-sm">{r.title}</b>
+                <b className="block truncate text-sm">{reminderTitle(r)}</b>
                 <span className="text-xs text-slate">
                   {r.date
                     ? `${relativeDays(r.daysUntil)} · ${formatDay(r.date)}`
@@ -63,7 +66,7 @@ export function RemindersSheet({
         onClick={onClose}
         className="tap mt-3 block w-full rounded-full bg-sage/60 py-3 text-center font-bold text-forest"
       >
-        Atur pengingat
+        {t("Reminder settings")}
       </Link>
     </Sheet>
   );

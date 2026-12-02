@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import Link from "next/link";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
@@ -11,9 +12,9 @@ const PRIORITY: Record<string, string> = {
   low: "bg-mist text-slate",
 };
 const PRIORITY_LABEL: Record<string, string> = {
-  high: "Penting",
-  medium: "Sedang",
-  low: "Santai",
+  high: "Important",
+  medium: "Medium",
+  low: "Relaxed",
 };
 
 export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
@@ -25,21 +26,24 @@ export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
         href="/life"
         className="tap hv-card block p-4 text-center text-sm text-slate"
       >
-        Tidak ada tugas terbuka. Tambah tugas di Life
+        {t("No open tasks. Add one in Life")}
       </Link>
     );
   return (
     <div className="hv-card p-2">
-      {tasks.map((t) => (
-        <div key={t.id} className="flex items-center gap-3 rounded-2xl p-2.5">
+      {tasks.map((task) => (
+        <div
+          key={task.id}
+          className="flex items-center gap-3 rounded-2xl p-2.5"
+        >
           <button
             type="button"
             className="ck tap"
-            aria-label={`Tandai selesai: ${t.title}`}
+            aria-label={t("Mark done: {title}", { title: task.title })}
             onClick={() =>
-              complete.mutate(t.id, {
-                onSuccess: () => toast("Tugas selesai"),
-                onError: () => toast("Gagal menyimpan. Coba lagi"),
+              complete.mutate(task.id, {
+                onSuccess: () => toast("Task done"),
+                onError: () => toast("Couldn't save. Try again"),
               })
             }
           >
@@ -47,18 +51,18 @@ export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
           </button>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">
-              {t.title}
+              {task.title}
             </span>
-            {t.dueOn && (
+            {task.dueOn && (
               <span className="text-[11px] text-slate">
-                Tenggat {formatDay(t.dueOn)}
+                {t("Due {date}", { date: formatDay(task.dueOn) })}
               </span>
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-1 text-[11px] font-bold ${PRIORITY[t.priority]}`}
+            className={`rounded-full px-2 py-1 text-[11px] font-bold ${PRIORITY[task.priority]}`}
           >
-            {PRIORITY_LABEL[t.priority]}
+            {t(PRIORITY_LABEL[task.priority])}
           </span>
         </div>
       ))}

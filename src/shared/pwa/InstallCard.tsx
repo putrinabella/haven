@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { DownloadSimpleIcon, ExportIcon, XIcon } from "@phosphor-icons/react";
 import { useState, useSyncExternalStore } from "react";
 import { useInstall } from "./use-install";
@@ -45,15 +46,18 @@ export function InstallCard({ compact }: { compact?: boolean }) {
         <DownloadSimpleIcon className="h-6 w-6" />
       </span>
       <div className="min-w-0 flex-1">
-        <b className="block text-sm">Pasang Haven di layar utama</b>
+        <b className="block text-sm">{t("Add Haven to your Home Screen")}</b>
         {isIOS ? (
           <span className="text-xs text-slate">
-            Ketuk <ExportIcon className="inline h-3.5 w-3.5 align-[-2px]" />{" "}
-            Share lalu “Add to Home Screen”. Wajib untuk notifikasi di iPhone.
+            {t("Tap")}{" "}
+            <ExportIcon className="inline h-3.5 w-3.5 align-[-2px]" />{" "}
+            {t(
+              "Share, then “Add to Home Screen”. Required for notifications on iPhone.",
+            )}
           </span>
         ) : (
           <span className="text-xs text-slate">
-            Buka seperti aplikasi, lebih cepat, dan bisa kirim notifikasi.
+            {t("Opens like an app, faster, and can send notifications.")}
           </span>
         )}
       </div>
@@ -63,7 +67,7 @@ export function InstallCard({ compact }: { compact?: boolean }) {
           onClick={install}
           className="tap flex-none rounded-full bg-forest px-4 py-2 text-sm font-bold text-white"
         >
-          Pasang
+          {t("Install")}
         </button>
       )}
       {compact && (
@@ -71,7 +75,7 @@ export function InstallCard({ compact }: { compact?: boolean }) {
           type="button"
           onClick={dismiss}
           className="tap grid h-8 w-8 flex-none place-items-center rounded-full text-slate"
-          aria-label="Tutup"
+          aria-label={t("Close")}
         >
           <XIcon className="h-4 w-4" />
         </button>

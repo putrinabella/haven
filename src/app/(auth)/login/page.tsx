@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/shared/i18n";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -26,7 +27,7 @@ export default function LoginPage() {
     setLoading(false);
 
     if (error) {
-      setErrorMsg(error.message ?? "Email atau password salah.");
+      setErrorMsg(error.message ?? t("Wrong email or password."));
       return;
     }
 
@@ -41,7 +42,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <h1 className="mb-6 text-2xl font-bold">Masuk ke Haven</h1>
+      <h1 className="mb-6 text-2xl font-bold">{t("Sign in to Haven")}</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
@@ -54,7 +55,7 @@ export default function LoginPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@email.com"
+            placeholder="name@email.com"
             className="w-full rounded border px-3 py-2"
           />
         </div>
@@ -85,14 +86,14 @@ export default function LoginPage() {
           disabled={loading}
           className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50"
         >
-          {loading ? "Memproses..." : "Masuk"}
+          {loading ? t("Processing…") : t("Sign in")}
         </button>
       </form>
 
       <p className="mt-4 text-center text-sm">
-        Belum punya akun?{" "}
+        {t("No account yet?")}{" "}
         <Link href="/register" className="underline">
-          Daftar di sini
+          {t("Register here")}
         </Link>
       </p>
     </main>

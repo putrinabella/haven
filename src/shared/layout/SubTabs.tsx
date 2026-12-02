@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useEffect, useRef } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 import { SUB_TABS } from "./nav";
@@ -49,7 +50,7 @@ export function SubTabs({ section }: { section: string }) {
               onClick={() => setTab(value)}
               className={`tap flex-none rounded-full border px-4 py-2 text-sm font-bold ${on ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
             >
-              {label}
+              {t(label)}
             </button>
           );
         })}

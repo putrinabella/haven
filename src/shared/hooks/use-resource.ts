@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/shared/layout/Toast";
 import { api } from "@/shared/service/api";
+import { isUndoable } from "@/shared/utils/undo";
 
 /**
  * Query keys start with the module name (["finance", "bills", ...]), so a write can refresh the whole
@@ -12,17 +13,31 @@ export function useApi<T>(
   key: readonly unknown[],
   path: string,
   params?: Record<string, unknown>,
-  options: { enabled?: boolean; keepPrevious?: boolean } = {},
+  options: {
+    enabled?: boolean;
+    keepPrevious?: boolean;
+    /** Poll every N ms while the page is visible (and refetch when it comes back into view). */
+    live?: number;
+  } = {},
 ) {
   return useQuery({
     queryKey: params ? [...key, params] : key,
     queryFn: () => api.get<T>(path, params),
     enabled: options.enabled ?? true,
     placeholderData: options.keepPrevious ? (prev) => prev : undefined,
+    ...(options.live
+      ? {
+          refetchInterval: options.live,
+          refetchOnWindowFocus: true,
+          staleTime: 0,
+        }
+      : {}),
   });
 }
 
 type Method = "POST" | "PUT" | "PATCH" | "DELETE";
+/** A delete for FormSheet; `undoable` deletes skip the confirmation (the toast has "Batal"). */
+export type DeleteFn = (() => Promise<unknown>) & { undoable?: boolean };
 
 /**
  * Writes for one REST collection. Every call refreshes `modules` (plus Home) and shows a toast. They are
@@ -47,14 +62,37 @@ export function useCrud(path: string, modules: string[]) {
     ) => {
       const result = await api.send<T>(method, `${path}${sub}`, body);
       refresh();
-      if (message !== null) toast(message ?? "Tersimpan");
+      if (message !== null) toast(message ?? "Saved");
       return result;
     };
     return {
       create: (body: unknown) => send("POST", "", body),
       update: (id: string) => (body: unknown) => send("PATCH", `/${id}`, body),
-      remove: (id: string) => () =>
-        send("DELETE", `/${id}`, undefined, "Dihapus"),
+      /**
+       * Deletes at once. For undoable collections the toast offers "Undo" for a few seconds, and the
+       * returned function is marked `undoable` so FormSheet skips its "are you sure?" step.
+       */
+      remove: (id: string): DeleteFn => {
+        const undoable = isUndoable(path);
+        const fn = async () => {
+          await send(
+            "DELETE",
+            `/${id}`,
+            undefined,
+            undoable ? null : "Deleted",
+          );
+          if (undoable)
+            toast("Deleted", {
+              label: "Undo",
+              onClick: () =>
+                void api.send("POST", "/restore", { path, id }).then(() => {
+                  refresh();
+                  toast("Restored");
+                }),
+            });
+        };
+        return Object.assign(fn, { undoable });
+      },
       /** POST/PATCH to a sub path: `action("POST", "/123/done", {...}, "Selesai")`. */
       action: send,
       refresh,

@@ -1,12 +1,12 @@
 import "server-only";
-import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { addToBuyList } from "@/features/life/server/buy-list";
 import { recordActivity } from "@/server/activity";
-import { containsPattern } from "@/server/crud";
+import { containsPattern, UNDO_WINDOW_MS } from "@/server/crud";
 import { NotFoundError } from "@/server/errors";
 import { created, defineRoute, noContent, paginated } from "@/server/route";
-import { forHousehold, softDeleteValues } from "@/server/soft-delete";
+import { forHousehold, restoreValues, softDeleteValues } from "@/server/soft-delete";
 import { idParam } from "@/server/validation";
 import { inPantry, scoreRecipe, type PantryLike } from "../food-core";
 import {
@@ -28,6 +28,7 @@ export const recipeColumns = () => ({
   prepMinutes: r.prepMinutes,
   difficulty: r.difficulty,
   instructions: r.instructions,
+  photoUrl: r.photoUrl,
   ingredientCount: sql<number>`(select count(*)::int from ${ing} where ${ing.recipeId} = ${r.id})`,
   createdAt: r.createdAt,
 });
@@ -224,6 +225,7 @@ export const recipes = {
             prepMinutes: body.prepMinutes ?? null,
             difficulty: body.difficulty,
             instructions: body.instructions ?? null,
+            photoUrl: body.photoUrl ?? null,
           }),
           ...(body.ingredients.length
             ? [db.insert(ing).values(ingredientRows(id, body.ingredients))]
@@ -302,6 +304,24 @@ export const recipes = {
         return noContent();
       },
     ),
+  },
+
+  /** Undo a delete from the last few minutes (ingredients were never deleted with it). */
+  async restore(ctx: { householdId: string; userId: string }, id: string) {
+    const rows = await db
+      .update(r)
+      .set(restoreValues())
+      .where(
+        and(
+          eq(r.householdId, ctx.householdId),
+          eq(r.id, id),
+          isNotNull(r.deletedAt),
+          gt(r.deletedAt, new Date(Date.now() - UNDO_WINDOW_MS)),
+        ),
+      )
+      .returning({ id: r.id });
+    if (!rows.length) throw new NotFoundError("Recipe not found in the trash");
+    return getRecipe(ctx.householdId, id);
   },
 
   /**

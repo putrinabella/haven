@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/shared/i18n";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -20,7 +21,7 @@ export default function RegisterPage() {
     setErrorMsg(null);
 
     if (password !== confirmPassword) {
-      setErrorMsg("Konfirmasi password tidak cocok.");
+      setErrorMsg(t("The passwords don't match."));
       return;
     }
 
@@ -35,7 +36,7 @@ export default function RegisterPage() {
     setLoading(false);
 
     if (error) {
-      setErrorMsg(error.message ?? "Gagal mendaftarkan akun.");
+      setErrorMsg(error.message ?? t("Couldn't create the account."));
       return;
     }
 
@@ -50,12 +51,12 @@ export default function RegisterPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <h1 className="mb-6 text-2xl font-bold">Daftar Akun Haven</h1>
+      <h1 className="mb-6 text-2xl font-bold">{t("Create a Haven account")}</h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="name" className="mb-1 block text-sm font-medium">
-            Nama Lengkap
+            {t("Full name")}
           </label>
           <input
             id="name"
@@ -63,7 +64,7 @@ export default function RegisterPage() {
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nama kamu"
+            placeholder={t("Your name")}
             className="w-full rounded border px-3 py-2"
           />
         </div>
@@ -78,7 +79,7 @@ export default function RegisterPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@email.com"
+            placeholder="name@email.com"
             className="w-full rounded border px-3 py-2"
           />
         </div>
@@ -94,7 +95,7 @@ export default function RegisterPage() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimal 8 karakter"
+            placeholder={t("At least 8 characters")}
             className="w-full rounded border px-3 py-2"
           />
         </div>
@@ -104,7 +105,7 @@ export default function RegisterPage() {
             htmlFor="confirmPassword"
             className="mb-1 block text-sm font-medium"
           >
-            Konfirmasi Password
+            {t("Confirm password")}
           </label>
           <input
             id="confirmPassword"
@@ -113,7 +114,7 @@ export default function RegisterPage() {
             minLength={8}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Ulangi password"
+            placeholder={t("Repeat the password")}
             className="w-full rounded border px-3 py-2"
           />
         </div>
@@ -129,14 +130,14 @@ export default function RegisterPage() {
           disabled={loading}
           className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50"
         >
-          {loading ? "Mendaftarkan..." : "Daftar"}
+          {loading ? t("Creating account…") : t("Register")}
         </button>
       </form>
 
       <p className="mt-4 text-center text-sm">
-        Sudah punya akun?{" "}
+        {t("Already have an account?")}{" "}
         <Link href="/login" className="underline">
-          Masuk di sini
+          {t("Sign in here")}
         </Link>
       </p>
     </main>

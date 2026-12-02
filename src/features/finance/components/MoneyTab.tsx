@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import {
   ArrowCounterClockwiseIcon,
   CheckIcon,
@@ -48,14 +49,16 @@ export function MoneyTab() {
                 }}
               >
                 <p className="text-xs font-semibold text-white/70">
-                  Budget rumah tangga {monthName(`${o.month}-01`)}
+                  {t("Household budget {month}", {
+                    month: monthName(`${o.month}-01`),
+                  })}
                 </p>
                 <p className="mt-1 text-3xl font-extrabold">
                   {formatMoney(o.budget.left, o.budget.currency)}
                 </p>
-                <p className="text-xs text-white/70">tersisa</p>
+                <p className="text-xs text-white/70">{t("left")}</p>
                 <div className="mt-4 flex justify-between text-xs font-semibold">
-                  <span>Terpakai</span>
+                  <span>{t("Spent")}</span>
                   <span>
                     {formatMoney(o.budget.spent)} /{" "}
                     {formatMoney(o.budget.amount)}
@@ -79,24 +82,29 @@ export function MoneyTab() {
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div className="hv-card p-4">
                       <p className="text-xs font-semibold text-slate">
-                        Pemasukan diterima
+                        {t("Income received")}
                       </p>
                       <p className="text-lg font-extrabold text-forest">
                         {formatMoney(main.income.received, main.currency)}
                       </p>
                       <p className="text-[11px] text-slate">
-                        dari {formatMoney(main.income.expected, main.currency)}
+                        {t("of {amount}", {
+                          amount: formatMoney(
+                            main.income.expected,
+                            main.currency,
+                          ),
+                        })}
                       </p>
                     </div>
                     <div className="hv-card p-4">
                       <p className="text-xs font-semibold text-slate">
-                        Pengeluaran rumah
+                        {t("Household spending")}
                       </p>
                       <p className="text-lg font-extrabold text-terra">
                         {formatMoney(main.household.spent, main.currency)}
                       </p>
                       <p className="text-[11px] text-slate">
-                        akun bersama{" "}
+                        {t("shared accounts")}{" "}
                         {formatMoney(
                           main.household.fromSharedAccounts,
                           main.currency,
@@ -107,7 +115,7 @@ export function MoneyTab() {
                   {main.household.helpByMember.length > 0 && (
                     <div className="hv-card mt-3 p-4">
                       <p className="mb-2 text-xs font-bold text-slate">
-                        Bantuan dari uang pribadi
+                        {t("Help from personal money")}
                       </p>
                       {main.household.helpByMember.map((h) => (
                         <div
@@ -125,11 +133,11 @@ export function MoneyTab() {
                   <div className="hv-card mt-3 flex items-center gap-3 p-4">
                     <LockSimpleIcon className="h-5 w-5 flex-none text-slate" />
                     <span className="flex-1 text-xs text-slate">
-                      Pengeluaran pribadimu bulan ini{" "}
+                      {t("Your personal spending this month")}{" "}
                       <b className="text-ink">
                         {formatMoney(main.mine.personalSpent, main.currency)}
                       </b>
-                      . Pasangan tidak bisa melihat angka ini.
+                      . {t("Your partner can't see this number.")}
                     </span>
                   </div>
                 </>
@@ -155,11 +163,11 @@ function IncomePlans() {
 
   return (
     <div>
-      <Section title="Pemasukan rutin" className="lg:mt-0" />
-      <AddBar label="Tambah gaji / uang saku" onClick={() => ed.create()} />
+      <Section title="Recurring income" className="lg:mt-0" />
+      <AddBar label="Add a salary / allowance" onClick={() => ed.create()} />
       <QueryView
         query={plans}
-        empty="Belum ada pemasukan rutin. Catat gaji dan uang saku supaya tahu kapan uang masuk."
+        empty="No recurring income yet. Record salaries and allowances to know when money comes in."
       >
         {(rows) => (
           <div className="space-y-3">
@@ -186,8 +194,8 @@ function IncomePlans() {
                         )}
                       </b>
                       <span className="text-xs text-slate">
-                        {kindLabel(p.kind)} · {nameOf(p.receiverUserId)} · tgl{" "}
-                        {p.dayOfMonth}
+                        {t(kindLabel(p.kind))} · {nameOf(p.receiverUserId)} ·{" "}
+                        {t("day")} {p.dayOfMonth}
                       </span>
                     </span>
                     <span className="text-right">
@@ -197,7 +205,7 @@ function IncomePlans() {
                       <Chip
                         className={`mt-1 ${receipt && !next ? DUE_TONE.paid[1] : cls}`}
                       >
-                        {receipt && !next ? "Diterima" : label}
+                        {receipt && !next ? t("Received") : t(label)}
                       </Chip>
                     </span>
                   </button>
@@ -216,13 +224,13 @@ function IncomePlans() {
                             "DELETE",
                             `/${p.id}/receipts/${receipt.id}`,
                             undefined,
-                            "Penerimaan dibatalkan",
+                            "Receipt cancelled",
                           )
                         }
                         className="tap inline-flex items-center gap-1 rounded-full border border-line px-3 py-2 text-xs font-bold text-slate"
                       >
                         <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" />{" "}
-                        Batalkan
+                        {t("Undo payment")}
                       </button>
                     )}
                     {next && (p.receiverUserId === me || !p.isPrivate) && (
@@ -233,13 +241,13 @@ function IncomePlans() {
                             "POST",
                             `/${p.id}/receive`,
                             { today, tz, period: next.period },
-                            "Pemasukan dicatat",
+                            "Income recorded",
                           )
                         }
                         className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3.5 py-2 text-xs font-bold text-white"
                       >
                         <CheckIcon className="h-3.5 w-3.5" weight="bold" />{" "}
-                        Sudah masuk
+                        {t("Received")}
                       </button>
                     )}
                   </div>
@@ -252,7 +260,7 @@ function IncomePlans() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah pemasukan" : "Pemasukan rutin baru"}
+        title={ed.item ? "Edit income" : "New recurring income"}
         fields={incomeFields(lookups)}
         initial={
           ed.item ?? {

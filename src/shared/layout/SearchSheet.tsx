@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -15,21 +16,21 @@ interface SearchHit {
 }
 
 const TYPE_LINK: Record<string, [label: string, href: string]> = {
-  "finance.bills": ["Tagihan", "/finance?tab=bills"],
-  "finance.incomePlans": ["Pemasukan", "/finance?tab=money"],
+  "finance.bills": ["Bills", "/finance?tab=bills"],
+  "finance.incomePlans": ["Income", "/finance?tab=money"],
   "beauty.products": ["Beauty", "/beauty"],
   "beauty.wishlist": ["Wishlist", "/beauty?tab=wish"],
-  "food.logs": ["Food log", "/food"],
-  "food.places": ["Tempat", "/food?tab=visit"],
-  "food.recipes": ["Resep", "/food?tab=recipes"],
+  "food.logs": ["Food Log", "/food"],
+  "food.places": ["Places", "/food?tab=visit"],
+  "food.recipes": ["Recipes", "/food?tab=recipes"],
   "food.pantry": ["Pantry", "/food?tab=pantry"],
   "life.tasks": ["To-do", "/life"],
-  "life.buyItems": ["Buy list", "/life?tab=buy"],
-  "life.chores": ["Tugas rumah", "/finance?tab=chores"],
-  "life.notes": ["Catatan", "/life?tab=notes"],
-  "life.events": ["Agenda", "/life?tab=events"],
-  "life.memories": ["Kenangan", "/life?tab=mem"],
-  assets: ["Aset", "/assets"],
+  "life.buyItems": ["Buy List", "/life?tab=buy"],
+  "life.chores": ["Chores", "/finance?tab=chores"],
+  "life.notes": ["Notes", "/life?tab=notes"],
+  "life.events": ["Events", "/life?tab=events"],
+  "life.memories": ["Memories", "/life?tab=mem"],
+  assets: ["Assets", "/assets"],
 };
 
 export function SearchSheet({
@@ -47,7 +48,7 @@ export function SearchSheet({
     enabled: open && term.length >= 2,
   });
   return (
-    <Sheet open={open} onClose={onClose} title="Cari">
+    <Sheet open={open} onClose={onClose} title="Search">
       <label className="flex items-center gap-2 rounded-2xl border border-line bg-surf px-3.5 py-3 focus-within:border-forest">
         <MagnifyingGlassIcon className="h-5 w-5 text-slate" />
         <input
@@ -55,22 +56,24 @@ export function SearchSheet({
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Transaksi, resep, produk, catatan…"
+          placeholder={t("Transactions, recipes, products, notes…")}
           className="w-full bg-transparent text-sm outline-none"
         />
       </label>
       <div className="mt-3 space-y-2">
         {term.length < 2 && (
           <p className="py-6 text-center text-sm text-slate">
-            Ketik minimal 2 huruf.
+            {t("Type at least 2 letters.")}
           </p>
         )}
         {term.length >= 2 && isFetching && !data && (
-          <p className="py-6 text-center text-sm text-slate">Mencari…</p>
+          <p className="py-6 text-center text-sm text-slate">
+            {t("Searching…")}
+          </p>
         )}
         {data && !data.hits.length && (
           <p className="py-6 text-center text-sm text-slate">
-            Tidak ada yang cocok dengan “{term}”.
+            {t("Nothing matches “{term}”.", { term })}
           </p>
         )}
         {data?.hits.map((h) => {
@@ -92,7 +95,7 @@ export function SearchSheet({
               </span>
               {label && (
                 <span className="rounded-full bg-sage/50 px-2 py-1 text-[11px] font-bold text-forest">
-                  {label}
+                  {t(label)}
                 </span>
               )}
             </Link>

@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import type { ReactNode } from "react";
 import { useHouseholds } from "@/shared/hooks/use-session";
 
@@ -18,13 +19,13 @@ export function HouseholdGate({
   if (isError)
     return (
       <div className="hv-card mt-6 p-6 text-center">
-        <p className="font-bold">Data rumah tangga gagal dimuat.</p>
+        <p className="font-bold">{t("Couldn't load household data.")}</p>
         <button
           type="button"
           onClick={() => refetch()}
           className="tap mt-3 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white"
         >
-          Coba lagi
+          {t("Try again")}
         </button>
       </div>
     );
@@ -34,7 +35,7 @@ export function HouseholdGate({
 
 export function ShellSkeleton() {
   return (
-    <div className="mt-2 space-y-3" aria-busy="true" aria-label="Memuat">
+    <div className="mt-2 space-y-3" aria-busy="true" aria-label={t("Loading")}>
       <div className="h-44 animate-pulse rounded-[28px] bg-sage/40" />
       <div className="grid grid-cols-4 gap-2.5">
         {[0, 1, 2, 3].map((i) => (

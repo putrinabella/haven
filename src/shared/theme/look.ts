@@ -30,16 +30,16 @@ export const ACCENTS: { key: string; label: string; color: string }[] = [
 ];
 
 export const MODES: [Mode, string][] = [
-  ["system", "Otomatis"],
-  ["light", "Terang"],
-  ["dark", "Gelap"],
+  ["system", "Automatic"],
+  ["light", "Light"],
+  ["dark", "Dark"],
 ];
 
 export const STYLES: [StylePack, string, string][] = [
-  ["minimal", "Minimal", "Lembut dan bulat, seperti biasa"],
-  ["brutal", "Brutal", "Garis tebal, bayangan tegas"],
-  ["glass", "Glass", "Transparan dan buram"],
-  ["swiss", "Swiss", "Rapi, kotak, tipografi tegas"],
+  ["minimal", "Minimal", "Soft and rounded, as usual"],
+  ["brutal", "Brutal", "Thick lines, hard shadows"],
+  ["glass", "Glass", "Translucent and frosted"],
+  ["swiss", "Swiss", "Tidy, square, bold type"],
 ];
 
 const KEY = "haven-look";

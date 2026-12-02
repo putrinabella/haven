@@ -94,7 +94,7 @@ export const foodLogs = pgTable(
       .array()
       .default(sql`'{}'::text[]`)
       .notNull(),
-    /** https URL only (object storage for uploads is not set up yet). */
+    /** https URL: an uploaded photo (Vercel Blob) or a pasted link. */
     photoUrl: text("photo_url"),
     note: text("note"),
   },
@@ -126,6 +126,7 @@ export const foodRecipes = pgTable(
     prepMinutes: integer("prep_minutes"),
     difficulty: foodDifficulty("difficulty").default("easy").notNull(),
     instructions: text("instructions"),
+    photoUrl: text("photo_url"),
   },
   (t) => [
     index("food_recipes_household_idx").on(t.householdId),

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildDigest, isGone, localDay } from "./push-core.ts";
+import { buildDigest, isGone, localDay, partnerPush } from "./push-core.ts";
 
 test("local day follows the device time zone", () => {
   const at = new Date("2026-12-01T20:00:00Z");
@@ -33,4 +33,15 @@ test("404 and 410 mean the subscription is gone", () => {
   assert.equal(isGone(410), true);
   assert.equal(isGone(404), true);
   assert.equal(isGone(500), false);
+});
+
+test("partner push: only listed kinds, opens the right page", () => {
+  const p = partnerPush({ kind: "life.chores.done", title: "Dishes done" }, "Yoga");
+  assert.deepEqual(p, { title: "Yoga", body: "Dishes done", url: "/finance?tab=chores", tag: "partner-life.chores.done" });
+  assert.equal(partnerPush({ kind: "food.logs.created", title: "Soto" }, "Yoga"), null);
+});
+
+test("partner push: private entries never notify, missing name falls back", () => {
+  assert.equal(partnerPush({ kind: "life.tasks.created", title: "x", visibleTo: "u1" }, "Yoga"), null);
+  assert.equal(partnerPush({ kind: "life.tasks.created", title: "x" }, "  ")?.title, "Haven");
 });

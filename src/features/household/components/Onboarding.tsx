@@ -1,4 +1,5 @@
 "use client";
+import { getLang, t } from "@/shared/i18n";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ export function Onboarding() {
 
 function CreateHousehold() {
   const qc = useQueryClient();
-  const [name, setName] = useState("Rumah Kita");
+  const [name, setName] = useState(() => t("Our Home"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,7 +32,7 @@ function CreateHousehold() {
       const h = await api.send<{ id: string }>("POST", "/households", { name });
       await api.send("PUT", "/households/active", { householdId: h.id });
       await api.send("POST", "/onboarding/defaults", {
-        language: "id",
+        language: getLang(),
         currency: "IDR",
       });
       await qc.invalidateQueries();
@@ -39,7 +40,7 @@ function CreateHousehold() {
       setError(
         err instanceof ApiError
           ? err.message
-          : "Gagal membuat rumah tangga. Coba lagi.",
+          : t("Couldn't create the household. Try again."),
       );
     } finally {
       setBusy(false);
@@ -57,15 +58,16 @@ function CreateHousehold() {
       >
         <HouseIcon className="h-8 w-8" />
         <h2 className="mt-3 text-2xl font-extrabold">
-          Selamat datang di Haven
+          {t("Welcome to Haven")}
         </h2>
         <p className="mt-1 text-sm text-white/80">
-          Buat rumah tangga dulu. Nanti kamu bisa undang pasangan dari
-          Pengaturan.
+          {t(
+            "Create a household first. You can invite your partner later from Settings.",
+          )}
         </p>
       </div>
       <label htmlFor="household-name" className="mt-5 block text-sm font-bold">
-        Nama rumah tangga
+        {t("Household name")}
       </label>
       <input
         id="household-name"
@@ -83,10 +85,12 @@ function CreateHousehold() {
         disabled={busy}
         className="tap mt-4 w-full rounded-full bg-forest py-3.5 font-extrabold text-white disabled:opacity-60"
       >
-        {busy ? "Menyiapkan…" : "Mulai"}
+        {busy ? t("Setting up…") : t("Start")}
       </button>
       <p className="mt-3 text-center text-xs text-slate">
-        Kategori keuangan, akun tunai dan pocket budget awal dibuat otomatis.
+        {t(
+          "Money categories, a cash account and starter budget pockets are created for you.",
+        )}
       </p>
     </form>
   );
@@ -107,11 +111,11 @@ function JoinWithLink() {
       className="hv-card mt-6 p-4"
     >
       <b className="flex items-center gap-2 text-sm">
-        <LinkIcon className="h-4 w-4 text-forest" /> Punya link undangan dari
-        pasangan?
+        <LinkIcon className="h-4 w-4 text-forest" />{" "}
+        {t("Got an invite link from your partner?")}
       </b>
       <p className="mt-1 text-xs text-slate">
-        Buka linknya langsung, atau tempel di sini.
+        {t("Open the link directly, or paste it here.")}
       </p>
       <div className="mt-3 flex gap-2">
         <input
@@ -127,14 +131,16 @@ function JoinWithLink() {
           disabled={accept.isPending}
           className="tap rounded-full bg-forest px-4 text-sm font-bold text-white disabled:opacity-60"
         >
-          {accept.isPending ? "…" : "Gabung"}
+          {accept.isPending ? "…" : t("Join")}
         </button>
       </div>
       {accept.isError && (
         <p className="mt-2 text-xs font-semibold text-terra">
           {accept.error instanceof ApiError && accept.error.status === 404
-            ? "Link tidak berlaku (sudah dipakai, dibatalkan, atau lewat 7 hari)."
-            : "Gagal bergabung. Coba lagi."}
+            ? t(
+                "The link is not valid (used, cancelled, or older than 7 days).",
+              )
+            : t("Couldn't join. Try again.")}
         </p>
       )}
     </form>

@@ -101,7 +101,7 @@ export const CATEGORIES: Record<BeautyCategory, [label: string, icon: string]> =
     bodycare: ["Bodycare", "hand-soap"],
     fragrance: ["Fragrance", "sparkle"],
     tools: ["Tools", "scissors"],
-    other: ["Lainnya", "package"],
+    other: ["Other", "package"],
   };
 const categoryOptions: Option[] = (
   Object.keys(CATEGORIES) as BeautyCategory[]
@@ -113,9 +113,9 @@ const categoryOptions: Option[] = (
 export const STORE_KINDS: Option[] = [
   { value: "official_online", label: "Official store online" },
   { value: "beauty_retailer", label: "Beauty retailer" },
-  { value: "local_drugstore", label: "Toko / apotek lokal" },
+  { value: "local_drugstore", label: "Local shop / pharmacy" },
   { value: "marketplace", label: "Marketplace" },
-  { value: "other", label: "Lainnya" },
+  { value: "other", label: "Other" },
 ];
 
 export const PRIORITY: Record<
@@ -128,43 +128,43 @@ export const PRIORITY: Record<
 };
 
 export const productFields = (stores: Option[]): Field[] => [
-  { name: "brand", label: "Merek", required: true, half: true },
-  { name: "name", label: "Nama produk", required: true, half: true },
+  { name: "brand", label: "Brand", required: true, half: true },
+  { name: "name", label: "Product name", required: true, half: true },
   {
     name: "category",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     required: true,
     options: categoryOptions,
   },
   {
     name: "defaultPaoMonths",
-    label: "PAO (bulan)",
+    label: "PAO (months)",
     type: "number",
     min: 1,
     max: 60,
     half: true,
-    hint: "Masa pakai setelah dibuka.",
+    hint: "Shelf life once opened.",
   },
   {
     name: "minStock",
-    label: "Stok minimum",
+    label: "Minimum stock",
     type: "number",
     min: 0,
     max: 99,
     half: true,
   },
-  { name: "defaultPrice", label: "Harga", type: "money" },
-  { name: "storeId", label: "Beli di", type: "select", options: stores },
+  { name: "defaultPrice", label: "Price", type: "money" },
+  { name: "storeId", label: "Buy at", type: "select", options: stores },
   { name: "barcode", label: "Barcode" },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const storeFields: Field[] = [
-  { name: "name", label: "Nama toko", required: true },
+  { name: "name", label: "Store name", required: true },
   {
     name: "kind",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     options: STORE_KINDS,
@@ -174,15 +174,15 @@ export const storeFields: Field[] = [
     label: "Platform / link",
     placeholder: "Shopee, Tokopedia…",
   },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const wishFields = (stores: Option[]): Field[] => [
-  { name: "brand", label: "Merek", required: true, half: true },
-  { name: "name", label: "Nama produk", required: true, half: true },
+  { name: "brand", label: "Brand", required: true, half: true },
+  { name: "name", label: "Product name", required: true, half: true },
   {
     name: "category",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     required: true,
     options: categoryOptions,
@@ -190,7 +190,7 @@ export const wishFields = (stores: Option[]): Field[] => [
   },
   {
     name: "priority",
-    label: "Prioritas",
+    label: "Priority",
     type: "select",
     required: true,
     half: true,
@@ -199,7 +199,7 @@ export const wishFields = (stores: Option[]): Field[] => [
       label: PRIORITY[p][0],
     })),
   },
-  { name: "estimatedPrice", label: "Perkiraan harga", type: "money" },
-  { name: "storeId", label: "Beli di", type: "select", options: stores },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "estimatedPrice", label: "Estimated price", type: "money" },
+  { name: "storeId", label: "Buy at", type: "select", options: stores },
+  { name: "note", label: "Note", type: "textarea" },
 ];

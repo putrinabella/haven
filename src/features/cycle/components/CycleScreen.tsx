@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState } from "react";
 import {
   CheckCircleIcon,
@@ -47,7 +48,7 @@ import {
 const settingsFields: Field[] = [
   {
     name: "cycleLength",
-    label: "Panjang siklus (hari)",
+    label: "Cycle length (days)",
     type: "number",
     min: 21,
     max: 45,
@@ -56,7 +57,7 @@ const settingsFields: Field[] = [
   },
   {
     name: "periodLength",
-    label: "Lama haid (hari)",
+    label: "Period length (days)",
     type: "number",
     min: 2,
     max: 10,
@@ -65,7 +66,7 @@ const settingsFields: Field[] = [
   },
   {
     name: "headsUpDays",
-    label: "Heads-up sebelum haid (hari)",
+    label: "Heads-up before the period (days)",
     type: "number",
     min: 1,
     max: 7,
@@ -73,26 +74,26 @@ const settingsFields: Field[] = [
   },
   {
     name: "partnerAccess",
-    label: "Yang bisa dilihat pasangan",
+    label: "What your partner can see",
     type: "select",
     required: true,
     options: [
       {
         value: "guide_only",
-        label: "Panduan saja (tanpa detail kesuburan & log)",
+        label: "Guide only (no fertility details or logs)",
       },
-      { value: "full", label: "Semua" },
+      { value: "full", label: "Everything" },
     ],
   },
   {
     name: "goal",
-    label: "Tujuan",
+    label: "Goal",
     type: "select",
     required: true,
     options: [
-      { value: "track", label: "Sekadar memantau" },
-      { value: "conceive", label: "Program hamil" },
-      { value: "avoid", label: "Menunda kehamilan" },
+      { value: "track", label: "Just tracking" },
+      { value: "conceive", label: "Trying to conceive" },
+      { value: "avoid", label: "Avoiding pregnancy" },
     ],
   },
 ];
@@ -131,7 +132,7 @@ export function CycleScreen() {
         }
       </QueryView>
       <p className="mt-6 px-4 text-center text-[11px] text-slate">
-        Perkiraan dari kalender, bukan alat medis dan bukan alat kontrasepsi.
+        {t("A calendar estimate, not a medical device and not contraception.")}
       </p>
     </div>
   );
@@ -152,28 +153,30 @@ function Setup() {
           fg="var(--color-terra)"
           size="lg"
         />
-        <h2 className="mt-3 text-lg font-extrabold">Pantau siklus berdua</h2>
+        <h2 className="mt-3 text-lg font-extrabold">
+          {t("Track the cycle together")}
+        </h2>
         <p className="mt-1 text-sm text-slate">
-          Yang mengisi data haid adalah yang dipantau siklusnya. Pasangan
-          otomatis mendapat panduan harian tanpa melihat detail yang tidak kamu
-          bagikan.
+          {t(
+            "Whoever's cycle is tracked fills in the period data. Your partner automatically gets a daily guide without seeing details you don't share.",
+          )}
         </p>
         <button
           type="button"
           onClick={() => setOpen(true)}
           className={`${btn.primary} mt-4 w-full py-3`}
         >
-          Mulai catat siklusku
+          {t("Start tracking my cycle")}
         </button>
       </div>
       <FormSheet
         open={open}
         onClose={() => setOpen(false)}
-        title="Mulai catat siklus"
+        title="Start tracking the cycle"
         fields={[
           {
             name: "lastPeriodStartedOn",
-            label: "Hari pertama haid terakhir",
+            label: "First day of the last period",
             type: "date",
             required: true,
           },
@@ -187,9 +190,9 @@ function Setup() {
           partnerAccess: "guide_only",
           goal: "track",
         }}
-        submitLabel="Mulai"
+        submitLabel="Start"
         onSubmit={(v) =>
-          crud.action("PUT", "", numbers(v), "Siklus mulai dicatat")
+          crud.action("PUT", "", numbers(v), "Cycle tracking started")
         }
       />
     </div>
@@ -201,18 +204,18 @@ function NoPeriodYet({ profile }: { profile: Profile }) {
   const crud = useCycleCrud("/cycle/periods");
   return (
     <div className="hv-card mt-2 p-6 text-center">
-      <p className="font-bold">Belum ada data haid.</p>
+      <p className="font-bold">{t("No period data yet.")}</p>
       {profile.role === "subject" ? (
         <button
           type="button"
           onClick={() => crud.create({ startedOn: today })}
           className={`${btn.primary} mt-3`}
         >
-          Haid mulai hari ini
+          {t("Period started today")}
         </button>
       ) : (
         <p className="mt-1 text-sm text-slate">
-          Pasanganmu belum mencatat haid pertamanya.
+          {t("Your partner hasn't logged a first period yet.")}
         </p>
       )}
     </div>
@@ -260,22 +263,24 @@ function PhaseCard({ data }: { data: TodayData }) {
               {f.today.cycleDay}
             </b>
             <span className="text-[10px] font-bold text-slate">
-              hari ke / {f.today.cycleLength}
+              {t("day / {n}", { n: f.today.cycleLength })}
             </span>
           </span>
         </span>
       </div>
       <div className="min-w-0">
-        <p className="text-xs font-bold text-slate">Fase {p.name}</p>
+        <p className="text-xs font-bold text-slate">
+          {t("{name} phase", { name: t(p.name) })}
+        </p>
         <p className="text-lg font-extrabold" style={{ color: p.color }}>
-          {p.tag}
+          {t(p.tag)}
         </p>
         <p className="mt-1 text-sm">
           {f.today.isPeriod ? (
-            "Sedang haid"
+            t("On period")
           ) : (
             <>
-              Haid berikutnya{" "}
+              {t("Next period")}{" "}
               <b>{relativeDays(f.daysUntilNextPeriod).toLowerCase()}</b>
               <span className="block text-xs text-slate">
                 {formatDay(f.nextPeriodOn)}
@@ -284,7 +289,7 @@ function PhaseCard({ data }: { data: TodayData }) {
           )}
         </p>
         {f.isAlert && (
-          <Chip className={`mt-2 ${tone.bad}`}>Mode lembut aktif</Chip>
+          <Chip className={`mt-2 ${tone.bad}`}>{t("Gentle mode on")}</Chip>
         )}
       </div>
     </div>
@@ -305,15 +310,15 @@ function TodayTab({ data }: { data: TodayData }) {
     <>
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         {[
-          ["Yang dirasakan", p.feel, "heart"],
-          ["Kulit", p.skin, "sparkle"],
+          ["How it feels", p.feel, "heart"],
+          ["Skin", p.skin, "sparkle"],
           ["Self-care", p.self, "flower-lotus"],
         ].map(([title, text, icon]) => (
           <div key={title} className="hv-card flex gap-3 p-4">
             <IconTile slug={icon} size="sm" bg={p.bg} fg={p.color} />
             <span>
-              <b className="block text-sm">{title}</b>
-              <span className="text-sm text-slate">{text}</span>
+              <b className="block text-sm">{t(title)}</b>
+              <span className="text-sm text-slate">{t(text)}</span>
             </span>
           </div>
         ))}
@@ -321,15 +326,16 @@ function TodayTab({ data }: { data: TodayData }) {
       {f.fertileWindow && f.today.chance && (
         <div className="hv-card mt-3 p-4">
           <div className="flex items-center justify-between">
-            <b className="text-sm">Peluang kehamilan hari ini</b>
+            <b className="text-sm">{t("Chance of pregnancy today")}</b>
             <Chip className={CHANCE[f.today.chance][1]}>
-              {CHANCE[f.today.chance][0]}
+              {t(CHANCE[f.today.chance][0])}
             </Chip>
           </div>
           <p className="mt-1 text-xs text-slate">
-            Masa subur {formatDay(f.fertileWindow.from)} –{" "}
+            {t("Fertile window")} {formatDay(f.fertileWindow.from)} –{" "}
             {formatDay(f.fertileWindow.to)}
-            {f.nextOvulationOn && ` · ovulasi ±${formatDay(f.nextOvulationOn)}`}
+            {f.nextOvulationOn &&
+              ` · ${t("ovulation")} ±${formatDay(f.nextOvulationOn)}`}
           </p>
         </div>
       )}
@@ -341,8 +347,8 @@ function TodayTab({ data }: { data: TodayData }) {
               onClick={() => periods.create({ startedOn: today })}
               className={`${btn.soft} py-3`}
             >
-              <DropIcon className="h-4 w-4 text-terra" weight="fill" /> Haid
-              mulai hari ini
+              <DropIcon className="h-4 w-4 text-terra" weight="fill" />{" "}
+              {t("Period started today")}
             </button>
           )}
           {(f.isAlert || f.isHeadsUp) && (
@@ -354,13 +360,13 @@ function TodayTab({ data }: { data: TodayData }) {
                   "POST",
                   "",
                   { today },
-                  "Heads-up terkirim ke pasangan",
+                  "Heads-up sent to your partner",
                 )
               }
               className={`${btn.primary} py-3`}
             >
               <PaperPlaneTiltIcon className="h-4 w-4" />{" "}
-              {sent ? "Heads-up sudah dikirim" : "Kirim heads-up ke pasangan"}
+              {sent ? t("Heads-up sent") : t("Send a heads-up to your partner")}
             </button>
           )}
         </div>
@@ -381,7 +387,7 @@ function GuideTab({ data }: { data: TodayData }) {
   return (
     <>
       <div className="hv-card p-4">
-        <b className="text-base">{g.title}</b>
+        <b className="text-base">{t(g.title)}</b>
         <ul className="mt-3 space-y-2">
           {g.do.map((x) => (
             <li key={x} className="flex gap-2 text-sm">
@@ -389,7 +395,7 @@ function GuideTab({ data }: { data: TodayData }) {
                 className="mt-0.5 h-4 w-4 flex-none text-forest"
                 weight="fill"
               />{" "}
-              {x}
+              {t(x)}
             </li>
           ))}
           {g.dont.map((x) => (
@@ -398,7 +404,7 @@ function GuideTab({ data }: { data: TodayData }) {
                 className="mt-0.5 h-4 w-4 flex-none text-terra"
                 weight="fill"
               />{" "}
-              {x}
+              {t(x)}
             </li>
           ))}
         </ul>
@@ -406,7 +412,7 @@ function GuideTab({ data }: { data: TodayData }) {
       {care && (
         <>
           <Section
-            title="Checklist perhatian"
+            title="Care checklist"
             action={
               <span className="text-xs font-bold text-forest">
                 {done}/{care.items.length}
@@ -423,7 +429,7 @@ function GuideTab({ data }: { data: TodayData }) {
                     "PUT",
                     `/${i.item}`,
                     { cycleKey: care.cycleKey, checked: !i.checked },
-                    i.checked ? null : "Manis sekali 💚",
+                    i.checked ? null : "So sweet 💚",
                   )
                 }
                 className="tap flex w-full items-center gap-3 p-2.5 text-left"
@@ -432,7 +438,7 @@ function GuideTab({ data }: { data: TodayData }) {
                 <span
                   className={`flex-1 text-sm font-semibold ${i.checked ? "strike" : ""}`}
                 >
-                  {CARE_LABEL[i.item][0]}
+                  {t(CARE_LABEL[i.item][0])}
                 </span>
                 {i.checked && (
                   <span className="text-[11px] text-slate">
@@ -443,7 +449,7 @@ function GuideTab({ data }: { data: TodayData }) {
             ))}
           </div>
           <p className="mt-2 text-[11px] text-slate">
-            Checklist dimulai ulang setiap siklus.
+            {t("The checklist starts over every cycle.")}
           </p>
         </>
       )}
@@ -461,8 +467,9 @@ function LogTab({ data }: { data: TodayData }) {
       <div className="hv-card flex items-center gap-3 p-5">
         <LockSimpleIcon className="h-6 w-6 flex-none text-slate" />
         <p className="text-sm text-slate">
-          Pasanganmu hanya membagikan panduan. Log harian dan riwayat haid tetap
-          pribadi.
+          {t(
+            "Your partner only shares the guide. Daily logs and period history stay private.",
+          )}
         </p>
       </div>
     );
@@ -480,7 +487,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
   const crud = useCycleCrud("/cycle/logs");
   const [note, setNote] = useState(log?.note ?? "");
   const save = (patch: Partial<DayLog>) =>
-    crud.action("PUT", `/${today}`, patch, "Tersimpan");
+    crud.action("PUT", `/${today}`, patch, "Saved");
   const chips = <T extends string>(
     list: [T, string][],
     on: (v: T) => boolean,
@@ -494,7 +501,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
           onClick={() => onClick(v)}
           className={`tap rounded-full border px-3.5 py-2 text-sm font-bold ${on(v) ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -502,9 +509,9 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
   const symptoms = log?.symptoms ?? [];
   return (
     <div className="hv-card space-y-4 p-4">
-      <b className="block">Catatan hari ini</b>
+      <b className="block">{t("Today's notes")}</b>
       <div>
-        <p className="mb-2 text-xs font-bold text-slate">Darah haid</p>
+        <p className="mb-2 text-xs font-bold text-slate">{t("Flow")}</p>
         {chips(
           FLOWS,
           (v) => log?.flow === v,
@@ -512,7 +519,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
         )}
       </div>
       <div>
-        <p className="mb-2 text-xs font-bold text-slate">Mood</p>
+        <p className="mb-2 text-xs font-bold text-slate">{t(t("Mood"))}</p>
         {chips(
           MOODS,
           (v) => log?.mood === v,
@@ -520,7 +527,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
         )}
       </div>
       <div>
-        <p className="mb-2 text-xs font-bold text-slate">Keluhan</p>
+        <p className="mb-2 text-xs font-bold text-slate">{t("Symptoms")}</p>
         {chips(
           SYMPTOMS,
           (v) => symptoms.includes(v),
@@ -536,7 +543,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Catatan…"
+          placeholder={t("Notes…")}
           className="min-w-0 flex-1 rounded-2xl border border-line bg-surf px-3.5 py-2.5 text-sm outline-none focus:border-forest"
         />
         <button
@@ -544,7 +551,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
           onClick={() => save({ note: note.trim() || null })}
           className={btn.primary}
         >
-          Simpan
+          {t("Save")}
         </button>
       </div>
     </div>
@@ -558,7 +565,7 @@ function Periods({ subject }: { subject: boolean }) {
   return (
     <>
       <Section
-        title="Riwayat haid"
+        title="Period history"
         action={
           subject ? (
             <button
@@ -574,23 +581,29 @@ function Periods({ subject }: { subject: boolean }) {
       <QueryView
         query={periods}
         isEmpty={(d) => !d.periods.length}
-        empty="Belum ada riwayat."
+        empty="No history yet."
       >
         {(d) => (
           <>
             <div className="mb-3 grid grid-cols-3 gap-2.5">
               {[
-                ["Rata-rata", `${Math.round(d.stats.averageLength)} hari`],
-                ["Lama haid", `${Math.round(d.stats.periodLength)} hari`],
                 [
-                  "Pola",
+                  "Average",
+                  t("{n} days", { n: Math.round(d.stats.averageLength) }),
+                ],
+                [
+                  "Period length",
+                  t("{n} days", { n: Math.round(d.stats.periodLength) }),
+                ],
+                [
+                  "Pattern",
                   d.stats.isRegular
-                    ? "Teratur"
-                    : `±${d.stats.variability} hari`,
+                    ? t("Regular")
+                    : `±${t("{n} days", { n: d.stats.variability })}`,
                 ],
               ].map(([k, v]) => (
                 <div key={k} className="hv-card p-3">
-                  <p className="text-[11px] font-bold text-slate">{k}</p>
+                  <p className="text-[11px] font-bold text-slate">{t(k)}</p>
                   <p className="text-sm font-extrabold">{v}</p>
                 </div>
               ))}
@@ -628,17 +641,17 @@ function Periods({ subject }: { subject: boolean }) {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah haid" : "Catat haid"}
+        title={ed.item ? "Edit period" : "Log a period"}
         fields={[
           {
             name: "startedOn",
-            label: "Mulai",
+            label: "Start",
             type: "date",
             required: true,
             half: true,
           },
-          { name: "endedOn", label: "Selesai", type: "date", half: true },
-          { name: "note", label: "Catatan" },
+          { name: "endedOn", label: "End", type: "date", half: true },
+          { name: "note", label: "Note" },
         ]}
         initial={ed.item ?? {}}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -650,8 +663,8 @@ function Periods({ subject }: { subject: boolean }) {
 
 const PROTECTION: Record<Intimacy["protection"], string> = {
   not_recorded: "—",
-  protected: "Pakai pengaman",
-  unprotected: "Tanpa pengaman",
+  protected: "Protected",
+  unprotected: "Unprotected",
 };
 
 function IntimacyLog() {
@@ -662,7 +675,7 @@ function IntimacyLog() {
   return (
     <>
       <Section
-        title="Momen intim (90 hari)"
+        title="Intimate moments (90 days)"
         action={
           <button
             type="button"
@@ -675,7 +688,7 @@ function IntimacyLog() {
       />
       <QueryView
         query={list}
-        empty="Belum ada catatan. Hanya kalian berdua yang bisa melihat ini."
+        empty="Nothing logged yet. Only the two of you can see this."
       >
         {(rows) => (
           <div className="hv-card divide-y divide-line">
@@ -691,7 +704,7 @@ function IntimacyLog() {
                   {formatDay(r.occurredOn, true)}
                 </span>
                 <span className="text-xs text-slate">
-                  {PROTECTION[r.protection]}
+                  {t(PROTECTION[r.protection])}
                 </span>
               </button>
             ))}
@@ -701,27 +714,27 @@ function IntimacyLog() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah catatan" : "Catat momen"}
+        title={ed.item ? "Edit entry" : "Log a moment"}
         fields={[
           {
             name: "occurredOn",
-            label: "Tanggal",
+            label: "Date",
             type: "date",
             required: true,
           },
           {
             name: "protection",
-            label: "Pengaman",
+            label: "Protection",
             type: "select",
             required: true,
             options: (Object.keys(PROTECTION) as Intimacy["protection"][]).map(
               (k) => ({
                 value: k,
-                label: k === "not_recorded" ? "Tidak dicatat" : PROTECTION[k],
+                label: k === "not_recorded" ? "Not recorded" : PROTECTION[k],
               }),
             ),
           },
-          { name: "note", label: "Catatan" },
+          { name: "note", label: "Note" },
         ]}
         initial={ed.item ?? { occurredOn: today, protection: "not_recorded" }}
         // No PATCH for this log: an edit replaces the entry.
@@ -754,13 +767,13 @@ function RemindersTab({ data }: { data: TodayData }) {
         864e5,
     );
   const rows: [string, string, string][] = [
-    ["Haid berikutnya", f.nextPeriodOn, "drop"],
+    ["Next period", f.nextPeriodOn, "drop"],
     ...(f.pmsStartsOn
-      ? [["PMS mulai", f.pmsStartsOn, "cloud"] as [string, string, string]]
+      ? [["PMS starts", f.pmsStartsOn, "cloud"] as [string, string, string]]
       : []),
     ...(f.fertileWindow
       ? [
-          ["Masa subur mulai", f.fertileWindow.from, "plant"] as [
+          ["Fertile window starts", f.fertileWindow.from, "plant"] as [
             string,
             string,
             string,
@@ -769,7 +782,7 @@ function RemindersTab({ data }: { data: TodayData }) {
       : []),
     ...(f.nextOvulationOn
       ? [
-          ["Perkiraan ovulasi", f.nextOvulationOn, "sun"] as [
+          ["Expected ovulation", f.nextOvulationOn, "sun"] as [
             string,
             string,
             string,
@@ -785,7 +798,7 @@ function RemindersTab({ data }: { data: TodayData }) {
           <div key={label} className="flex items-center gap-3 p-3.5">
             <IconTile slug={icon} size="sm" />
             <span className="flex-1">
-              <b className="block text-sm">{label}</b>
+              <b className="block text-sm">{t(label)}</b>
               <span className="text-xs text-slate">{formatDay(day)}</span>
             </span>
             <Chip className={tone.outline}>{relativeDays(diff(day))}</Chip>
@@ -793,17 +806,24 @@ function RemindersTab({ data }: { data: TodayData }) {
         ))}
       </div>
       <p className="mt-2 text-xs text-slate">
-        Pasangan mendapat notifikasi saat kamu mengirim heads-up (
-        {data.profile.headsUpDays} hari sebelum haid).
+        {t(
+          "Your partner gets a notification when you send the heads-up ({n} days before the period).",
+          { n: data.profile.headsUpDays },
+        )}
       </p>
       {subject && (
         <>
-          <Section title="Pengaturan siklus" />
+          <Section title="Cycle settings" />
           <div className="hv-card p-4 text-sm">
             <p>
-              Siklus {data.profile.cycleLength} hari · haid{" "}
-              {data.profile.periodLength} hari · pasangan melihat{" "}
-              {data.profile.partnerAccess === "full" ? "semua" : "panduan saja"}
+              {t("Cycle {c} days · period {p} days · partner sees {what}", {
+                c: data.profile.cycleLength,
+                p: data.profile.periodLength,
+                what:
+                  data.profile.partnerAccess === "full"
+                    ? t("everything")
+                    : t("the guide only"),
+              })}
             </p>
             <div className="mt-3 flex gap-2">
               <button
@@ -811,33 +831,30 @@ function RemindersTab({ data }: { data: TodayData }) {
                 onClick={() => setEdit(true)}
                 className={`${btn.ghost} flex-1`}
               >
-                Ubah
+                {t("Edit")}
               </button>
               <button
                 type="button"
                 onClick={() =>
                   confirmStop
-                    ? crud.action(
-                        "DELETE",
-                        "",
-                        undefined,
-                        "Pemantauan dihentikan",
-                      )
+                    ? crud.action("DELETE", "", undefined, "Tracking stopped")
                     : setConfirmStop(true)
                 }
                 className={`${btn.danger} flex-1`}
               >
-                {confirmStop ? "Yakin? Semua data hilang" : "Berhenti memantau"}
+                {confirmStop
+                  ? t("Sure? All data will be lost")
+                  : t("Stop tracking")}
               </button>
             </div>
           </div>
           <FormSheet
             open={edit}
             onClose={() => setEdit(false)}
-            title="Pengaturan siklus"
+            title="Cycle settings"
             fields={settingsFields}
             initial={data.profile}
-            onSubmit={(v) => crud.action("PUT", "", numbers(v), "Tersimpan")}
+            onSubmit={(v) => crud.action("PUT", "", numbers(v), "Saved")}
           />
         </>
       )}

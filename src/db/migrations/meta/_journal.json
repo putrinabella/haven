@@ -29,6 +29,20 @@
       "when": 1796183318976,
       "tag": "0003_push_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796223695377,
+      "tag": "0004_budgets_recurring",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796224085066,
+      "tag": "0005_photos",
+      "breakpoints": true
     }
   ]
 }

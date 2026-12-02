@@ -1,4 +1,5 @@
 "use client";
+import { t, tx } from "@/shared/i18n";
 import type { ReactNode } from "react";
 import {
   CheckIcon,
@@ -23,14 +24,14 @@ export function Section({
     <div
       className={`mb-2.5 mt-6 flex items-center justify-between ${className}`}
     >
-      <h2 className="text-base font-extrabold">{title}</h2>
+      <h2 className="text-base font-extrabold">{t(title)}</h2>
       {action}
     </div>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-10 text-center text-sm text-slate">{children}</p>;
+  return <p className="py-10 text-center text-sm text-slate">{tx(children)}</p>;
 }
 
 export function Chip({
@@ -114,7 +115,7 @@ export function AddBar({
         className="tap flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sage bg-surf/60 py-3 text-sm font-bold text-forest"
       >
         <PlusIcon className="h-4 w-4" weight="bold" />
-        {label}
+        {t(label)}
       </button>
       {children}
     </div>
@@ -152,7 +153,7 @@ export function Stars({
             type="button"
             onClick={() => onChange(n)}
             className="tap p-0.5"
-            aria-label={`${n} bintang`}
+            aria-label={t("{n} stars", { n })}
           >
             <StarIcon
               className={cls}
@@ -192,7 +193,7 @@ export function Segments<T extends string>({
           onClick={() => onChange(v)}
           className={`tap flex-none rounded-full border px-4 py-2 text-sm font-bold ${v === value ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
         >
-          {label}
+          {t(label)}
         </button>
       ))}
     </div>
@@ -213,14 +214,14 @@ export function ErrorCard({ onRetry }: { onRetry?: () => void }) {
   return (
     <div className="hv-card mt-2 flex flex-col items-center p-6 text-center">
       <WarningCircleIcon className="h-8 w-8 text-terra" />
-      <p className="mt-2 font-bold">Gagal memuat data.</p>
+      <p className="mt-2 font-bold">{t("Couldn't load data.")}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
           className="tap mt-3 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white"
         >
-          Coba lagi
+          {t("Try again")}
         </button>
       )}
     </div>

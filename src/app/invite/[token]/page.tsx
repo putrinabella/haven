@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { AcceptInvite } from "@/features/household/components/AcceptInvite";
 import { getUser } from "@/server/auth";
 
-export const metadata: Metadata = { title: "Undangan" };
+export const metadata: Metadata = { title: "Invite" };
 
 /** Invite link: /invite/<token>. Signed-out visitors log in first and come back here. */
 async function InviteGate({ params }: { params: Promise<{ token: string }> }) {

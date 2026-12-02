@@ -1,5 +1,6 @@
 "use client";
 
+import { t } from "@/shared/i18n";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { showAlert } from "@/shared/components/Swal";
@@ -9,13 +10,13 @@ export function useLogout() {
 
   const logout = async () => {
     const confirmed = await showAlert({
-      title: "Confirm Logout",
-      text: "Are you sure you want to sign out of your account?",
+      title: t("Sign out?"),
+      text: t("Are you sure you want to sign out of your account?"),
       icon: "warning",
       showCancelButton: true,
       showConfirmButton: true,
-      confirmButtonText: "Sign Out",
-      cancelButtonText: "Cancel",
+      confirmButtonText: t("Sign out"),
+      cancelButtonText: t("Cancel"),
     });
     if (!confirmed) return;
 

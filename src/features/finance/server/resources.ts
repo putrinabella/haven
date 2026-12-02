@@ -5,7 +5,7 @@ import { assetServices } from "@/features/assets/schema";
 import { assertOwnedRef, defineCrud } from "@/server/crud";
 import { assertMember } from "@/server/households";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/errors";
-import { forHousehold, softDeleteValues } from "@/server/soft-delete";
+import { forHousehold, restoreValues } from "@/server/soft-delete";
 import {
   financeAccounts,
   financeBillPayments,
@@ -100,7 +100,7 @@ export const visiblePocket = (
 ) => sql`(not ${t.isPrivate} or ${t.ownerUserId} = ${userId})`;
 
 /** True when the account with this id is visible (used by rows that point at an account). */
-const accountIsVisible = (accountIdCol: unknown, userId: string) =>
+export const accountIsVisible = (accountIdCol: unknown, userId: string) =>
   sql`exists (select 1 from ${financeAccounts} where ${financeAccounts.id} = ${accountIdCol} and ${visibleAccount(userId)})`;
 
 /** A transaction is visible when its account is. */
@@ -383,6 +383,7 @@ export const categories = defineCrud({
     parentId: financeCategories.parentId,
     color: financeCategories.color,
     iconSlug: financeCategories.iconSlug,
+    monthlyBudget: financeCategories.monthlyBudget,
     createdAt: financeCategories.createdAt,
   }),
   create: categoryCreate,
@@ -418,7 +419,9 @@ export const transactions = defineCrud({
     scope: tx.scope,
     amount: tx.amount,
     description: tx.description,
+    receiptUrl: tx.receiptUrl,
     occurredAt: tx.occurredAt,
+    recurringId: tx.recurringId,
     createdBy: tx.createdBy,
     createdAt: tx.createdAt,
   }),
@@ -448,8 +451,7 @@ export const transactions = defineCrud({
   },
   // A bill payment or income receipt recorded by this transaction is undone with it; an asset service
   // keeps its history and only stops pointing at the expense.
-  cascade: (ctx, id) => {
-    const gone = softDeleteValues(ctx);
+  cascade: (ctx, id, _row, gone) => {
     return [
       db
         .update(financeBillPayments)
@@ -480,6 +482,29 @@ export const transactions = defineCrud({
         ),
     ];
   },
+  // Undo brings the payment and receipt back; an asset service stays unlinked from the expense.
+  uncascade: (ctx, id, at) => [
+    db
+      .update(financeBillPayments)
+      .set(restoreValues())
+      .where(
+        and(
+          eq(financeBillPayments.householdId, ctx.householdId),
+          eq(financeBillPayments.transactionId, id),
+          eq(financeBillPayments.deletedAt, at),
+        ),
+      ),
+    db
+      .update(financeIncomeReceipts)
+      .set(restoreValues())
+      .where(
+        and(
+          eq(financeIncomeReceipts.householdId, ctx.householdId),
+          eq(financeIncomeReceipts.transactionId, id),
+          eq(financeIncomeReceipts.deletedAt, at),
+        ),
+      ),
+  ],
 });
 
 export const transfers = defineCrud({
@@ -537,14 +562,26 @@ export const transfers = defineCrud({
     }
   },
   // An allowance receipt recorded by this transfer is undone with it.
-  cascade: (ctx, id) => [
+  cascade: (ctx, id, _row, gone) => [
     db
       .update(financeIncomeReceipts)
-      .set(softDeleteValues(ctx))
+      .set(gone)
       .where(
         and(
           forHousehold(financeIncomeReceipts, ctx.householdId),
           eq(financeIncomeReceipts.transferId, id),
+        ),
+      ),
+  ],
+  uncascade: (ctx, id, at) => [
+    db
+      .update(financeIncomeReceipts)
+      .set(restoreValues())
+      .where(
+        and(
+          eq(financeIncomeReceipts.householdId, ctx.householdId),
+          eq(financeIncomeReceipts.transferId, id),
+          eq(financeIncomeReceipts.deletedAt, at),
         ),
       ),
   ],

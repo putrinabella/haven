@@ -131,6 +131,7 @@ export const recipeCreate = z.object({
   prepMinutes: z.number().int().min(0).max(1440).nullable().optional(),
   difficulty: difficulty.default("easy"),
   instructions: text(10_000).nullable().optional(),
+  photoUrl: httpsUrl.nullable().optional(),
   ingredients: z.array(ingredient).max(100).default([]),
 });
 
@@ -139,6 +140,7 @@ export const recipeUpdate = nonEmpty({
   prepMinutes: z.number().int().min(0).max(1440).nullable(),
   difficulty,
   instructions: text(10_000).nullable(),
+  photoUrl: httpsUrl.nullable(),
   ingredients: z.array(ingredient).max(100),
 });
 

@@ -25,13 +25,13 @@ const catsOf = (l: Lookups, type: "income" | "expense") =>
 export const accountFields: Field[] = [
   {
     name: "name",
-    label: "Nama akun",
+    label: "Account name",
     required: true,
-    placeholder: "BCA, Dompet, GoPay…",
+    placeholder: "BCA, Wallet, GoPay…",
   },
   {
     name: "type",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     options: ACCOUNT_TYPES,
@@ -39,16 +39,16 @@ export const accountFields: Field[] = [
   },
   {
     name: "openingBalance",
-    label: "Saldo awal",
+    label: "Opening balance",
     type: "money",
     empty: "omit",
     half: true,
   },
-  { name: "iconSlug", label: "Ikon", type: "icon" },
-  { name: "color", label: "Warna", type: "color" },
+  { name: "iconSlug", label: "Icon", type: "icon" },
+  { name: "color", label: "Colour", type: "color" },
   {
     name: "isPrivate",
-    label: "Akun pribadi (hanya kamu yang lihat)",
+    label: "Private account (only you can see it)",
     type: "toggle",
   },
 ];
@@ -56,60 +56,67 @@ export const accountFields: Field[] = [
 export const pocketFields: Field[] = [
   {
     name: "name",
-    label: "Nama pocket",
+    label: "Pocket name",
     required: true,
-    placeholder: "Belanja dapur",
+    placeholder: "Kitchen groceries",
   },
-  { name: "monthlyBudget", label: "Budget per bulan", type: "money" },
-  { name: "iconSlug", label: "Ikon", type: "icon" },
-  { name: "color", label: "Warna", type: "color" },
-  { name: "isPrivate", label: "Pocket pribadi", type: "toggle" },
+  { name: "monthlyBudget", label: "Monthly budget", type: "money" },
+  { name: "iconSlug", label: "Icon", type: "icon" },
+  { name: "color", label: "Colour", type: "color" },
+  { name: "isPrivate", label: "Private pocket", type: "toggle" },
 ];
 
 export const categoryFields: Field[] = [
-  { name: "name", label: "Nama kategori", required: true },
+  { name: "name", label: "Category name", required: true },
   {
     name: "type",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     options: [
-      { value: "expense", label: "Pengeluaran" },
-      { value: "income", label: "Pemasukan" },
+      { value: "expense", label: "Expense" },
+      { value: "income", label: "Income" },
     ],
   },
-  { name: "iconSlug", label: "Ikon", type: "icon" },
+  {
+    name: "monthlyBudget",
+    label: "Monthly budget (optional)",
+    type: "money",
+    hint: "You get a reminder when spending in this category reaches 80% and 100%.",
+    when: (v) => v.type !== "income",
+  },
+  { name: "iconSlug", label: "Icon", type: "icon" },
 ];
 
 export const transactionFields = (l: Lookups): Field[] => [
   {
     name: "type",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     half: true,
     options: [
-      { value: "expense", label: "Pengeluaran" },
-      { value: "income", label: "Pemasukan" },
+      { value: "expense", label: "Expense" },
+      { value: "income", label: "Income" },
     ],
   },
   {
     name: "amount",
-    label: "Jumlah",
+    label: "Amount",
     type: "money",
     required: true,
     half: true,
   },
   {
     name: "accountId",
-    label: "Dari / ke akun",
+    label: "From / to account",
     type: "select",
     required: true,
     options: liveAccounts(l),
   },
   {
     name: "categoryId",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     required: true,
     options: (v: Values) =>
@@ -124,45 +131,51 @@ export const transactionFields = (l: Lookups): Field[] => [
   },
   {
     name: "scope",
-    label: "Untuk",
+    label: "For",
     type: "select",
     required: true,
     options: [
-      { value: "household", label: "Rumah tangga" },
-      { value: "personal", label: "Pribadi" },
+      { value: "household", label: "Household" },
+      { value: "personal", label: "Personal" },
     ],
     when: (v) => v.type !== "income",
   },
-  { name: "description", label: "Catatan", placeholder: "Belanja mingguan" },
-  { name: "occurredAt", label: "Waktu", type: "datetime", empty: "omit" },
+  { name: "description", label: "Note", placeholder: "Weekly groceries" },
+  { name: "occurredAt", label: "Time", type: "datetime", empty: "omit" },
+  {
+    name: "receiptUrl",
+    label: "Receipt photo",
+    type: "photo",
+    upload: "receipts",
+  },
 ];
 
 export const transferFields = (l: Lookups): Field[] => [
   {
     name: "fromAccountId",
-    label: "Dari akun",
+    label: "From account",
     type: "select",
     required: true,
     options: liveAccounts(l),
   },
   {
     name: "toAccountId",
-    label: "Ke akun",
+    label: "To account",
     type: "select",
     required: true,
     options: liveAccounts(l),
   },
-  { name: "amount", label: "Jumlah", type: "money", required: true },
-  { name: "description", label: "Catatan" },
-  { name: "occurredAt", label: "Waktu", type: "datetime", empty: "omit" },
+  { name: "amount", label: "Amount", type: "money", required: true },
+  { name: "description", label: "Note" },
+  { name: "occurredAt", label: "Time", type: "datetime", empty: "omit" },
 ];
 
 export const goalFields = (l: Lookups, editing: boolean): Field[] => [
   {
     name: "name",
-    label: "Nama tabungan",
+    label: "Savings name",
     required: true,
-    placeholder: "Dana darurat",
+    placeholder: "Emergency fund",
   },
   {
     name: "targetAmount",
@@ -171,20 +184,20 @@ export const goalFields = (l: Lookups, editing: boolean): Field[] => [
     required: true,
     half: true,
   },
-  { name: "targetDate", label: "Target tanggal", type: "date", half: true },
+  { name: "targetDate", label: "Target date", type: "date", half: true },
   {
     name: "accountId",
-    label: "Disimpan di akun",
+    label: "Kept in account",
     type: "select",
     options: liveAccounts(l),
   },
-  { name: "description", label: "Catatan" },
-  { name: "iconSlug", label: "Ikon", type: "icon" },
+  { name: "description", label: "Note" },
+  { name: "iconSlug", label: "Icon", type: "icon" },
   ...(editing
     ? [
         {
           name: "isCompleted",
-          label: "Sudah tercapai",
+          label: "Already reached",
           type: "toggle",
         } as Field,
       ]
@@ -194,31 +207,31 @@ export const goalFields = (l: Lookups, editing: boolean): Field[] => [
 export const contributionFields: Field[] = [
   {
     name: "amount",
-    label: "Jumlah",
+    label: "Amount",
     type: "money",
     required: true,
-    hint: "Pakai minus (-) untuk mengambil dari tabungan.",
+    hint: "Use a minus (-) to take money out of savings.",
   },
-  { name: "note", label: "Catatan" },
+  { name: "note", label: "Note" },
 ];
 
 export const billFields = (l: Lookups): Field[] => [
   {
     name: "name",
-    label: "Nama tagihan",
+    label: "Bill name",
     required: true,
-    placeholder: "Listrik, Wi-Fi…",
+    placeholder: "Electricity, Wi-Fi…",
   },
   {
     name: "amount",
-    label: "Jumlah",
+    label: "Amount",
     type: "money",
     required: true,
     half: true,
   },
   {
     name: "dayOfMonth",
-    label: "Tanggal jatuh tempo",
+    label: "Due day",
     type: "number",
     required: true,
     min: 1,
@@ -227,27 +240,27 @@ export const billFields = (l: Lookups): Field[] => [
   },
   {
     name: "startsOn",
-    label: "Mulai",
+    label: "Starts",
     type: "date",
     required: true,
     half: true,
   },
-  { name: "endsOn", label: "Berakhir (opsional)", type: "date", half: true },
+  { name: "endsOn", label: "Ends (optional)", type: "date", half: true },
   {
     name: "responsibleUserId",
-    label: "Yang bayar",
+    label: "Who pays",
     type: "select",
     options: l.members,
   },
   {
     name: "accountId",
-    label: "Dibayar dari akun",
+    label: "Paid from account",
     type: "select",
     options: liveAccounts(l),
   },
   {
     name: "categoryId",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     options: catsOf(l, "expense"),
   },
@@ -257,21 +270,21 @@ export const billFields = (l: Lookups): Field[] => [
     type: "select",
     options: opt(l.pockets),
   },
-  { name: "iconSlug", label: "Ikon", type: "icon" },
-  { name: "note", label: "Catatan" },
+  { name: "iconSlug", label: "Icon", type: "icon" },
+  { name: "note", label: "Note" },
 ];
 
 export const billPayFields = (l: Lookups): Field[] => [
-  { name: "amount", label: "Jumlah dibayar", type: "money", required: true },
-  { name: "paidOn", label: "Tanggal bayar", type: "date", empty: "omit" },
+  { name: "amount", label: "Amount paid", type: "money", required: true },
+  { name: "paidOn", label: "Paid on", type: "date", empty: "omit" },
   {
     name: "recordTransaction",
-    label: "Catat juga sebagai pengeluaran",
+    label: "Also record it as an expense",
     type: "toggle",
   },
   {
     name: "accountId",
-    label: "Dari akun",
+    label: "From account",
     type: "select",
     options: liveAccounts(l),
     empty: "omit",
@@ -279,7 +292,7 @@ export const billPayFields = (l: Lookups): Field[] => [
   },
   {
     name: "categoryId",
-    label: "Kategori",
+    label: "Category",
     type: "select",
     options: catsOf(l, "expense"),
     empty: "omit",
@@ -288,17 +301,22 @@ export const billPayFields = (l: Lookups): Field[] => [
 ];
 
 export const INCOME_KINDS = [
-  { value: "salary", label: "Gaji" },
-  { value: "allowance", label: "Uang saku (antar akun)" },
+  { value: "salary", label: "Salary" },
+  { value: "allowance", label: "Allowance (between accounts)" },
   { value: "bonus", label: "Bonus" },
-  { value: "other", label: "Lainnya" },
+  { value: "other", label: "Other" },
 ];
 
 export const incomeFields = (l: Lookups): Field[] => [
-  { name: "name", label: "Nama", required: true, placeholder: "Gaji bulanan" },
+  {
+    name: "name",
+    label: "Name",
+    required: true,
+    placeholder: "Monthly salary",
+  },
   {
     name: "kind",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     options: INCOME_KINDS,
@@ -306,7 +324,7 @@ export const incomeFields = (l: Lookups): Field[] => [
   },
   {
     name: "receiverUserId",
-    label: "Diterima oleh",
+    label: "Received by",
     type: "select",
     required: true,
     options: l.members,
@@ -314,81 +332,113 @@ export const incomeFields = (l: Lookups): Field[] => [
   },
   {
     name: "amount",
-    label: "Jumlah",
+    label: "Amount",
     type: "money",
     required: true,
     half: true,
   },
   {
     name: "dayOfMonth",
-    label: "Tanggal",
+    label: "Day",
     type: "number",
     required: true,
     min: 1,
     max: 31,
     half: true,
   },
-  { name: "startsOn", label: "Mulai", type: "date", required: true },
+  { name: "startsOn", label: "Starts", type: "date", required: true },
   {
     name: "accountId",
-    label: "Masuk ke akun",
+    label: "Into account",
     type: "select",
     required: true,
     options: liveAccounts(l),
   },
   {
     name: "fromAccountId",
-    label: "Diambil dari akun",
+    label: "Taken from account",
     type: "select",
     options: liveAccounts(l),
     when: (v) => v.kind === "allowance",
   },
   {
     name: "categoryId",
-    label: "Kategori pemasukan",
+    label: "Income category",
     type: "select",
     options: catsOf(l, "income"),
     when: (v) => v.kind !== "allowance",
   },
   {
     name: "savePercent",
-    label: "Sisihkan untuk tabungan (%)",
+    label: "Set aside for savings (%)",
     type: "number",
     min: 0,
     max: 100,
   },
-  { name: "isPrivate", label: "Rahasiakan dari pasangan", type: "toggle" },
-  { name: "note", label: "Catatan" },
+  { name: "isPrivate", label: "Keep private from partner", type: "toggle" },
+  { name: "note", label: "Note" },
 ];
 
 export const choreFields = (members: Option[]): Field[] => [
   {
     name: "name",
-    label: "Nama tugas",
+    label: "Chore name",
     required: true,
-    placeholder: "Cuci piring",
+    placeholder: "Wash the dishes",
   },
   {
     name: "points",
-    label: "Bobot",
+    label: "Weight",
     type: "select",
     required: true,
     half: true,
     options: [
-      { value: "1", label: "Ringan (1)" },
-      { value: "2", label: "Sedang (2)" },
-      { value: "3", label: "Berat (3)" },
+      { value: "1", label: "Light (1)" },
+      { value: "2", label: "Medium (2)" },
+      { value: "3", label: "Heavy (3)" },
     ],
   },
   {
     name: "everyDays",
-    label: "Tiap berapa hari",
+    label: "Every how many days",
     type: "number",
     required: true,
     min: 1,
     max: 365,
     half: true,
   },
-  { name: "turnUserId", label: "Giliran", type: "select", options: members },
-  { name: "iconSlug", label: "Ikon", type: "icon" },
+  { name: "turnUserId", label: "Turn", type: "select", options: members },
+  { name: "iconSlug", label: "Icon", type: "icon" },
+];
+
+/** A recurring transaction: the transaction fields, plus its day of the month and date range. */
+export const recurringFields = (l: Lookups): Field[] => [
+  {
+    name: "name",
+    label: "Name",
+    required: true,
+    placeholder: "Rent, Netflix, Salary",
+  },
+  ...transactionFields(l).filter(
+    (f) => f.name !== "occurredAt" && f.name !== "description",
+  ),
+  {
+    name: "dayOfMonth",
+    label: "Day of the month",
+    type: "number",
+    required: true,
+    min: 1,
+    max: 31,
+    half: true,
+    hint: "29 to 31 fall on the last day of shorter months.",
+  },
+  {
+    name: "startsOn",
+    label: "Starts",
+    type: "date",
+    required: true,
+    half: true,
+  },
+  { name: "endsOn", label: "Ends (optional)", type: "date" },
+  { name: "isActive", label: "Active", type: "toggle" },
 ];

@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/api";
 import { useEditor } from "@/shared/hooks/use-resource";
@@ -26,11 +27,11 @@ export function BillsTab() {
 
   return (
     <>
-      <AddBar label="Tambah tagihan rutin" onClick={() => ed.create()} />
+      <AddBar label="Add a recurring bill" onClick={() => ed.create()} />
       <QueryView
         query={bills}
         isEmpty={(d) => !d.bills.length}
-        empty="Belum ada tagihan rutin. Listrik, Wi-Fi, cicilan, langganan…"
+        empty="No recurring bills yet. Electricity, Wi-Fi, instalments, subscriptions…"
       >
         {(d) => (
           <>
@@ -38,7 +39,9 @@ export function BillsTab() {
               <div className="flex items-end justify-between">
                 <span>
                   <p className="text-xs font-bold text-slate">
-                    Tagihan {monthName(`${d.month}-01`)}
+                    {t("Bills for {month}", {
+                      month: monthName(`${d.month}-01`),
+                    })}
                   </p>
                   <p className="text-xl font-extrabold">
                     {formatMoney(d.totals.paid)}{" "}
@@ -48,13 +51,18 @@ export function BillsTab() {
                   </p>
                 </span>
                 <span className="text-xs font-bold text-forest">
-                  {d.totals.paidCount}/{d.totals.count} lunas
+                  {t("{n}/{total} paid", {
+                    n: d.totals.paidCount,
+                    total: d.totals.count,
+                  })}
                 </span>
               </div>
               <Bar className="mt-3" pct={d.totals.paidPercent} />
               {Number(d.totals.remaining) > 0 && (
                 <p className="mt-2 text-xs text-slate">
-                  Sisa {formatMoney(d.totals.remaining)} belum dibayar
+                  {t("{amount} still unpaid", {
+                    amount: formatMoney(d.totals.remaining),
+                  })}
                 </p>
               )}
             </div>
@@ -91,14 +99,14 @@ export function BillsTab() {
                         <span className="text-xs text-slate">
                           {due
                             ? `${formatDay(due.dueOn)} · ${relativeDays(due.daysUntil)}`
-                            : "Tidak aktif"}
+                            : t("Inactive")}
                           {" · "}
                           {nameOf(b.responsibleUserId)}
                         </span>
                       </span>
                       <span className="text-right">
                         <b className="block text-sm">{formatMoney(b.amount)}</b>
-                        <Chip className={`mt-1 ${cls}`}>{label}</Chip>
+                        <Chip className={`mt-1 ${cls}`}>{t(label)}</Chip>
                       </span>
                     </button>
                     <div className="mt-3 flex items-center justify-end gap-2">
@@ -110,13 +118,13 @@ export function BillsTab() {
                               "DELETE",
                               `/${b.id}/payments/${paid.id}`,
                               undefined,
-                              "Pembayaran dibatalkan",
+                              "Payment cancelled",
                             )
                           }
                           className="tap inline-flex items-center gap-1 rounded-full border border-line px-3 py-2 text-xs font-bold text-slate"
                         >
                           <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" />{" "}
-                          Batalkan bayar
+                          {t("Undo payment")}
                         </button>
                       )}
                       {b.nextDue && (
@@ -126,7 +134,7 @@ export function BillsTab() {
                           className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3.5 py-2 text-xs font-bold text-white"
                         >
                           <CheckIcon className="h-3.5 w-3.5" weight="bold" />
-                          Tandai lunas
+                          {t("Mark as paid")}
                           {b.nextDue.period !== d.month
                             ? ` (${monthName(`${b.nextDue.period}-01`)})`
                             : ""}
@@ -144,7 +152,7 @@ export function BillsTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah tagihan" : "Tagihan rutin baru"}
+        title={ed.item ? "Edit bill" : "New recurring bill"}
         fields={billFields(lookups)}
         initial={
           ed.item ?? { startsOn: today, dayOfMonth: Number(today.slice(8, 10)) }
@@ -158,7 +166,7 @@ export function BillsTab() {
       <FormSheet
         open={pay.open}
         onClose={pay.close}
-        title={`Bayar ${pay.item?.name ?? ""}`}
+        title={t("Pay {name}", { name: pay.item?.name ?? "" })}
         fields={billPayFields(lookups)}
         initial={{
           amount: pay.item?.amount,
@@ -167,13 +175,13 @@ export function BillsTab() {
           accountId: pay.item?.accountId,
           categoryId: pay.item?.categoryId,
         }}
-        submitLabel="Tandai lunas"
+        submitLabel="Mark as paid"
         onSubmit={(v) =>
           crud.action(
             "POST",
             `/${pay.item!.id}/pay`,
             { ...v, today, tz, period: pay.item!.nextDue?.period },
-            "Tagihan lunas",
+            "Bill paid",
           )
         }
       />

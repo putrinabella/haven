@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { CheckCircleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useEditor } from "@/shared/hooks/use-resource";
 import { FormSheet } from "@/shared/ui/form";
@@ -17,10 +18,10 @@ export function SavingsTab() {
 
   return (
     <>
-      <AddBar label="Tambah tabungan" onClick={() => ed.create()} />
+      <AddBar label="Add savings" onClick={() => ed.create()} />
       <QueryView
         query={goals}
-        empty="Belum ada target tabungan. Dana darurat, liburan, DP rumah…"
+        empty="No savings goals yet. Emergency fund, holiday, house deposit…"
       >
         {(rows) => (
           <div className="grid gap-3 md:grid-cols-2">
@@ -40,14 +41,16 @@ export function SavingsTab() {
                     <span className="min-w-0 flex-1">
                       <b className="block truncate text-sm">{g.name}</b>
                       <span className="text-xs text-slate">
-                        Target {formatMoney(g.targetAmount)}
+                        {t("Target {amount}", {
+                          amount: formatMoney(g.targetAmount),
+                        })}
                         {g.targetDate && ` · ${formatDay(g.targetDate, true)}`}
                       </span>
                     </span>
                     {g.isCompleted ? (
                       <Chip className={tone.ok}>
                         <CheckCircleIcon className="mr-1 h-3.5 w-3.5" />{" "}
-                        Tercapai
+                        {t("Reached")}
                       </Chip>
                     ) : (
                       <b className="text-forest">{p}%</b>
@@ -73,7 +76,7 @@ export function SavingsTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah tabungan" : "Tabungan baru"}
+        title={ed.item ? "Edit savings" : "New savings"}
         fields={goalFields(lookups, !!ed.item)}
         initial={ed.item ?? {}}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -82,16 +85,16 @@ export function SavingsTab() {
       <FormSheet
         open={topUp.open}
         onClose={topUp.close}
-        title={`Top up ${topUp.item?.name ?? ""}`}
+        title={t("Top up {name}", { name: topUp.item?.name ?? "" })}
         fields={contributionFields}
         initial={{ amount: "500000" }}
-        submitLabel="Tambahkan"
+        submitLabel="Add"
         onSubmit={(v) =>
           crud.action(
             "POST",
             `/${topUp.item!.id}/contributions`,
             v,
-            "Tabungan bertambah",
+            "Savings topped up",
           )
         }
       />

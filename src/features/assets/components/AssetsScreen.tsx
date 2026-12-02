@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useEffect, useState } from "react";
 import { parseAsString, useQueryState } from "nuqs";
 import {
@@ -46,6 +47,14 @@ import {
   type Asset,
 } from "../api";
 
+/** Warranty status without the word "warranty", for the Warranty tab where it is implied. */
+const WARRANTY_SHORT: Record<string, string> = {
+  none: "None",
+  active: "Active",
+  expiring: "Ending soon",
+  expired: "Ended",
+};
+
 export function AssetsScreen() {
   const [tab] = useSubTab("/assets");
   const [openId, setOpenId] = useState<string>();
@@ -61,7 +70,7 @@ export function AssetsScreen() {
     api
       .get<Asset>(`/assets/by-code/${encodeURIComponent(code)}`, { today })
       .then((a) => alive && setOpenId(a.id))
-      .catch(() => alive && toast("Label tidak dikenali"))
+      .catch(() => alive && toast("Label not recognised"))
       .finally(() => alive && void setCode(null));
     return () => {
       alive = false;
@@ -76,7 +85,7 @@ export function AssetsScreen() {
         onClick={() => setScan(true)}
         className="tap mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surf px-4 py-2 text-sm font-bold text-forest"
       >
-        <ScanIcon className="h-4 w-4" /> Scan label
+        <ScanIcon className="h-4 w-4" /> {t("Scan label")}
       </button>
       {tab === "list" && <AssetList onOpen={setOpenId} />}
       {tab === "svc" && <ServiceTab onOpen={setOpenId} />}
@@ -86,12 +95,12 @@ export function AssetsScreen() {
       <BarcodeScannerModal
         isOpen={scan}
         onClose={() => setScan(false)}
-        title="Scan label aset"
+        title={t("Scan an asset label")}
         onScanSuccess={(text) => {
           setScan(false);
           const m = /HAV-?\d+/i.exec(text) ?? /^\s*\d+\s*$/.exec(text);
           if (m) void setCode(m[0].trim().toUpperCase());
-          else toast("Bukan label Haven");
+          else toast("Not a Haven label");
         }}
       />
     </div>
@@ -112,18 +121,20 @@ function AssetCard({ a, onOpen }: { a: Asset; onOpen: (id: string) => void }) {
         <b className="block truncate text-sm">{a.name}</b>
         <span className="block truncate text-xs text-slate">
           {[a.brandModel, a.location].filter(Boolean).join(" · ") ||
-            CATEGORIES[a.category][0]}
+            t(CATEGORIES[a.category][0])}
         </span>
         <span className="mt-1.5 flex flex-wrap gap-1">
           <Chip className={tone.outline}>{a.code}</Chip>
           {w && a.warranty?.status !== "none" && (
-            <Chip className={w[1]}>{w[0]}</Chip>
+            <Chip className={w[1]}>{t(w[0])}</Chip>
           )}
           {svc !== null && svc <= 30 && (
             <Chip className={svc < 0 ? tone.bad : tone.warn}>
               {svc < 0
-                ? `Servis telat ${-svc} hr`
-                : `Servis ${relativeDays(svc).toLowerCase()}`}
+                ? t("Service {n} d late", { n: -svc })
+                : t("Service {when}", {
+                    when: relativeDays(svc).toLowerCase(),
+                  })}
             </Chip>
           )}
         </span>
@@ -140,29 +151,29 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
   const [cat, setCat] = useState("");
   return (
     <>
-      <AddBar label="Tambah aset" onClick={() => ed.create()} />
+      <AddBar label="Add an asset" onClick={() => ed.create()} />
       <QueryView
         query={assets}
         isEmpty={(d) => !d.items.length}
-        empty="Belum ada aset. Catat elektronik dan perabot supaya garansi dan servis tidak terlewat."
+        empty="No assets yet. Log electronics and furniture so no warranty or service is missed."
       >
         {(d) => (
           <>
             <div className="grid grid-cols-3 gap-2.5">
               {[
-                ["Aset", String(d.summary.count)],
-                ["Nilai", formatMoney(d.summary.totalValue)],
-                ["Perlu servis", String(d.summary.serviceDue)],
+                ["Assets", String(d.summary.count)],
+                ["Value", formatMoney(d.summary.totalValue)],
+                ["Needs service", String(d.summary.serviceDue)],
               ].map(([k, v]) => (
                 <div key={k} className="hv-card p-3">
-                  <p className="text-[11px] font-bold text-slate">{k}</p>
+                  <p className="text-[11px] font-bold text-slate">{t(k)}</p>
                   <p className="truncate text-sm font-extrabold">{v}</p>
                 </div>
               ))}
             </div>
             <div className="hs my-3 flex gap-2">
               {[
-                ["", "Semua"],
+                ["", "All"],
                 ...[...new Set(d.items.map((a) => a.category))].map((c) => [
                   c,
                   CATEGORIES[c][0],
@@ -174,7 +185,7 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
                   onClick={() => setCat(v!)}
                   className={`tap flex-none rounded-full border px-3.5 py-1.5 text-xs font-bold ${cat === v ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
                 >
-                  {label}
+                  {t(label)}
                 </button>
               ))}
             </div>
@@ -191,7 +202,7 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title="Aset baru"
+        title="New asset"
         fields={assetFields}
         initial={{ purchasedOn: today, category: "electronics" }}
         onSubmit={(v) => crud.create({ ...toAssetBody(v), tz })}
@@ -206,7 +217,7 @@ function ServiceTab({ onOpen }: { onOpen: (id: string) => void }) {
     <QueryView
       query={assets}
       isEmpty={(d) => !d.items.some((a) => a.serviceIntervalMonths)}
-      empty="Belum ada aset dengan jadwal servis. Isi “Servis tiap (bulan)” di data aset."
+      empty="No assets with a service schedule yet. Fill in “Service every (months)” on the asset."
     >
       {(d) => {
         const scheduled = d.items
@@ -235,10 +246,10 @@ function ServiceTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{a.name}</b>
                   <span className="text-xs text-slate">
-                    Tiap {a.serviceIntervalMonths} bln · terakhir{" "}
+                    {t("Every {n} mo · last", { n: a.serviceIntervalMonths })}{" "}
                     {a.lastServicedOn
                       ? formatDay(a.lastServicedOn)
-                      : "belum pernah"}
+                      : t("never")}
                   </span>
                 </span>
                 <span className="text-right text-xs">
@@ -268,7 +279,7 @@ function WarrantyTab({ onOpen }: { onOpen: (id: string) => void }) {
     <QueryView
       query={assets}
       isEmpty={(d) => !d.items.some((a) => a.warrantyMonths)}
-      empty="Belum ada aset bergaransi."
+      empty="No assets under warranty yet."
     >
       {(d) => {
         const list = d.items
@@ -279,7 +290,7 @@ function WarrantyTab({ onOpen }: { onOpen: (id: string) => void }) {
         const active = list.filter((a) => a.warranty!.status !== "expired");
         const expired = list.filter((a) => a.warranty!.status === "expired");
         const row = (a: Asset) => {
-          const [label, cls] = WARRANTY_TONE[a.warranty!.status];
+          const cls = WARRANTY_TONE[a.warranty!.status][1];
           return (
             <button
               key={a.id}
@@ -291,11 +302,15 @@ function WarrantyTab({ onOpen }: { onOpen: (id: string) => void }) {
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-sm">{a.name}</b>
                 <span className="text-xs text-slate">
-                  Sampai {formatDay(a.warranty!.endsOn!, true)} ·{" "}
-                  {relativeDays(a.warranty!.daysLeft)}
+                  {t("Until {date}", {
+                    date: formatDay(a.warranty!.endsOn!, true),
+                  })}{" "}
+                  · {relativeDays(a.warranty!.daysLeft)}
                 </span>
               </span>
-              <Chip className={cls}>{label.replace("Garansi ", "")}</Chip>
+              <Chip className={cls}>
+                {t(WARRANTY_SHORT[a.warranty!.status])}
+              </Chip>
             </button>
           );
         };
@@ -308,7 +323,7 @@ function WarrantyTab({ onOpen }: { onOpen: (id: string) => void }) {
             )}
             {expired.length > 0 && (
               <>
-                <Section title="Sudah habis" />
+                <Section title="Ended" />
                 <div className="hv-card divide-y divide-line opacity-80">
                   {expired.map(row)}
                 </div>
@@ -340,10 +355,10 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
       <Sheet
         open={!!id && !ed.open && !svc.open}
         onClose={onClose}
-        title={a?.name ?? "Aset"}
+        title={a?.name ?? t("Asset")}
       >
         {!a ? (
-          <p className="py-6 text-center text-sm text-slate">Memuat…</p>
+          <p className="py-6 text-center text-sm text-slate">{t("Loading…")}</p>
         ) : (
           <>
             <div className="flex items-start gap-4">
@@ -351,7 +366,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
               <div className="min-w-0 flex-1 text-sm">
                 <Chip className={tone.outline}>{a.code}</Chip>
                 <p className="mt-2 text-slate">
-                  {[a.brandModel, CATEGORIES[a.category][0], a.location]
+                  {[a.brandModel, t(CATEGORIES[a.category][0]), a.location]
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
@@ -368,11 +383,13 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
               <div className="hv-card p-3">
                 <ShieldCheckIcon className="h-4 w-4 text-forest" />
                 <p className="mt-1 text-xs font-bold">
-                  {WARRANTY_TONE[a.warranty?.status ?? "none"][0]}
+                  {t(WARRANTY_TONE[a.warranty?.status ?? "none"][0])}
                 </p>
                 {a.warranty?.endsOn && (
                   <p className="text-[11px] text-slate">
-                    s.d. {formatDay(a.warranty.endsOn, true)}
+                    {t("until {date}", {
+                      date: formatDay(a.warranty.endsOn, true),
+                    })}
                   </p>
                 )}
               </div>
@@ -380,11 +397,12 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                 <WrenchIcon className="h-4 w-4 text-forest" />
                 <p className="mt-1 text-xs font-bold">
                   {a.nextServiceOn
-                    ? `Servis ${formatDay(a.nextServiceOn)}`
-                    : "Tanpa jadwal servis"}
+                    ? t("Service {date}", { date: formatDay(a.nextServiceOn) })
+                    : t("No service schedule")}
                 </p>
                 <p className="text-[11px] text-slate">
-                  {a.serviceCount} servis · {formatMoney(a.serviceCost)}
+                  {t("{n} services", { n: a.serviceCount })} ·{" "}
+                  {formatMoney(a.serviceCost)}
                 </p>
               </div>
             </div>
@@ -397,20 +415,20 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                 onClick={() => ed.edit(a)}
                 className={`${btn.ghost} flex-1`}
               >
-                <PencilSimpleIcon className="h-4 w-4" /> Ubah
+                <PencilSimpleIcon className="h-4 w-4" /> {t("Edit")}
               </button>
               <button
                 type="button"
                 onClick={() => svc.edit(a)}
                 className={`${btn.primary} flex-1`}
               >
-                <WrenchIcon className="h-4 w-4" /> Catat servis
+                <WrenchIcon className="h-4 w-4" /> {t("Log a service")}
               </button>
             </div>
             {a.services.length > 0 && (
               <>
                 <p className="mb-2 mt-5 text-xs font-bold text-slate">
-                  Riwayat servis
+                  {t("Service history")}
                 </p>
                 <div className="hv-card divide-y divide-line">
                   {a.services.map((s) => (
@@ -419,7 +437,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                       className="flex items-center gap-3 p-3 text-sm"
                     >
                       <span className="min-w-0 flex-1">
-                        <b className="block">{kindLabel(s.kind)}</b>
+                        <b className="block">{t(kindLabel(s.kind))}</b>
                         <span className="text-xs text-slate">
                           {formatDay(s.servicedOn, true)}
                           {s.provider && ` · ${s.provider}`}
@@ -433,12 +451,12 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                             "DELETE",
                             `/${a.id}/services/${s.id}`,
                             undefined,
-                            "Dihapus",
+                            "Deleted",
                           )
                         }
                         className="tap text-xs font-bold text-terra"
                       >
-                        Hapus
+                        {t("Delete")}
                       </button>
                     </div>
                   ))}
@@ -451,7 +469,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title="Ubah aset"
+        title="Edit asset"
         fields={assetFields}
         initial={ed.item ?? {}}
         onSubmit={(v) => crud.update(ed.item!.id)(toAssetBody(v))}
@@ -462,7 +480,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
       <FormSheet
         open={svc.open}
         onClose={svc.close}
-        title={`Servis ${svc.item?.name ?? ""}`}
+        title={t("Service: {name}", { name: svc.item?.name ?? "" })}
         fields={serviceFields(
           (accounts.data ?? [])
             .filter((x) => !x.isArchived)
@@ -477,7 +495,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
             "POST",
             `/${svc.item!.id}/services`,
             { ...toAssetBody(v), tz },
-            "Servis dicatat",
+            "Service logged",
           )
         }
       />
@@ -518,9 +536,9 @@ export function QrLabel({
 }
 
 const LABEL_SIZES = {
-  s: ["Kecil", "34mm", "18mm", "15mm"],
-  m: ["Sedang", "50mm", "30mm", "24mm"],
-  l: ["Besar", "70mm", "45mm", "36mm"],
+  s: ["Small", "34mm", "18mm", "15mm"],
+  m: ["Medium", "50mm", "30mm", "24mm"],
+  l: ["Large", "70mm", "45mm", "36mm"],
 } as const;
 
 function LabelsTab() {
@@ -532,7 +550,7 @@ function LabelsTab() {
     <QueryView
       query={assets}
       isEmpty={(d) => !d.items.length}
-      empty="Tambah aset dulu untuk mencetak label QR."
+      empty="Add an asset first to print QR labels."
     >
       {(d) => {
         const chosen = d.items.filter((a) => !skip[a.id]);
@@ -541,8 +559,9 @@ function LabelsTab() {
             <style>{`@media print{body *{visibility:hidden!important}#hv-labels,#hv-labels *{visibility:visible!important}#hv-labels{position:absolute;left:0;top:0;display:flex!important}}`}</style>
             <div className="hv-card p-4">
               <p className="text-sm">
-                Tempel label di barang. Scan dengan kamera HP untuk langsung
-                membuka datanya di Haven.
+                {t(
+                  "Stick the label on the item. Scan it with a phone camera to open its details in Haven.",
+                )}
               </p>
               <div className="mt-3 flex gap-2">
                 {(Object.keys(LABEL_SIZES) as (keyof typeof LABEL_SIZES)[]).map(
@@ -553,7 +572,7 @@ function LabelsTab() {
                       onClick={() => setSize(k)}
                       className={`tap rounded-full border px-3.5 py-1.5 text-xs font-bold ${size === k ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
                     >
-                      {LABEL_SIZES[k][0]}
+                      {t(LABEL_SIZES[k][0])}
                     </button>
                   ),
                 )}
@@ -564,7 +583,8 @@ function LabelsTab() {
                 onClick={() => window.print()}
                 className={`${btn.primary} mt-3 w-full`}
               >
-                <PrinterIcon className="h-4 w-4" /> Cetak {chosen.length} label
+                <PrinterIcon className="h-4 w-4" />{" "}
+                {t("Print {n} labels", { n: chosen.length })}
               </button>
             </div>
             <div className="hv-card mt-3 divide-y divide-line">

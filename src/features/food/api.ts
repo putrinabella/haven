@@ -40,6 +40,7 @@ export interface Recipe {
   prepMinutes: number | null;
   difficulty: Difficulty;
   instructions: string | null;
+  photoUrl: string | null;
   ingredientCount: number;
   missingCount?: number;
 }
@@ -154,26 +155,26 @@ export function usePantry() {
 export const useFoodCrud = (path: string) => useCrud(path, ["food", "life"]);
 
 export const KINDS: [FoodKind, string][] = [
-  ["meal", "Makanan"],
-  ["drink", "Minuman"],
+  ["meal", "Food"],
+  ["drink", "Drink"],
   ["dessert", "Dessert"],
-  ["snack", "Camilan"],
-  ["home_cooked", "Masak sendiri"],
+  ["snack", "Snack"],
+  ["home_cooked", "Home-cooked"],
 ];
 export const DIFFICULTY: Record<Difficulty, [label: string, cls: string]> = {
-  easy: ["Mudah", "bg-sage/60 text-forest"],
-  medium: ["Sedang", "bg-butter text-gold-ink"],
-  hard: ["Sulit", "bg-blush text-terra"],
+  easy: ["Easy", "bg-sage/60 text-forest"],
+  medium: ["Medium", "bg-butter text-gold-ink"],
+  hard: ["Hard", "bg-blush text-terra"],
 };
 export const PANTRY_CATEGORIES: [PantryCategory, string, string][] = [
-  ["produce", "Sayur & buah", "plant"],
+  ["produce", "Veg & fruit", "plant"],
   ["protein", "Protein", "fish"],
-  ["staples", "Bahan pokok", "grains"],
-  ["seasoning", "Bumbu & saus", "flask"],
-  ["dairy", "Susu & olahan", "coffee"],
-  ["frozen", "Beku", "snowflake"],
-  ["snacks", "Camilan", "cookie"],
-  ["other", "Lainnya", "package"],
+  ["staples", "Staples", "grains"],
+  ["seasoning", "Spices & sauces", "flask"],
+  ["dairy", "Dairy", "coffee"],
+  ["frozen", "Frozen", "snowflake"],
+  ["snacks", "Snack", "cookie"],
+  ["other", "Other", "package"],
 ];
 
 const ratingOptions = [1, 2, 3, 4, 5].map((n) => ({
@@ -184,96 +185,96 @@ const ratingOptions = [1, 2, 3, 4, 5].map((n) => ({
 export const logFields: Field[] = [
   {
     name: "dishName",
-    label: "Menu",
+    label: "Dish",
     required: true,
     placeholder: "Soto Banjar",
   },
   {
     name: "placeName",
-    label: "Tempat",
+    label: "Place",
     placeholder: "Soto Bawah Jembatan",
     half: true,
   },
   {
     name: "eatenOn",
-    label: "Tanggal",
+    label: "Date",
     type: "date",
     required: true,
     half: true,
   },
   {
     name: "kind",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     half: true,
     options: KINDS.map(([value, label]) => ({ value, label })),
   },
-  { name: "price", label: "Harga", type: "money", half: true },
+  { name: "price", label: "Price", type: "money", half: true },
   {
     name: "ratingHis",
-    label: "Rating dia (cowok)",
+    label: "His rating",
     type: "select",
     options: ratingOptions,
     half: true,
   },
   {
     name: "ratingHer",
-    label: "Rating dia (cewek)",
+    label: "Her rating",
     type: "select",
     options: ratingOptions,
     half: true,
   },
   {
     name: "tags",
-    label: "Tag (pisahkan dengan koma)",
+    label: "Tags (separate with commas)",
     type: "tags",
-    placeholder: "pedas, sarapan",
+    placeholder: "spicy, breakfast",
   },
-  { name: "isFavorite", label: "Favorit", type: "toggle" },
-  { name: "photoUrl", label: "Link foto (https)", placeholder: "https://…" },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "isFavorite", label: "Favourite", type: "toggle" },
+  { name: "photoUrl", label: "Photo", type: "photo", upload: "food" },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const placeFields: Field[] = [
-  { name: "name", label: "Nama tempat", required: true },
+  { name: "name", label: "Place name", required: true },
   {
     name: "cuisine",
-    label: "Jenis masakan",
-    placeholder: "Banjar, Jepang…",
+    label: "Cuisine",
+    placeholder: "Banjar, Japanese…",
     half: true,
   },
   { name: "area", label: "Area", placeholder: "Siring", half: true },
-  { name: "mustTry", label: "Wajib coba", type: "textarea" },
-  { name: "isFavorite", label: "Favorit", type: "toggle" },
+  { name: "mustTry", label: "Must try", type: "textarea" },
+  { name: "isFavorite", label: "Favourite", type: "toggle" },
 ];
 
 export const visitFields: Field[] = [
-  { name: "dishName", label: "Pesan apa?", empty: "omit" },
-  { name: "price", label: "Total harga", type: "money" },
+  { name: "dishName", label: "What did you order?", empty: "omit" },
+  { name: "price", label: "Total price", type: "money" },
   {
     name: "ratingHis",
-    label: "Rating dia (cowok)",
+    label: "His rating",
     type: "select",
     options: ratingOptions,
     half: true,
   },
   {
     name: "ratingHer",
-    label: "Rating dia (cewek)",
+    label: "Her rating",
     type: "select",
     options: ratingOptions,
     half: true,
   },
-  { name: "isFavorite", label: "Jadikan favorit", type: "toggle" },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "isFavorite", label: "Make it a favourite", type: "toggle" },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const recipeFields: Field[] = [
-  { name: "name", label: "Nama resep", required: true },
+  { name: "name", label: "Recipe name", required: true },
   {
     name: "prepMinutes",
-    label: "Waktu (menit)",
+    label: "Time (minutes)",
     type: "number",
     min: 0,
     max: 1440,
@@ -281,7 +282,7 @@ export const recipeFields: Field[] = [
   },
   {
     name: "difficulty",
-    label: "Tingkat",
+    label: "Difficulty",
     type: "select",
     required: true,
     half: true,
@@ -292,26 +293,27 @@ export const recipeFields: Field[] = [
   },
   {
     name: "ingredientsText",
-    label: "Bahan (satu per baris)",
+    label: "Ingredients (one per line)",
     type: "textarea",
-    placeholder: "Ayam - 500 g\nBawang putih - 3 siung\nKecap",
-    hint: "Tulis “nama - jumlah”. Jumlah boleh dikosongkan.",
+    placeholder: "Chicken - 500 g\nGarlic - 3 cloves\nSoy sauce",
+    hint: "Write “name - quantity”. Quantity can be left empty.",
   },
-  { name: "instructions", label: "Cara membuat", type: "textarea" },
+  { name: "instructions", label: "Method", type: "textarea" },
+  { name: "photoUrl", label: "Photo", type: "photo", upload: "recipes" },
 ];
 
 export const pantryFields: Field[] = [
-  { name: "name", label: "Bahan", required: true, placeholder: "Bayam" },
-  { name: "quantity", label: "Jumlah", placeholder: "1 ikat", half: true },
-  { name: "expiresOn", label: "Kedaluwarsa", type: "date", half: true },
+  { name: "name", label: "Ingredient", required: true, placeholder: "Spinach" },
+  { name: "quantity", label: "Quantity", placeholder: "1 bunch", half: true },
+  { name: "expiresOn", label: "Expires", type: "date", half: true },
   {
     name: "category",
-    label: "Kelompok",
+    label: "Group",
     type: "select",
     required: true,
     options: PANTRY_CATEGORIES.map(([value, label]) => ({ value, label })),
   },
-  { name: "note", label: "Catatan" },
+  { name: "note", label: "Note" },
 ];
 
 /** "Ayam - 500 g" lines <-> [{name, quantity}]. */

@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -33,13 +34,13 @@ type Hub = [
 
 const SECTIONS: [string, Hub[]][] = [
   [
-    "Perawatan dan makan",
+    "Care and food",
     [
       [
         "Beauty",
         SparkleIcon,
         "/beauty",
-        "Stok, botol terbuka, wishlist",
+        "Stock, open bottles, wishlist",
         "var(--color-blush)",
         "var(--color-terra)",
       ],
@@ -47,20 +48,20 @@ const SECTIONS: [string, Hub[]][] = [
         "Food",
         ForkKnifeIcon,
         "/food",
-        "Log, resep, pantry, meal plan",
+        "Log, recipes, pantry, meal plan",
         "var(--color-butter)",
         "var(--color-gold-ink)",
       ],
     ],
   ],
   [
-    "Rumah tangga",
+    "Household",
     [
       [
         "To-Do",
         ListChecksIcon,
         "/life",
-        "Tugas berdua",
+        "Tasks for two",
         "var(--color-mint)",
         "var(--color-forest)",
       ],
@@ -68,7 +69,7 @@ const SECTIONS: [string, Hub[]][] = [
         "Buy List",
         BasketIcon,
         "/life?tab=buy",
-        "Daftar belanja",
+        "Shopping list",
         "var(--color-mint)",
         "var(--color-forest)",
       ],
@@ -76,7 +77,7 @@ const SECTIONS: [string, Hub[]][] = [
         "Events",
         CalendarBlankIcon,
         "/life?tab=events",
-        "Agenda dan anniversary",
+        "Events and anniversaries",
         "var(--color-butter)",
         "var(--color-gold-ink)",
       ],
@@ -84,15 +85,15 @@ const SECTIONS: [string, Hub[]][] = [
         "Notes",
         NotePencilIcon,
         "/life?tab=notes",
-        "Catatan bersama",
+        "Shared notes",
         "var(--color-mist)",
         "var(--color-slate)",
       ],
       [
-        "Aset dan elektronik",
+        "Assets and electronics",
         TelevisionIcon,
         "/assets",
-        "Label QR, servis dan garansi",
+        "QR labels, service and warranty",
         "var(--color-mist)",
         "var(--color-slate)",
         true,
@@ -101,7 +102,7 @@ const SECTIONS: [string, Hub[]][] = [
         "Memories",
         HeartIcon,
         "/life?tab=mem",
-        "Kenangan berdua",
+        "Memories together",
         "var(--color-blush)",
         "var(--color-terra)",
         true,
@@ -109,29 +110,29 @@ const SECTIONS: [string, Hub[]][] = [
     ],
   ],
   [
-    "Uang dan adil berdua",
+    "Money, fair for two",
     [
       [
-        "Tagihan rutin",
+        "Recurring bills",
         ReceiptIcon,
         "/finance?tab=bills",
-        "Jatuh tempo dan pembayaran",
+        "Due dates and payments",
         "var(--color-blush)",
         "var(--color-terra)",
       ],
       [
-        "Uang rumah dan uang saku",
+        "House money and allowance",
         WalletIcon,
         "/finance?tab=money",
-        "Pemasukan dan anggaran",
+        "Income and budget",
         "var(--color-mint)",
         "var(--color-forest)",
       ],
       [
-        "Tugas rumah",
+        "Chores",
         CheckCircleIcon,
         "/finance?tab=chores",
-        "Giliran dan beban",
+        "Turns and load",
         "var(--color-mist)",
         "var(--color-slate)",
         true,
@@ -154,8 +155,8 @@ function HubCard([title, I, href, sub, bg, fg, wide]: Hub) {
         <I className="h-6 w-6" />
       </span>
       <span className={wide ? "" : "mt-3 block"}>
-        <b className="block text-sm">{title}</b>
-        <span className="text-xs text-slate">{sub}</span>
+        <b className="block text-sm">{t(title)}</b>
+        <span className="text-xs text-slate">{t(sub)}</span>
       </span>
     </Link>
   );
@@ -174,9 +175,9 @@ export function MoreScreen() {
           <GearIcon className="h-6 w-6" />
         </span>
         <span className="flex-1">
-          <b className="block text-sm">Pengaturan</b>
+          <b className="block text-sm">{t("Settings")}</b>
           <span className="text-xs text-slate">
-            Notifikasi, pasang aplikasi, rumah tangga, akun
+            {t("Notifications, install the app, household, account")}
           </span>
         </span>
         <CaretRightIcon className="h-4 w-4 text-slate" />
@@ -184,12 +185,16 @@ export function MoreScreen() {
       <div className="md:grid md:grid-cols-2 md:gap-x-6 xl:grid-cols-3">
         {SECTIONS.map(([title, hubs]) => (
           <section key={title}>
-            <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">{title}</h3>
+            <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">
+              {t(title)}
+            </h3>
             <div className="grid grid-cols-2 gap-3">{hubs.map(HubCard)}</div>
           </section>
         ))}
         <section>
-          <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">Pengingat</h3>
+          <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">
+            {t("Reminders")}
+          </h3>
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -199,9 +204,9 @@ export function MoreScreen() {
               <BellIcon className="h-6 w-6" />
             </span>
             <span className="flex-1">
-              <b className="block text-sm">Pusat pengingat</b>
+              <b className="block text-sm">{t("Reminder centre")}</b>
               <span className="text-xs text-slate">
-                {reminders?.length ?? 0} pengingat aktif
+                {t("{n} active reminders", { n: reminders?.length ?? 0 })}
               </span>
             </span>
             <CaretRightIcon className="h-4 w-4 text-slate" />

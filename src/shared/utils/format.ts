@@ -1,4 +1,5 @@
-// Display helpers shared by every screen (Indonesian formatting, like the prototype).
+import { dateLocale, t } from "@/shared/i18n";
+// Display helpers shared by every screen. Money is always "Rp 1.250.000"; dates follow the language.
 
 /** "Rp 1.250.000". Accepts the API's money strings ("1250000.00"). */
 export function formatMoney(
@@ -25,36 +26,38 @@ const dayDate = (day: string) => new Date(`${day}T00:00:00`);
 export function formatDay(day: string, withYear?: boolean): string {
   const d = dayDate(day);
   const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("id-ID", {
+  return d.toLocaleDateString(dateLocale(), {
     day: "numeric",
     month: "short",
     ...(withYear || !sameYear ? { year: "numeric" } : {}),
   });
 }
 
-/** "Hari ini", "Besok", "3 hari lagi", "Kemarin", "2 hari lalu". */
+/** "Today", "Tomorrow", "in 3 days", "Yesterday", "2 days ago". */
 export function relativeDays(daysUntil: number | null | undefined): string {
   if (daysUntil === null || daysUntil === undefined) return "";
-  if (daysUntil === 0) return "Hari ini";
-  if (daysUntil === 1) return "Besok";
-  if (daysUntil === -1) return "Kemarin";
-  return daysUntil > 0 ? `${daysUntil} hari lagi` : `${-daysUntil} hari lalu`;
+  if (daysUntil === 0) return t("Today");
+  if (daysUntil === 1) return t("Tomorrow");
+  if (daysUntil === -1) return t("Yesterday");
+  return daysUntil > 0
+    ? t("in {n} days", { n: daysUntil })
+    : t("{n} days ago", { n: -daysUntil });
 }
 
-/** "Baru saja", "5 mnt lalu", "3 jam lalu", "12 Des". */
+/** "Just now", "5 min ago", "3 h ago", "12 Dec". */
 export function timeAgo(iso: string): string {
   const diff = (Date.now() - new Date(iso).getTime()) / 60_000;
-  if (diff < 1) return "Baru saja";
-  if (diff < 60) return `${Math.floor(diff)} mnt lalu`;
-  if (diff < 60 * 24) return `${Math.floor(diff / 60)} jam lalu`;
-  return new Date(iso).toLocaleDateString("id-ID", {
+  if (diff < 1) return t("Just now");
+  if (diff < 60) return t("{n} min ago", { n: Math.floor(diff) });
+  if (diff < 60 * 24) return t("{n} h ago", { n: Math.floor(diff / 60) });
+  return new Date(iso).toLocaleDateString(dateLocale(), {
     day: "numeric",
     month: "short",
   });
 }
 
 export const monthName = (day: string) =>
-  dayDate(day).toLocaleDateString("id-ID", { month: "long" });
+  dayDate(day).toLocaleDateString(dateLocale(), { month: "long" });
 
 export const percent = (part: string | number, whole: string | number) => {
   const w = Number(whole);

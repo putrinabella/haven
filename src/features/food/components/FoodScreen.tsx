@@ -1,4 +1,5 @@
 "use client";
+import { dateLocale, t } from "@/shared/i18n";
 import { useState } from "react";
 import {
   BasketIcon,
@@ -90,11 +91,11 @@ function FoodLogTab() {
   };
   return (
     <>
-      <AddBar label="Catat makanan" onClick={() => ed.create()} />
+      <AddBar label="Log a meal" onClick={() => ed.create()} />
       <QueryView
         query={logs}
         isEmpty={(d) => !d.items.length}
-        empty="Food log masih kosong. Catat yang kalian makan dan beri rating."
+        empty="The food log is empty. Log what you eat and rate it."
       >
         {(d) => (
           <>
@@ -107,7 +108,7 @@ function FoodLogTab() {
                   className="tap hv-card flex flex-col p-2.5 text-left"
                 >
                   {l.photoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- user-supplied external URL
+                    // eslint-disable-next-line @next/next/no-img-element -- uploaded photo or an external URL
                     <img
                       src={l.photoUrl}
                       alt=""
@@ -154,9 +155,9 @@ function FoodLogTab() {
                     </span>
                   </span>
                   <span className="mt-2 flex flex-wrap gap-1">
-                    <Chip className={tone.outline}>{kindLabel(l.kind)}</Chip>
-                    {l.tags.slice(0, 2).map((t) => (
-                      <Chip key={t}>{t}</Chip>
+                    <Chip className={tone.outline}>{t(kindLabel(l.kind))}</Chip>
+                    {l.tags.slice(0, 2).map((tg) => (
+                      <Chip key={tg}>{tg}</Chip>
                     ))}
                   </span>
                 </button>
@@ -169,7 +170,7 @@ function FoodLogTab() {
                   onClick={() => setSize(Math.min(100, size + 20))}
                   className={btn.ghost}
                 >
-                  Muat lagi
+                  {t("Load more")}
                 </button>
               </div>
             )}
@@ -179,7 +180,7 @@ function FoodLogTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah catatan makan" : "Catat makanan"}
+        title={ed.item ? "Edit meal" : "Log a meal"}
         fields={logFields}
         initial={ed.item ?? { eatenOn: today, kind: "meal", isFavorite: false }}
         onSubmit={submit}
@@ -200,10 +201,10 @@ function PlacesTab() {
   const [showVisited, setShowVisited] = useState(false);
   return (
     <>
-      <AddBar label="Tambah tempat incaran" onClick={() => ed.create()} />
+      <AddBar label="Add a place to try" onClick={() => ed.create()} />
       <QueryView
         query={places}
-        empty="Belum ada tempat incaran. Simpan tempat makan yang mau dicoba."
+        empty="No places yet. Save places you want to try."
       >
         {(rows) => {
           const want = rows.filter((p) => p.status === "want_to_visit");
@@ -230,7 +231,7 @@ function PlacesTab() {
                         )}
                         {p.mustTry && (
                           <span className="mt-2 block text-xs">
-                            <b>Must try:</b> {p.mustTry}
+                            <b>{t("Must try")}:</b> {p.mustTry}
                           </span>
                         )}
                       </button>
@@ -239,28 +240,27 @@ function PlacesTab() {
                         onClick={() => visit.edit(p)}
                         className={`${btn.primary} mt-3 w-full`}
                       >
-                        Sudah ke sini & beri rating
+                        {t("Been here & rate it")}
                       </button>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="py-6 text-center text-sm text-slate">
-                  Semua sudah dikunjungi. Tambah tempat baru lewat tombol di
-                  atas.
+                  {t("All visited. Add a new place with the button above.")}
                 </p>
               )}
               {been.length > 0 && (
                 <>
                   <Section
-                    title={`Sudah dikunjungi (${been.length})`}
+                    title={t("Visited ({n})", { n: been.length })}
                     action={
                       <button
                         type="button"
                         onClick={() => setShowVisited(!showVisited)}
                         className="text-xs font-bold text-forest"
                       >
-                        {showVisited ? "Sembunyikan" : "Tampilkan"}
+                        {showVisited ? t("Hide") : t("Show")}
                       </button>
                     }
                   />
@@ -305,7 +305,7 @@ function PlacesTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah tempat" : "Tempat incaran baru"}
+        title={ed.item ? "Edit place" : "New place to try"}
         fields={placeFields}
         initial={ed.item ?? { isFavorite: false }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
@@ -314,16 +314,16 @@ function PlacesTab() {
       <FormSheet
         open={visit.open}
         onClose={visit.close}
-        title={`Kunjungan: ${visit.item?.name ?? ""}`}
+        title={t("Visit: {name}", { name: visit.item?.name ?? "" })}
         fields={visitFields}
         initial={{ isFavorite: visit.item?.isFavorite ?? false }}
-        submitLabel="Simpan ke Food Log"
+        submitLabel="Save to the Food Log"
         onSubmit={(v) =>
           crud.action(
             "POST",
             `/${visit.item!.id}/visit`,
             { ...numberify(v, ["ratingHis", "ratingHer"]), eatenOn: today },
-            "Masuk ke Food Log",
+            "Added to the Food Log",
           )
         }
       />
@@ -353,11 +353,11 @@ function RecipesTab() {
 
   return (
     <>
-      <AddBar label="Tambah resep" onClick={() => ed.create()} />
+      <AddBar label="Add a recipe" onClick={() => ed.create()} />
       <QueryView
         query={recipes}
         isEmpty={(d) => !d.items.length}
-        empty="Belum ada resep. Simpan resep andalan di rumah."
+        empty="No recipes yet. Save your go-to home recipes."
       >
         {(d) => (
           <div className="grid gap-3 md:grid-cols-2">
@@ -371,24 +371,25 @@ function RecipesTab() {
                 <span className="flex items-start justify-between gap-2">
                   <b>{r.name}</b>
                   <Chip className={DIFFICULTY[r.difficulty][1]}>
-                    {DIFFICULTY[r.difficulty][0]}
+                    {t(DIFFICULTY[r.difficulty][0])}
                   </Chip>
                 </span>
                 <span className="mt-1 flex items-center gap-3 text-xs text-slate">
                   {r.prepMinutes !== null && (
                     <span className="flex items-center gap-1">
-                      <ClockIcon className="h-3 w-3" /> {r.prepMinutes} mnt
+                      <ClockIcon className="h-3 w-3" />{" "}
+                      {t("{n} min", { n: r.prepMinutes })}
                     </span>
                   )}
-                  <span>{r.ingredientCount} bahan</span>
+                  <span>{t("{n} ingredients", { n: r.ingredientCount })}</span>
                 </span>
                 {r.missingCount !== undefined && r.ingredientCount > 0 && (
                   <Chip
                     className={`mt-3 ${r.missingCount ? tone.warn : tone.ok}`}
                   >
                     {r.missingCount
-                      ? `Kurang ${r.missingCount} bahan`
-                      : "Semua bahan ada di pantry"}
+                      ? t("{n} ingredients missing", { n: r.missingCount })
+                      : t("All ingredients in the pantry")}
                   </Chip>
                 )}
               </button>
@@ -409,7 +410,7 @@ function RecipesTab() {
         <FormSheet
           open={ed.open}
           onClose={ed.close}
-          title={ed.item ? "Ubah resep" : "Resep baru"}
+          title={ed.item ? "Edit recipe" : "New recipe"}
           fields={recipeFields}
           initial={
             editing.data
@@ -442,14 +443,22 @@ function RecipeSheet({
   const crud = useFoodCrud("/food/recipes");
   const r = recipe.data;
   return (
-    <Sheet open={!!id} onClose={onClose} title={r?.name ?? "Resep"}>
+    <Sheet open={!!id} onClose={onClose} title={r?.name ?? t("Recipe")}>
       {!r ? (
-        <p className="py-6 text-center text-sm text-slate">Memuat…</p>
+        <p className="py-6 text-center text-sm text-slate">{t("Loading…")}</p>
       ) : (
         <>
+          {r.photoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element -- uploaded photo, any size
+            <img
+              src={r.photoUrl}
+              alt=""
+              className="mb-3 aspect-video w-full rounded-2xl object-cover"
+            />
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Chip className={DIFFICULTY[r.difficulty][1]}>
-              {DIFFICULTY[r.difficulty][0]}
+              {t(DIFFICULTY[r.difficulty][0])}
             </Chip>
             {r.prepMinutes !== null && (
               <Chip className={tone.outline}>{r.prepMinutes} menit</Chip>
@@ -462,7 +471,9 @@ function RecipeSheet({
               <PencilSimpleIcon className="h-3.5 w-3.5" /> Ubah
             </button>
           </div>
-          <p className="mb-2 mt-4 text-xs font-bold text-slate">Bahan</p>
+          <p className="mb-2 mt-4 text-xs font-bold text-slate">
+            {t("Ingredients")}
+          </p>
           <div className="space-y-2">
             {r.ingredients.map((g) => (
               <div key={g.id} className="flex items-center gap-2.5 text-sm">
@@ -479,13 +490,13 @@ function RecipeSheet({
               </div>
             ))}
             {!r.ingredients.length && (
-              <p className="text-sm text-slate">Belum ada bahan.</p>
+              <p className="text-sm text-slate">{t("No ingredients yet.")}</p>
             )}
           </div>
           {r.instructions && (
             <>
               <p className="mb-2 mt-4 text-xs font-bold text-slate">
-                Cara membuat
+                {t("Method")}
               </p>
               <p className="whitespace-pre-line text-sm leading-relaxed">
                 {r.instructions}
@@ -501,7 +512,7 @@ function RecipeSheet({
                   "POST",
                   `/${r.id}/send-to-buy-list?today=${today}`,
                   undefined,
-                  "Bahan masuk Buy List",
+                  "Ingredients added to the Buy List",
                 )
                 .then(onClose)
             }
@@ -509,8 +520,10 @@ function RecipeSheet({
           >
             <ShoppingCartIcon className="h-4 w-4" />
             {r.missingCount
-              ? `Kirim ${r.missingCount} bahan kurang ke Buy List`
-              : "Semua bahan tersedia"}
+              ? t("Send {n} missing ingredients to the Buy List", {
+                  n: r.missingCount,
+                })
+              : t("All ingredients available")}
           </button>
         </>
       )}
@@ -521,7 +534,7 @@ function RecipeSheet({
 /* ---------- Meal plan ---------- */
 
 const WEEKDAY = (day: string) =>
-  new Date(`${day}T00:00:00`).toLocaleDateString("id-ID", {
+  new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale(), {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -545,7 +558,7 @@ function MealPlanTab() {
         "PUT",
         "",
         { plannedOn: day, slot: "dinner", recipeId },
-        "Menu disimpan",
+        "Dish saved",
       )
       .then(() => setPicking(null));
   const clear = (day: string) =>
@@ -553,7 +566,7 @@ function MealPlanTab() {
       "DELETE",
       `?plannedOn=${day}&slot=dinner`,
       undefined,
-      "Menu dihapus",
+      "Dish removed",
     );
 
   return (
@@ -564,20 +577,20 @@ function MealPlanTab() {
             type="button"
             onClick={() => setWeek(week - 1)}
             className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
-            aria-label="Minggu sebelumnya"
+            aria-label={t("Previous week")}
           >
             <CaretLeftIcon className="h-4 w-4" />
           </button>
           <b className="text-sm">
             {week === 0
-              ? "7 hari ke depan"
+              ? t("Next 7 days")
               : `${formatDay(from)} – ${formatDay(to)}`}
           </b>
           <button
             type="button"
             onClick={() => setWeek(week + 1)}
             className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
-            aria-label="Minggu berikutnya"
+            aria-label={t("Next week")}
           >
             <CaretRightIcon className="h-4 w-4" />
           </button>
@@ -590,12 +603,12 @@ function MealPlanTab() {
                 "POST",
                 "/autofill",
                 { from, to, today, slot: "dinner" },
-                "Menu minggu ini terisi",
+                "This week's menu is filled",
               )
             }
             className={`${btn.soft} flex-1`}
           >
-            <MagicWandIcon className="h-4 w-4" /> Isi otomatis
+            <MagicWandIcon className="h-4 w-4" /> {t("Autofill")}
           </button>
           <button
             type="button"
@@ -605,12 +618,12 @@ function MealPlanTab() {
                 "POST",
                 "/send-to-buy-list",
                 { from, to, today },
-                "Bahan masuk Buy List",
+                "Ingredients added to the Buy List",
               )
             }
             className={`${btn.ghost} flex-1`}
           >
-            <BasketIcon className="h-4 w-4" /> Ke Buy List
+            <BasketIcon className="h-4 w-4" /> {t("To the Buy List")}
           </button>
         </div>
         <QueryView query={plan} rows={4}>
@@ -625,7 +638,7 @@ function MealPlanTab() {
                     <span
                       className={`w-20 flex-none text-xs font-bold ${day === today ? "text-forest" : "text-slate"}`}
                     >
-                      {day === today ? "Hari ini" : WEEKDAY(day)}
+                      {day === today ? t("Today") : WEEKDAY(day)}
                     </span>
                     <button
                       type="button"
@@ -639,13 +652,13 @@ function MealPlanTab() {
                           </b>
                           {meal.missing.length > 0 && (
                             <span className="block truncate text-[11px] text-gold-ink">
-                              Kurang: {meal.missing.join(", ")}
+                              {t("Missing")}: {meal.missing.join(", ")}
                             </span>
                           )}
                         </>
                       ) : (
                         <span className="text-sm font-semibold text-forest">
-                          + Pilih menu
+                          + {t("Choose a dish")}
                         </span>
                       )}
                     </button>
@@ -653,7 +666,7 @@ function MealPlanTab() {
                       <button
                         type="button"
                         onClick={() => clear(day)}
-                        aria-label="Hapus menu"
+                        aria-label={t("Remove dish")}
                         className="tap grid h-8 w-8 place-items-center rounded-full text-slate"
                       >
                         <XIcon className="h-4 w-4" />
@@ -675,10 +688,10 @@ function MealPlanTab() {
         )}
       </div>
       <div>
-        <Section title="Pakai bahan yang hampir habis" className="lg:mt-0" />
+        <Section title="Use what's about to run out" className="lg:mt-0" />
         <QueryView
           query={suggestions}
-          empty="Tambahkan resep dan isi pantry untuk dapat saran."
+          empty="Add recipes and fill the pantry to get suggestions."
         >
           {(rows) => (
             <div className="space-y-2">
@@ -691,10 +704,10 @@ function MealPlanTab() {
                     <b className="block truncate text-sm">{s.name}</b>
                     <span className="block truncate text-xs text-slate">
                       {s.useSoon.length
-                        ? `Pakai: ${s.useSoon.join(", ")}`
+                        ? `${t("Uses")}: ${s.useSoon.join(", ")}`
                         : s.missingCount
-                          ? `Kurang ${s.missingCount} bahan`
-                          : "Semua bahan ada"}
+                          ? t("{n} ingredients missing", { n: s.missingCount })
+                          : t("All ingredients available")}
                     </span>
                   </span>
                   <button
@@ -702,7 +715,7 @@ function MealPlanTab() {
                     onClick={() => set(today, s.id)}
                     className="tap rounded-full bg-forest px-3 py-2 text-xs font-bold text-white"
                   >
-                    Masak hari ini
+                    {t("Cook today")}
                   </button>
                 </div>
               ))}
@@ -713,7 +726,7 @@ function MealPlanTab() {
       <Sheet
         open={picking !== null}
         onClose={() => setPicking(null)}
-        title={picking ? `Menu ${WEEKDAY(picking)}` : ""}
+        title={picking ? t("Menu for {day}", { day: WEEKDAY(picking) }) : ""}
       >
         {recipes.data?.items.length ? (
           <div className="hv-card divide-y divide-line">
@@ -727,21 +740,23 @@ function MealPlanTab() {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{r.name}</b>
                   <span className="text-xs text-slate">
-                    {r.prepMinutes !== null ? `${r.prepMinutes} mnt · ` : ""}
+                    {r.prepMinutes !== null
+                      ? `${t("{n} min", { n: r.prepMinutes })} · `
+                      : ""}
                     {r.missingCount
-                      ? `kurang ${r.missingCount} bahan`
-                      : "bahan lengkap"}
+                      ? t("{n} missing", { n: r.missingCount })
+                      : t("all ingredients")}
                   </span>
                 </span>
                 <Chip className={DIFFICULTY[r.difficulty][1]}>
-                  {DIFFICULTY[r.difficulty][0]}
+                  {t(DIFFICULTY[r.difficulty][0])}
                 </Chip>
               </button>
             ))}
           </div>
         ) : (
           <p className="py-6 text-center text-sm text-slate">
-            Belum ada resep. Tambahkan dulu di tab Recipes.
+            {t("No recipes yet. Add some in the Recipes tab first.")}
           </p>
         )}
       </Sheet>
@@ -764,17 +779,17 @@ function PantryTab() {
   const ed = useEditor<PantryItem>();
   const status = (p: PantryItem) =>
     p.status === "expired"
-      ? "Kedaluwarsa"
+      ? t("Expired")
       : p.status === "no_date"
-        ? "Tanpa tanggal"
+        ? t("No date")
         : relativeDays(p.daysLeft);
   return (
     <>
-      <AddBar label="Tambah bahan" onClick={() => ed.create()} />
+      <AddBar label="Add an item" onClick={() => ed.create()} />
       <QueryView
         query={pantry}
         isEmpty={(d) => !d.items.length}
-        empty="Pantry kosong. Catat bahan di kulkas dan lemari dapur."
+        empty="The pantry is empty. Log what's in the fridge and cupboards."
       >
         {(d) => (
           <>
@@ -782,14 +797,18 @@ function PantryTab() {
               <div className="hv-card mb-3 p-4 text-sm">
                 {d.summary.useSoon > 0 && (
                   <p>
-                    <b className="text-gold-ink">{d.summary.useSoon} bahan</b>{" "}
-                    perlu segera dipakai.
+                    <b className="text-gold-ink">
+                      {t("{n} items", { n: d.summary.useSoon })}
+                    </b>{" "}
+                    {t("need using soon.")}
                   </p>
                 )}
                 {d.summary.expired > 0 && (
                   <p>
-                    <b className="text-terra">{d.summary.expired} bahan</b>{" "}
-                    sudah kedaluwarsa.
+                    <b className="text-terra">
+                      {t("{n} items", { n: d.summary.expired })}
+                    </b>{" "}
+                    {t("have expired.")}
                   </p>
                 )}
               </div>
@@ -827,12 +846,14 @@ function PantryTab() {
                                 "POST",
                                 `/${p.id}/used-up`,
                                 { addToBuyList: true },
-                                `${p.name} habis, masuk Buy List`,
+                                t("{name} used up, added to the Buy List", {
+                                  name: p.name,
+                                }),
                               )
                             }
                             className="tap rounded-full border border-line px-2.5 py-1.5 text-[11px] font-bold text-slate"
                           >
-                            Habis
+                            {t("Used up")}
                           </button>
                         </div>
                       ))}
@@ -847,7 +868,7 @@ function PantryTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah bahan" : "Tambah bahan"}
+        title={ed.item ? "Edit item" : "Add an item"}
         fields={pantryFields}
         initial={ed.item ?? { category: "produce" }}
         onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}

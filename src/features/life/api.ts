@@ -68,8 +68,9 @@ export interface Memory {
 
 const L = "life";
 export const useTasks = () => useApi<Task[]>([L, "tasks"], "/life/tasks");
+/** Polled every 4 s while open, so a tick at the store shows up on the other phone almost at once. */
 export const useBuyItems = () =>
-  useApi<BuyItem[]>([L, "buy"], "/life/buy-items");
+  useApi<BuyItem[]>([L, "buy"], "/life/buy-items", undefined, { live: 4000 });
 export const useEvents = () =>
   useApi<LifeEvent[]>([L, "events"], "/life/events");
 export const useNotes = () => useApi<Note[]>([L, "notes"], "/life/notes");
@@ -97,28 +98,31 @@ export function useOptimisticToggle<T extends { id: string }>(
     patch: Partial<T>,
     message: string | null = null,
   ) => {
+    // A poll in flight (the live buy list) must not overwrite the tick before it is saved.
+    await qc.cancelQueries({ queryKey: key });
     qc.setQueryData<T[]>(key, (rows) =>
       rows?.map((r) => (r.id === id ? { ...r, ...patch } : r)),
     );
     try {
       await crud.action("PATCH", `/${id}`, patch, message);
-    } catch {
+    } catch (e) {
       crud.refresh();
+      throw e; // the failure toast says why the tick came back
     }
   };
 }
 
 export const PRIORITY: Record<Priority, [label: string, color: string]> = {
-  high: ["Penting", "var(--color-terra)"],
-  medium: ["Sedang", "var(--color-gold)"],
-  low: ["Santai", "var(--color-sage)"],
+  high: ["Important", "var(--color-terra)"],
+  medium: ["Medium", "var(--color-gold)"],
+  low: ["Relaxed", "var(--color-sage)"],
 };
 
 export const BUY_CATEGORIES: [BuyCategory, string][] = [
   ["groceries", "Groceries"],
   ["household", "Household"],
   ["restock", "Restock"],
-  ["other", "Lainnya"],
+  ["other", "Other"],
 ];
 
 export const EVENT_CATEGORIES: Record<
@@ -126,13 +130,13 @@ export const EVENT_CATEGORIES: Record<
   [label: string, icon: string]
 > = {
   anniversary: ["Anniversary", "confetti"],
-  date: ["Kencan", "heart"],
-  family: ["Keluarga", "users-three"],
-  health: ["Kesehatan", "first-aid"],
-  home: ["Rumah", "house"],
-  money: ["Keuangan", "wallet"],
-  bills: ["Tagihan", "receipt"],
-  other: ["Lainnya", "calendar-blank"],
+  date: ["Date", "heart"],
+  family: ["Family", "users-three"],
+  health: ["Health", "first-aid"],
+  home: ["Home", "house"],
+  money: ["Money", "wallet"],
+  bills: ["Bills", "receipt"],
+  other: ["Other", "calendar-blank"],
 };
 
 export const NOTE_TONES: Record<NoteTone, [label: string, bg: string]> = {
@@ -147,13 +151,13 @@ export const taskFields = (
 ): Field[] => [
   {
     name: "title",
-    label: "Tugas",
+    label: "Task",
     required: true,
-    placeholder: "Bayar iuran RT",
+    placeholder: "Pay the neighbourhood fee",
   },
   {
     name: "priority",
-    label: "Prioritas",
+    label: "Priority",
     type: "select",
     required: true,
     half: true,
@@ -162,29 +166,29 @@ export const taskFields = (
       label: PRIORITY[p][0],
     })),
   },
-  { name: "dueOn", label: "Tenggat", type: "date", half: true },
+  { name: "dueOn", label: "Due", type: "date", half: true },
   {
     name: "assignedTo",
-    label: "Untuk",
+    label: "For",
     type: "select",
     options: members,
-    hint: "Kosongkan untuk berdua.",
+    hint: "Leave empty for both of you.",
   },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const buyFields: Field[] = [
-  { name: "name", label: "Barang", required: true, placeholder: "Telur" },
-  { name: "quantity", label: "Jumlah", placeholder: "1 tray", half: true },
+  { name: "name", label: "Item", required: true, placeholder: "Eggs" },
+  { name: "quantity", label: "Quantity", placeholder: "1 tray", half: true },
   {
     name: "estimatedPrice",
-    label: "Perkiraan harga",
+    label: "Estimated price",
     type: "money",
     half: true,
   },
   {
     name: "category",
-    label: "Kelompok",
+    label: "Group",
     type: "select",
     required: true,
     options: BUY_CATEGORIES.map(([value, label]) => ({ value, label })),
@@ -194,15 +198,15 @@ export const buyFields: Field[] = [
 export const eventFields: Field[] = [
   {
     name: "title",
-    label: "Acara",
+    label: "Event",
     required: true,
-    placeholder: "Anniversary ke-3",
+    placeholder: "3rd anniversary",
   },
-  { name: "date", label: "Tanggal", type: "date", required: true, half: true },
-  { name: "time", label: "Jam (opsional)", type: "time", half: true },
+  { name: "date", label: "Date", type: "date", required: true, half: true },
+  { name: "time", label: "Time (optional)", type: "time", half: true },
   {
     name: "category",
-    label: "Jenis",
+    label: "Type",
     type: "select",
     required: true,
     options: (Object.keys(EVENT_CATEGORIES) as EventCategory[]).map((c) => ({
@@ -212,59 +216,54 @@ export const eventFields: Field[] = [
   },
   {
     name: "repeatsYearly",
-    label: "Berulang tiap tahun (ulang tahun, anniversary)",
+    label: "Repeats every year (birthdays, anniversaries)",
     type: "toggle",
   },
-  { name: "location", label: "Lokasi" },
-  { name: "note", label: "Catatan", type: "textarea" },
+  { name: "location", label: "Location" },
+  { name: "note", label: "Note", type: "textarea" },
 ];
 
 export const noteFields: Field[] = [
   {
     name: "title",
-    label: "Judul",
+    label: "Title",
     required: true,
-    placeholder: "Password Wi-Fi",
+    placeholder: "Wi-Fi password",
   },
-  { name: "body", label: "Isi", type: "textarea", required: true },
+  { name: "body", label: "Content", type: "textarea", required: true },
   {
     name: "tone",
-    label: "Warna",
+    label: "Colour",
     type: "select",
     required: true,
-    options: (Object.keys(NOTE_TONES) as NoteTone[]).map((t) => ({
-      value: t,
-      label: NOTE_TONES[t][0],
+    options: (Object.keys(NOTE_TONES) as NoteTone[]).map((task) => ({
+      value: task,
+      label: NOTE_TONES[task][0],
     })),
   },
-  { name: "isPinned", label: "Sematkan di atas", type: "toggle" },
+  { name: "isPinned", label: "Pin to top", type: "toggle" },
 ];
 
 export const memoryFields: Field[] = [
   {
     name: "title",
-    label: "Judul",
+    label: "Title",
     required: true,
-    placeholder: "Pertama kali ke Pasar Terapung",
+    placeholder: "First trip to the floating market",
   },
   {
     name: "occurredOn",
-    label: "Tanggal",
+    label: "Date",
     type: "date",
     required: true,
     half: true,
   },
-  { name: "locationName", label: "Lokasi", half: true },
-  { name: "caption", label: "Cerita", type: "textarea" },
-  {
-    name: "coverUrl",
-    label: "Link foto (https)",
-    placeholder: "https://…",
-    hint: "Tempel link foto dari Google Photos, dll.",
-  },
+  { name: "locationName", label: "Location", half: true },
+  { name: "caption", label: "Story", type: "textarea" },
+  { name: "coverUrl", label: "Photo", type: "photo", upload: "memories" },
   {
     name: "iconSlug",
-    label: "Ikon",
+    label: "Icon",
     type: "icon",
     icons: [
       "heart",

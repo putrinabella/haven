@@ -1,7 +1,8 @@
 import "server-only";
 import type { ReminderPrefs } from "@/db/schema";
 import { USE_SOON_DAYS } from "@/features/food/food-core";
-import { addDays, diffDays } from "@/server/date-core";
+import { categoryBudgets } from "@/features/finance/server/budgets";
+import { addDays, addMonthsToMonth, diffDays, firstDayOfMonth, monthOf, zonedDayToInstant } from "@/server/date-core";
 import { ensureSettings } from "@/server/households";
 import {
   assetSchedule, beautyAlerts, billsFor, choresFor, cycleSummary, eventsIn, incomeFor, pantryExpiringBy,
@@ -103,6 +104,20 @@ export async function buildReminders(ctx: { householdId: string; userId: string 
       if (c.isDue && (c.turnUserId === null || c.turnUserId === ctx.userId)) {
         push({ kind: "chores", date: c.nextDueOn, title: `${c.name}: your turn`, entityType: "life.chores", entityId: c.id });
       }
+    }
+  });
+
+  job("budget", async () => {
+    const month = monthOf(today);
+    const from = zonedDayToInstant(firstDayOfMonth(month), tz, 0);
+    const to = zonedDayToInstant(firstDayOfMonth(addMonthsToMonth(month, 1)), tz, 0);
+    for (const b of await categoryBudgets(hid, ctx.userId, from, to)) {
+      if (b.level === "ok") continue;
+      push({
+        kind: "budget", date: today, daysUntil: b.level === "over" ? 0 : 1,
+        title: b.level === "over" ? `${b.name}: over budget (${b.pct}%)` : `${b.name}: ${b.pct}% of budget used`,
+        entityType: "finance.categories", entityId: b.categoryId,
+      });
     }
   });
 

@@ -1,5 +1,8 @@
 "use client";
+import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useApi, useCrud } from "@/shared/hooks/use-resource";
+import { api } from "@/shared/service/api";
 import { useToday } from "@/shared/hooks/use-today";
 
 /* Client types and hooks for /api/v1/finance/* (shapes from src/features/finance/server). */
@@ -38,6 +41,17 @@ export interface Category {
   parentId: string | null;
   color: string | null;
   iconSlug: string | null;
+  monthlyBudget: Money | null;
+}
+export interface Budget {
+  categoryId: string;
+  name: string;
+  color: string | null;
+  iconSlug: string | null;
+  budget: Money;
+  spent: Money;
+  pct: number;
+  level: "ok" | "warn" | "over";
 }
 export interface Transaction {
   id: string;
@@ -51,6 +65,9 @@ export interface Transaction {
   description: string | null;
   occurredAt: string;
   createdBy: string;
+  /** Set when posted automatically by a recurring transaction. */
+  recurringId: string | null;
+  receiptUrl: string | null;
 }
 export interface Transfer {
   id: string;
@@ -86,6 +103,22 @@ export interface Summary {
     iconSlug: string | null;
     total: Money;
   }[];
+  budgets: Budget[];
+}
+export interface Recurring {
+  id: string;
+  name: string;
+  accountId: string;
+  pocketId: string | null;
+  categoryId: string;
+  type: "income" | "expense";
+  scope: "household" | "personal";
+  amount: Money;
+  description: string | null;
+  dayOfMonth: number;
+  startsOn: string;
+  endsOn: string | null;
+  isActive: boolean;
 }
 export interface Bill {
   id: string;
@@ -295,22 +328,49 @@ export const useChoreHistory = () =>
     limit: 15,
   });
 
+export const useRecurring = () =>
+  useApi<Recurring[]>([F, "recurring"], "/finance/recurring");
+
+/**
+ * Posts recurring transactions due by the device's today, once per app session and day. Called where
+ * money is shown (Home, Finance) so an automatic post lands on its day in the user's own time zone.
+ */
+export function useRecurringRun() {
+  const { today, tz } = useToday();
+  const qc = useQueryClient();
+  useEffect(() => {
+    const key = `haven-recurring-run-${today}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {}
+    api
+      .send<{ posted: number }>("POST", "/finance/recurring/run", { today, tz })
+      .then(({ posted }) => {
+        if (posted)
+          for (const k of ["finance", "home"])
+            void qc.invalidateQueries({ queryKey: [k] });
+      })
+      .catch(() => {}); // the daily job posts it anyway
+  }, [today, tz, qc]);
+}
+
 /** Writes refresh finance and life (chores live under /life). */
 export const useFinanceCrud = (path: string) =>
   useCrud(path, ["finance", "life"]);
 
 export const ACCOUNT_TYPES = [
-  { value: "cash", label: "Tunai" },
+  { value: "cash", label: "Cash" },
   { value: "bank", label: "Bank" },
   { value: "ewallet", label: "E-wallet" },
-  { value: "credit_card", label: "Kartu kredit" },
-  { value: "investment", label: "Investasi" },
+  { value: "credit_card", label: "Credit card" },
+  { value: "investment", label: "Investment" },
 ];
 
 export const DUE_TONE: Record<DueStatus, [label: string, cls: string]> = {
-  paid: ["Lunas", "bg-sage/60 text-forest"],
-  overdue: ["Terlambat", "bg-blush text-terra"],
-  due_today: ["Hari ini", "bg-blush text-terra"],
-  due_soon: ["Segera", "bg-butter text-gold-ink"],
-  upcoming: ["Nanti", "bg-line text-slate"],
+  paid: ["Paid", "bg-sage/60 text-forest"],
+  overdue: ["Overdue", "bg-blush text-terra"],
+  due_today: ["Today", "bg-blush text-terra"],
+  due_soon: ["Soon", "bg-butter text-gold-ink"],
+  upcoming: ["Later", "bg-line text-slate"],
 };

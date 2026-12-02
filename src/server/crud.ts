@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, ilike, or, type SQL } from "drizzle-orm";
+import { and, count, eq, gt, ilike, isNotNull, or, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, SelectedFields } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
@@ -7,7 +7,7 @@ import { recordActivity } from "./activity";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import { isUniqueViolation } from "./db-errors";
 import { created, defineRoute, noContent, paginated } from "./route";
-import { forHousehold, softDeleteValues } from "./soft-delete";
+import { forHousehold, restoreValues } from "./soft-delete";
 
 export type CrudTable = PgTable & {
   id: AnyPgColumn;
@@ -17,6 +17,10 @@ export type CrudTable = PgTable & {
 };
 
 type Row = Record<string, unknown>;
+type SoftDelete = { deletedAt: Date; deletedBy: string };
+
+/** How long after a delete "Batal" (undo) still works. */
+export const UNDO_WINDOW_MS = 15 * 60_000;
 type Ctx = { householdId: string; userId: string };
 /** Extra statements run in the same batch as a soft delete (a query builder such as `db.update(...)`). */
 type BatchStatement = unknown;
@@ -55,8 +59,13 @@ export interface CrudConfig<
   check?: (ctx: Ctx, input: Row, current?: Row) => Promise<void | Row>;
   /** Throw ConflictError here to refuse deleting a row that other rows still depend on. */
   canDelete?: (ctx: Ctx, id: string) => Promise<void>;
-  /** Statements soft-deleting dependent rows; they run in one batch with the delete itself. */
-  cascade?: (ctx: Ctx, id: string, deleted: Row) => BatchStatement[];
+  /**
+   * Statements soft-deleting dependent rows; they run in one batch with the delete itself. Set them with
+   * `gone` so they share the parent's deletedAt, which is how `uncascade` finds them again.
+   */
+  cascade?: (ctx: Ctx, id: string, deleted: Row, gone: SoftDelete) => BatchStatement[];
+  /** Statements restoring what `cascade` deleted: dependents of `id` whose deletedAt equals `at`. */
+  uncascade?: (ctx: Ctx, id: string, at: Date) => BatchStatement[];
   /** Maps the validated input to table values (derived fields such as done -> completedAt). */
   toRow?: (input: Row, ctx: { userId: string }) => Row;
   /**
@@ -238,11 +247,12 @@ export function defineCrud<
         };
         const current = await one(ctx, params.id);
         await cfg.canDelete?.(ctx, params.id);
+        const gone: SoftDelete = { deletedAt: new Date(), deletedBy: household.userId };
         const main = db
           .update(table)
-          .set(softDeleteValues(household) as never)
+          .set(gone as never)
           .where(and(scoped(ctx), eq(table.id, params.id)));
-        const extra = cfg.cascade?.(ctx, params.id, current) ?? [];
+        const extra = cfg.cascade?.(ctx, params.id, current, gone) ?? [];
         if (extra.length) await db.batch([main, ...extra] as never);
         else await main;
         return noContent();
@@ -250,8 +260,44 @@ export function defineCrud<
     ),
   };
 
-  return { collection, item };
+  /**
+   * Undo a delete made in the last UNDO_WINDOW_MS (the "Dihapus · Batal" toast), with whatever its
+   * cascade removed. Older deletes stay in the trash. Returns the row as the API shows it.
+   */
+  const restore = async (ctx: Ctx, id: string) => {
+    const [row] = await db
+      .select({ deletedAt: table.deletedAt })
+      .from(table)
+      .where(
+        and(
+          eq(table.householdId, ctx.householdId),
+          eq(table.id, id),
+          isNotNull(table.deletedAt),
+          gt(table.deletedAt, new Date(Date.now() - UNDO_WINDOW_MS)),
+          cfg.visible?.(ctx.userId),
+        ),
+      )
+      .limit(1);
+    if (!row) throw new NotFoundError(`${cfg.label} not found in the trash`);
+    const at = row.deletedAt as Date;
+    const main = db
+      .update(table)
+      .set(restoreValues() as never)
+      .where(and(eq(table.householdId, ctx.householdId), eq(table.id, id)));
+    const extra = cfg.uncascade?.(ctx, id, at) ?? [];
+    await write(() => (extra.length ? db.batch([main, ...extra] as never) : main));
+    return one(ctx, id);
+  };
+
+  /** Every live row this member may see, as stored (for the backup). */
+  const dump = (ctx: Ctx, limit = MAX_DUMP_ROWS) =>
+    db.select().from(table).where(scoped(ctx)).orderBy(table.id).limit(limit) as Promise<Row[]>;
+
+  return { collection, item, restore, dump };
 }
+
+/** Upper bound per table in a backup; far above what a household writes. */
+export const MAX_DUMP_ROWS = 100_000;
 
 /** A foreign key proves a row exists, not that it belongs to THIS household. Use in `check`. */
 export async function assertOwnedRef(

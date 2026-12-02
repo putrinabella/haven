@@ -1,4 +1,5 @@
 "use client";
+import { dateLocale, t } from "@/shared/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
@@ -62,25 +63,25 @@ const GROUPS: { key: string; label: string; color: string; layers: Layer[] }[] =
     },
     {
       key: "money",
-      label: "Uang",
+      label: "Money",
       color: "var(--color-gold-ink)",
       layers: ["bills", "income", "money", "goals"],
     },
     {
       key: "task",
-      label: "Tugas",
+      label: "Tasks",
       color: "var(--color-terra)",
       layers: ["tasks", "chores"],
     },
     {
       key: "food",
-      label: "Makanan",
+      label: "Food",
       color: "#E39B7B",
       layers: ["food", "meals", "pantry"],
     },
     {
       key: "memory",
-      label: "Memori",
+      label: "Memories",
       color: "var(--color-gold)",
       layers: ["memories"],
     },
@@ -90,8 +91,8 @@ const GROUPS: { key: string; label: string; color: string; layers: Layer[] }[] =
       color: "var(--color-slate)",
       layers: ["beauty"],
     },
-    { key: "asset", label: "Aset", color: "#5B6F8A", layers: ["assets"] },
-    { key: "love", label: "Intim", color: "#B5546F", layers: ["intimacy"] },
+    { key: "asset", label: "Assets", color: "#5B6F8A", layers: ["assets"] },
+    { key: "love", label: "Intimacy", color: "#B5546F", layers: ["intimacy"] },
   ];
 const colorOf = (layer: Layer) =>
   GROUPS.find((g) => g.layers.includes(layer))?.color ?? "var(--color-slate)";
@@ -118,40 +119,44 @@ function describe(i: Item): { title: string; sub?: string } {
     case "bills":
       return {
         title: i.title,
-        sub: `Tagihan ${formatMoney(i.amount)}${i.paid ? " · lunas" : ""}`,
+        sub: `${t("Bill")} ${formatMoney(i.amount)}${i.paid ? ` · ${t("paid")}` : ""}`,
       };
     case "income":
       return {
         title: i.title,
-        sub: `Pemasukan ${formatMoney(i.amount)}${i.received ? " · diterima" : ""}`,
+        sub: `${t("Income")} ${formatMoney(i.amount)}${i.received ? ` · ${t("received")}` : ""}`,
       };
     case "money":
       return {
-        title: i.type === "income" ? "Pemasukan" : "Pengeluaran",
-        sub: `${formatMoney(i.total, i.currency)} · ${i.count} transaksi`,
+        title: i.type === "income" ? t("Income") : t("Expense"),
+        sub: `${formatMoney(i.total, i.currency)} · ${t("{n} transactions", { n: i.count })}`,
       };
     case "goals":
-      return { title: `Target tabungan: ${i.title}` };
+      return { title: `${t("Savings target")}: ${i.title}` };
     case "assets":
       return i.type === "warranty_ends"
-        ? { title: `Garansi habis: ${i.title.replace(/ warranty ends$/, "")}` }
-        : { title: `Servis: ${i.title.replace(/ service$/, "")}` };
+        ? {
+            title: `${t("Warranty ends")}: ${i.title.replace(/ warranty ends$/, "")}`,
+          }
+        : { title: `${t("Service")}: ${i.title.replace(/ service$/, "")}` };
     case "pantry":
-      return { title: `${i.title} kedaluwarsa` };
+      return { title: t("{name} expires", { name: i.title }) };
     case "beauty":
-      return { title: `${i.title} lewat masa pakai` };
+      return { title: t("{name} past its use-by", { name: i.title }) };
     case "meals":
-      return { title: `Menu: ${i.title}` };
+      return { title: `${t("Menu")}: ${i.title}` };
     case "chores":
-      return { title: `Giliran: ${i.title}` };
+      return { title: `${t("Turn")}: ${i.title}` };
     case "intimacy":
-      return { title: "Momen intim" };
+      return { title: t("Intimate moment") };
     case "events":
       return {
-        title: i.yearsSince ? `${i.title} (${i.yearsSince} th)` : i.title,
+        title: i.yearsSince
+          ? `${i.title} (${t("{n} yr", { n: i.yearsSince })})`
+          : i.title,
       };
     case "tasks":
-      return { title: i.title, sub: i.done ? "Selesai" : "Tenggat" };
+      return { title: i.title, sub: i.done ? t("Done") : t("Due") };
     default:
       return { title: i.title };
   }
@@ -160,7 +165,13 @@ function describe(i: Item): { title: string; sub?: string } {
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const WEEK = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+/** Monday-first short weekday names in the current language (2024-01-01 was a Monday). */
+const week = () =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(dateLocale(), {
+      weekday: "short",
+    }),
+  );
 
 export function CalendarScreen() {
   const { today, tz } = useToday();
@@ -218,7 +229,7 @@ export function CalendarScreen() {
               type="button"
               onClick={() => shift(-1)}
               className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
-              aria-label="Bulan sebelumnya"
+              aria-label={t("Previous month")}
             >
               <CaretLeftIcon className="h-4 w-4" />
             </button>
@@ -227,7 +238,7 @@ export function CalendarScreen() {
               onClick={() => (setOffset(0), setSelected(today))}
               className="text-base font-extrabold"
             >
-              {first.toLocaleDateString("id-ID", {
+              {first.toLocaleDateString(dateLocale(), {
                 month: "long",
                 year: "numeric",
               })}
@@ -236,13 +247,13 @@ export function CalendarScreen() {
               type="button"
               onClick={() => shift(1)}
               className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
-              aria-label="Bulan berikutnya"
+              aria-label={t("Next month")}
             >
               <CaretRightIcon className="h-4 w-4" />
             </button>
           </div>
           <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate">
-            {WEEK.map((w) => (
+            {week().map((w) => (
               <span key={w}>{w}</span>
             ))}
           </div>
@@ -303,7 +314,7 @@ export function CalendarScreen() {
                 className="h-2.5 w-2.5 rounded-full"
                 style={{ background: "var(--color-mint)" }}
               />{" "}
-              Masa subur
+              {t("Fertile window")}
             </span>
           </div>
         </div>
@@ -321,7 +332,7 @@ export function CalendarScreen() {
                   background: hidden[g.key] ? "var(--color-line)" : g.color,
                 }}
               />
-              {g.label}
+              {t(g.label)}
             </button>
           ))}
         </div>
@@ -331,12 +342,15 @@ export function CalendarScreen() {
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-base font-extrabold">
             {selected === today
-              ? "Hari ini"
-              : new Date(`${selected}T00:00:00`).toLocaleDateString("id-ID", {
-                  weekday: "long",
-                  day: "numeric",
-                  month: "long",
-                })}
+              ? t("Today")
+              : new Date(`${selected}T00:00:00`).toLocaleDateString(
+                  dateLocale(),
+                  {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "long",
+                  },
+                )}
           </h2>
           <button
             type="button"
@@ -355,15 +369,17 @@ export function CalendarScreen() {
               className="text-sm"
               style={{ color: PHASES[selCycle.phase].color }}
             >
-              Hari ke-{selCycle.cycleDay} · {PHASES[selCycle.phase].name}
+              {t("Cycle day {n}", { n: selCycle.cycleDay })} ·{" "}
+              {t(PHASES[selCycle.phase].name)}
             </b>
             {selCycle.isPeriod && (
               <Chip className="bg-surf/70 text-terra">
-                Haid{selCycle.isProjected ? " (perkiraan)" : ""}
+                {t("Period")}
+                {selCycle.isProjected ? ` (${t("estimated")})` : ""}
               </Chip>
             )}
             {selCycle.isFertile && (
-              <Chip className="bg-surf/70 text-forest">Subur</Chip>
+              <Chip className="bg-surf/70 text-forest">{t("Fertile")}</Chip>
             )}
           </div>
         )}
@@ -415,7 +431,7 @@ export function CalendarScreen() {
               </div>
             ) : (
               <p className="py-8 text-center text-sm text-slate">
-                Tidak ada apa-apa di hari ini.
+                {t("Nothing on this day.")}
               </p>
             )
           }
@@ -424,7 +440,7 @@ export function CalendarScreen() {
       <FormSheet
         open={adding}
         onClose={() => setAdding(false)}
-        title="Acara baru"
+        title="New event"
         fields={eventFields}
         initial={{ date: selected, category: "other", repeatsYearly: false }}
         onSubmit={(v) => {

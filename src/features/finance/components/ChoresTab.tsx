@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import {
   ArrowCounterClockwiseIcon,
   CheckIcon,
@@ -42,16 +43,17 @@ export function ChoresTab() {
           return (
             <div className="hv-card mb-3 p-4">
               <p className="flex items-center gap-2 text-xs font-bold text-slate">
-                <ScalesIcon className="h-4 w-4" /> Fair share 7 hari terakhir
+                <ScalesIcon className="h-4 w-4" />{" "}
+                {t("Fair share, last 7 days")}
               </p>
               {a && c ? (
                 <>
                   <div className="mt-2 flex justify-between text-sm font-bold">
                     <span>
-                      {nameOf(a.userId)} · {a.points} poin
+                      {nameOf(a.userId)} · {a.points} {t("points")}
                     </span>
                     <span>
-                      {c.points} poin · {nameOf(c.userId)}
+                      {c.points} {t("points")} · {nameOf(c.userId)}
                     </span>
                   </div>
                   <Bar
@@ -61,24 +63,26 @@ export function ChoresTab() {
                   />
                   <p className="mt-2 text-xs text-slate">
                     {b.isBalanced
-                      ? "Seimbang. Mantap!"
-                      : `Giliran berikutnya sebaiknya ${nameOf(b.suggestedNext)}${b.suggestedNext === me ? " 😉" : ""}.`}
+                      ? t("Balanced. Nice!")
+                      : `${t("Next turn should be {name}", { name: nameOf(b.suggestedNext) })}${b.suggestedNext === me ? " 😉" : ""}.`}
                   </p>
                 </>
               ) : (
                 <p className="mt-2 text-sm text-slate">
-                  {b.total} poin minggu ini. Ajak pasangan bergabung untuk
-                  melihat pembagian tugas.
+                  {t(
+                    "{n} points this week. Invite your partner to see how chores are shared.",
+                    { n: b.total },
+                  )}
                 </p>
               )}
             </div>
           );
         }}
       </QueryView>
-      <AddBar label="Tambah tugas rumah" onClick={() => ed.create()} />
+      <AddBar label="Add a chore" onClick={() => ed.create()} />
       <QueryView
         query={chores}
-        empty="Belum ada tugas rumah. Cuci piring, sapu, buang sampah…"
+        empty="No chores yet. Dishes, sweeping, taking out the rubbish…"
       >
         {(rows) => (
           <div className="hv-card divide-y divide-line">
@@ -93,27 +97,29 @@ export function ChoresTab() {
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-sm">{c.name}</b>
                     <span className="text-xs text-slate">
-                      {"●".repeat(c.points)} · tiap {c.everyDays} hari
-                      {c.turnUserId && ` · giliran ${nameOf(c.turnUserId)}`}
+                      {"●".repeat(c.points)} ·{" "}
+                      {t("every {n} days", { n: c.everyDays })}
+                      {c.turnUserId &&
+                        ` · ${t("{name}'s turn", { name: nameOf(c.turnUserId) })}`}
                     </span>
                   </span>
                   <Chip className={c.isDue ? tone.bad : tone.muted}>
                     {c.isDue
                       ? c.daysUntilDue < 0
-                        ? `Telat ${-c.daysUntilDue} hr`
-                        : "Hari ini"
+                        ? t("{n} d late", { n: -c.daysUntilDue })
+                        : t("Today")
                       : relativeDays(c.daysUntilDue)}
                   </Chip>
                 </button>
                 <button
                   type="button"
-                  aria-label={`Selesai: ${c.name}`}
+                  aria-label={t("Done: {name}", { name: c.name })}
                   onClick={() =>
                     crud.action(
                       "POST",
                       `/${c.id}/done`,
                       { doneOn: today },
-                      `+${c.points} poin`,
+                      t("+{n} points", { n: c.points }),
                     )
                   }
                   className="tap grid h-9 w-9 flex-none place-items-center rounded-full bg-sage/60 text-forest"
@@ -125,8 +131,8 @@ export function ChoresTab() {
           </div>
         )}
       </QueryView>
-      <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">Riwayat</h3>
-      <QueryView query={history} rows={2} empty="Belum ada tugas yang selesai.">
+      <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">{t("History")}</h3>
+      <QueryView query={history} rows={2} empty="No chores done yet.">
         {(rows) => (
           <div className="hv-card divide-y divide-line">
             {rows.map((h) => (
@@ -135,28 +141,32 @@ export function ChoresTab() {
                   <b className="block truncate text-sm">{h.choreName}</b>
                   <span className="text-xs text-slate">
                     {h.doneByName ?? nameOf(h.doneBy)} · {formatDay(h.doneOn)} ·
-                    +{h.points} poin
+                    +{h.points} {t("points")}
                   </span>
                 </span>
                 <button
                   type="button"
-                  aria-label={`Batalkan: ${h.choreName}`}
+                  aria-label={t("Undo: {name}", { name: h.choreName })}
                   onClick={() => {
                     if (
                       confirm(
-                        `Batalkan "${h.choreName}" (${formatDay(h.doneOn)})? Poinnya ikut dihapus.`,
+                        t(
+                          "Undo “{name}” ({date})? Its points are removed too.",
+                          { name: h.choreName, date: formatDay(h.doneOn) },
+                        ),
                       )
                     )
                       void crud.action(
                         "DELETE",
                         `/completions/${h.id}`,
                         undefined,
-                        "Dibatalkan",
+                        "Cancelled",
                       );
                   }}
                   className="tap flex flex-none items-center gap-1 rounded-full border border-line bg-surf px-3 py-1.5 text-xs font-bold text-slate"
                 >
-                  <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" /> Batal
+                  <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" />{" "}
+                  {t("Undo")}
                 </button>
               </div>
             ))}
@@ -166,7 +176,7 @@ export function ChoresTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Ubah tugas" : "Tugas rumah baru"}
+        title={ed.item ? "Edit chore" : "New chore"}
         fields={choreFields(options)}
         initial={
           ed.item

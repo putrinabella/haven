@@ -1,5 +1,6 @@
 "use client";
 import { useApi, useCrud } from "@/shared/hooks/use-resource";
+import type { Lang } from "@/shared/i18n";
 import type { Look } from "@/shared/theme/look";
 
 /* Client types and hooks for /api/v1/me/profile and /api/v1/me/settings. */
@@ -19,10 +20,13 @@ export type ReminderKind =
   | "income"
   | "pantry"
   | "assets"
-  | "chores";
+  | "chores"
+  | "budget"
+  | "partner_activity";
 export interface Settings extends Look {
   notificationsEnabled: boolean;
   reminders: Record<ReminderKind, boolean>;
+  language: Lang;
 }
 
 export const useProfile = () =>
@@ -40,16 +44,18 @@ export const useMeCrud = () =>
     "finance",
   ]);
 
-/** Reminder kinds in the order shown, with Indonesian labels. */
+/** Reminder kinds in the order shown (labels are translated where rendered). */
 export const REMINDERS: [ReminderKind, string, string][] = [
-  ["bills", "Tagihan jatuh tempo", "receipt"],
-  ["income", "Pemasukan yang ditunggu", "coins"],
-  ["events", "Acara dan ulang tahun", "calendar-heart"],
-  ["chores", "Giliran tugas rumah", "broom"],
-  ["pantry", "Bahan pantry hampir kedaluwarsa", "basket"],
-  ["beauty_expiry", "Produk kecantikan lewat masa pakai", "sparkle"],
-  ["assets", "Servis dan garansi aset", "wrench"],
-  ["period_heads_up", "Haid sebentar lagi", "drop"],
-  ["pms", "Masa PMS", "moon"],
-  ["fertile_window", "Masa subur", "plant"],
+  ["partner_activity", "Partner activity", "users"],
+  ["bills", "Bills due", "receipt"],
+  ["income", "Expected income", "coins"],
+  ["budget", "Category budget at 80% and 100%", "chart-pie"],
+  ["events", "Events and birthdays", "calendar-heart"],
+  ["chores", "Chore turns", "broom"],
+  ["pantry", "Pantry items about to expire", "basket"],
+  ["beauty_expiry", "Beauty products past their use-by", "sparkle"],
+  ["assets", "Asset service and warranty", "wrench"],
+  ["period_heads_up", "Period coming soon", "drop"],
+  ["pms", "PMS days", "moon"],
+  ["fertile_window", "Fertile window", "plant"],
 ];

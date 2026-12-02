@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/shared/i18n";
 import Link from "next/link";
 import {
   BasketIcon,
@@ -27,22 +28,24 @@ import {
   percent,
   relativeDays,
 } from "@/shared/utils/format";
+import { useRecurringRun } from "@/features/finance/api";
 import { useHome, type HomeData } from "../api";
 import { TaskSnapshot } from "./TaskSnapshot";
 
 export function HomeScreen() {
   const { data, isLoading, isError, refetch } = useHome();
+  useRecurringRun();
   if (isLoading) return <ShellSkeleton />;
   if (isError || !data)
     return (
       <div className="hv-card mt-4 p-6 text-center">
-        <p className="font-bold">Beranda gagal dimuat.</p>
+        <p className="font-bold">{t("Couldn't load Home.")}</p>
         <button
           type="button"
           onClick={() => refetch()}
           className="tap mt-3 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white"
         >
-          Coba lagi
+          {t("Try again")}
         </button>
       </div>
     );
@@ -63,7 +66,7 @@ export function HomeScreen() {
           title="Today’s Snapshot"
           action={
             <Link href="/life" className="text-xs font-bold text-forest">
-              {data.tasks.length} tersisa
+              {t("{n} left", { n: data.tasks.length })}
             </Link>
           }
         />
@@ -73,7 +76,7 @@ export function HomeScreen() {
           title="Recent Activity"
           action={
             <Link href="/activity" className="text-xs font-bold text-forest">
-              Lihat semua
+              {t("See all")}
             </Link>
           }
         />
@@ -92,7 +95,7 @@ function Section({
 }) {
   return (
     <div className="mt-6 mb-2.5 flex items-center justify-between lg:first:mt-0">
-      <h3 className="text-[15px] font-extrabold">{title}</h3>
+      <h3 className="text-[15px] font-extrabold">{t(title)}</h3>
       {action}
     </div>
   );
@@ -155,7 +158,7 @@ function Hero({ data }: { data: HomeData }) {
       }}
     >
       <p className="text-xs font-semibold text-white/70">
-        Saldo gabungan rumah tangga
+        {t("Household combined balance")}
       </p>
       <p className="mt-1 text-3xl font-extrabold tabular-nums">
         {formatMoney(main?.balance ?? 0, main?.currency ?? "IDR")}
@@ -169,7 +172,7 @@ function Hero({ data }: { data: HomeData }) {
         </p>
       )}
       <div className="mt-4 flex justify-between text-xs font-semibold">
-        <span>Budget {monthName(data.today)}</span>
+        <span>{t("Budget {month}", { month: monthName(data.today) })}</span>
         <span className="tabular-nums">
           {formatMoney(budget.spent, budget.currency)} /{" "}
           {formatMoney(budget.amount, budget.currency)}
@@ -196,7 +199,7 @@ function Hero({ data }: { data: HomeData }) {
           <span className="min-w-0 flex-1 text-sm font-bold">
             <span className="block truncate">
               {ann.title}
-              {ann.years > 0 ? ` ke-${ann.years}` : ""}
+              {ann.years > 0 ? t(" #{n}", { n: ann.years }) : ""}
             </span>
             <span className="text-xs font-medium text-white/70">
               {formatDay(ann.on, true)}
@@ -205,7 +208,7 @@ function Hero({ data }: { data: HomeData }) {
           <span className="text-right">
             <b className="block text-2xl leading-none">{ann.daysUntil}</b>
             <span className="text-[10px] text-white/70">
-              {ann.daysUntil === 0 ? "hari ini" : "hari lagi"}
+              {ann.daysUntil === 0 ? t("today") : t("days to go")}
             </span>
           </span>
         </Link>
@@ -216,7 +219,7 @@ function Hero({ data }: { data: HomeData }) {
           style={{ background: "rgba(255,255,255,.14)" }}
         >
           <HeartIcon className="h-5 w-5" />
-          Tambahkan tanggal jadian atau anniversary
+          {t("Add the day you got together or an anniversary")}
         </Link>
       )}
     </div>
@@ -275,7 +278,7 @@ function Shortcuts() {
           >
             <I className="h-6 w-6" />
           </span>
-          <span className="text-[11px] font-bold">{label}</span>
+          <span className="text-[11px] font-bold">{t(label)}</span>
         </Link>
       ))}
     </div>
@@ -299,7 +302,7 @@ const PHASE: Record<
     bg: "var(--color-mint)",
   },
   ovulation: {
-    name: "Ovulasi",
+    name: "Ovulation",
     Icon: SunIcon,
     color: "var(--color-gold)",
     bg: "var(--color-butter)",
@@ -321,8 +324,8 @@ function CycleMini({ cycle }: { cycle: HomeData["cycle"] }) {
         icon={DropIcon}
         iconBg="var(--color-blush)"
         iconFg="var(--color-terra)"
-        title="Mulai pantau siklus"
-        sub="Prediksi haid dan panduan untuk pasangan"
+        title={t("Start tracking the cycle")}
+        sub={t("Period forecast and a guide for your partner")}
       />
     );
   }
@@ -331,9 +334,9 @@ function CycleMini({ cycle }: { cycle: HomeData["cycle"] }) {
   const days = f.daysUntilNextPeriod ?? 0;
   const sub = f.today.isPeriod
     ? partner
-      ? "Sedang haid. Lihat panduan untukmu"
-      : "Sedang haid. Istirahat yang cukup"
-    : `Haid berikutnya ${relativeDays(days).toLowerCase()}${f.nextPeriodOn ? ` · ${formatDay(f.nextPeriodOn)}` : ""}`;
+      ? t("On her period. See your guide")
+      : t("On your period. Get enough rest")
+    : `${t("Next period")} ${relativeDays(days).toLowerCase()}${f.nextPeriodOn ? ` · ${formatDay(f.nextPeriodOn)}` : ""}`;
   return (
     <Link
       href={f.isAlert ? "/cycle?tab=guide" : "/cycle"}
@@ -348,7 +351,7 @@ function CycleMini({ cycle }: { cycle: HomeData["cycle"] }) {
       </span>
       <span className="min-w-0 flex-1">
         <b className="block text-sm">
-          Siklus hari ke-{f.today.cycleDay} · {P.name}
+          {t("Cycle day {n}", { n: f.today.cycleDay })} · {t(P.name)}
         </b>
         <span className="text-xs text-slate">{sub}</span>
       </span>
@@ -364,16 +367,16 @@ function DinnerMini({ dinner }: { dinner: HomeData["dinner"] }) {
       icon={CookingPotIcon}
       iconBg="var(--color-butter)"
       iconFg="var(--color-gold)"
-      eyebrow="Makan malam hari ini"
+      eyebrow={t("Tonight's dinner")}
       title={
         dinner
-          ? (dinner.recipeName ?? dinner.note ?? "Menu tersimpan")
-          : "Belum ada menu malam ini"
+          ? (dinner.recipeName ?? dinner.note ?? t("Menu saved"))
+          : t("No menu for tonight yet")
       }
       sub={
         dinner
-          ? "Lihat bahan dan resep"
-          : "Pilih dari resep atau isi otomatis dari pantry"
+          ? t("See ingredients and recipe")
+          : t("Pick a recipe or fill it from the pantry")
       }
     />
   );
@@ -383,14 +386,14 @@ const BILL_CHIP: Record<
   HomeData["bills"][number]["status"],
   [label: (d: number) => string, cls: string]
 > = {
-  overdue: [(d) => `Telat ${-d} hari`, "bg-blush text-terra"],
-  due_today: [() => "Hari ini", "bg-blush text-terra"],
+  overdue: [(d) => t("{n} days late", { n: -d }), "bg-blush text-terra"],
+  due_today: [() => t("Today"), "bg-blush text-terra"],
   due_soon: [
-    (d) => (d === 1 ? "Besok" : `${d} hari lagi`),
+    (d) => (d === 1 ? t("Tomorrow") : t("in {n} days", { n: d })),
     "bg-butter text-gold-ink",
   ],
-  upcoming: [(d) => `${d} hari lagi`, "bg-sage/50 text-forest"],
-  paid: [() => "Lunas", "bg-sage/50 text-forest"],
+  upcoming: [(d) => t("in {n} days", { n: d }), "bg-sage/50 text-forest"],
+  paid: [() => t("Paid"), "bg-sage/50 text-forest"],
 };
 
 function BillsMini({ bills }: { bills: HomeData["bills"] }) {
@@ -410,7 +413,7 @@ function BillsMini({ bills }: { bills: HomeData["bills"] }) {
       <div className="mb-1 flex items-center justify-between">
         <b className="flex items-center gap-2 text-sm">
           <ReceiptIcon className="h-4 w-4 text-terra" />
-          Tagihan mendatang
+          {t("Upcoming bills")}
         </b>
         <CaretRightIcon className="h-4 w-4 text-slate" />
       </div>
@@ -443,8 +446,12 @@ function MoneyMini({ data }: { data: HomeData }) {
       icon={WalletIcon}
       iconBg="rgba(199,214,189,.5)"
       iconFg="var(--color-forest)"
-      title="Dana rumah dan uang saku"
-      sub={`Sisa anggaran ${formatMoney(left, budget.currency)} · pemasukan ${formatMoney(money.incomeReceived, money.currency)} dari ${formatMoney(money.incomeExpected, money.currency)}`}
+      title={t("House fund and allowance")}
+      sub={t("{left} budget left · income {got} of {expected}", {
+        left: formatMoney(left, budget.currency),
+        got: formatMoney(money.incomeReceived, money.currency),
+        expected: formatMoney(money.incomeExpected, money.currency),
+      })}
     />
   );
 }
@@ -452,8 +459,12 @@ function MoneyMini({ data }: { data: HomeData }) {
 function BeautyMini({ beauty }: { beauty: HomeData["beauty"] }) {
   if (!beauty.lowCount && !beauty.expiringCount) return null;
   const parts = [
-    beauty.lowCount ? `${beauty.lowCount} produk hampir habis` : null,
-    beauty.expiringCount ? `${beauty.expiringCount} segera kedaluwarsa` : null,
+    beauty.lowCount
+      ? t("{n} products running low", { n: beauty.lowCount })
+      : null,
+    beauty.expiringCount
+      ? t("{n} expiring soon", { n: beauty.expiringCount })
+      : null,
   ].filter(Boolean);
   return (
     <Link
@@ -478,7 +489,7 @@ function Activity({ items }: { items: HomeData["activity"] }) {
   if (!items.length)
     return (
       <div className="hv-card p-4 text-center text-sm text-slate">
-        Belum ada aktivitas. Mulai catat sesuatu!
+        {t("No activity yet. Start logging something!")}
       </div>
     );
   return <ActivityList items={items} />;
