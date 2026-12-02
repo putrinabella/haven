@@ -279,6 +279,14 @@ export function defineRoute<
       }
       return respond(okBody(result, requestId), 200, requestId);
     } catch (e) {
+      if (
+        typeof e === "object" &&
+        e !== null &&
+        "digest" in e &&
+        (e as { digest?: string }).digest === "NEXT_PRERENDER_INTERRUPTED"
+      ) {
+        throw e;
+      }
       return toErrorResponse(e, options.name, requestId);
     }
   };

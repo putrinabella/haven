@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { financeTransactions } from "@/features/finance/schema";
-import { validateTransactionRefs, type Viewer } from "@/features/finance/server/queries";
+import { validateTransactionRefs, type Viewer } from "@/features/finance/server/resources";
 import { zonedDayToInstant } from "@/server/date-core";
 import { NotFoundError } from "@/server/errors";
 import { sumMoney } from "@/server/money-core";

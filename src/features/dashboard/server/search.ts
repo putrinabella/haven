@@ -6,7 +6,7 @@ import { parseAssetCode } from "@/features/assets/assets-core";
 import { beautyProducts, beautyWishlist } from "@/features/beauty/schema";
 import { financeAccounts, financeBills, financeIncomePlans, financeTransactions } from "@/features/finance/schema";
 import { visibleIncome } from "@/features/finance/server/income";
-import { visibleAccount } from "@/features/finance/server/queries";
+import { visibleAccount } from "@/features/finance/server/resources";
 import { foodLogs, foodPantryItems, foodPlaces, foodRecipes } from "@/features/food/schema";
 import { lifeBuyItems, lifeChores, lifeEvents, lifeMemories, lifeNotes, lifeTasks } from "@/features/life/schema";
 import type { CrudTable } from "@/server/crud";

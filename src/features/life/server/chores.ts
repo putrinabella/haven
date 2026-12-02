@@ -8,7 +8,7 @@ import { forHousehold } from "@/server/soft-delete";
 import { choreSchedule } from "../chores-core";
 import { lifeChoreCompletions as cc, lifeChores as ch } from "../schema";
 import { choreCreate, choreUpdate } from "../validation";
-import { assertMember } from "./resources";
+import { assertMember } from "@/server/households";
 
 const lastDone = sql<string | null>`(select max(${cc.doneOn})::text from ${cc} where ${cc.choreId} = ${ch.id} and ${cc.deletedAt} is null)`;
 const lastDoneBy = sql<string | null>`(select ${cc.doneBy} from ${cc} where ${cc.choreId} = ${ch.id} and ${cc.deletedAt} is null

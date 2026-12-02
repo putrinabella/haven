@@ -6,7 +6,7 @@ import { beautyAlerts, billsFor, cycleSummary, eventsIn, mealsIn, openTasks } fr
 import { todayParams } from "@/features/dashboard/validation";
 import { financeAccounts as a } from "@/features/finance/schema";
 import { financeOverview } from "@/features/finance/server/overview";
-import { accountBalance, visibleAccount } from "@/features/finance/server/queries";
+import { accountBalance, visibleAccount } from "@/features/finance/server/resources";
 import { lifeEvents } from "@/features/life/schema";
 import { addDays, monthOf, nextAnnual, diffDays } from "@/server/date-core";
 import { sumMoney } from "@/server/money-core";

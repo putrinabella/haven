@@ -5,11 +5,11 @@ import { defineCrud } from "@/server/crud";
 import { addMonthsToMonth, monthOf } from "@/server/date-core";
 import { ValidationError } from "@/server/errors";
 import { forHousehold } from "@/server/soft-delete";
-import { assertMember } from "../../life/server/resources";
+import { assertMember } from "@/server/households";
 import { dueStatus, nextUnpaid, occurrenceIn } from "../bills-core";
 import { financeIncomePlans as ip, financeIncomeReceipts as rc } from "../schema";
 import { incomePlanCreate, incomePlanUpdate } from "../validation";
-import { requireAccount, requireCategory, type Viewer } from "./queries";
+import { requireAccount, requireCategory, type Viewer } from "./resources";
 
 /** A private plan (a personal salary) is visible to its receiver only. */
 export const visibleIncome = (userId: string) => sql`(not ${ip.isPrivate} or ${ip.receiverUserId} = ${userId})`;

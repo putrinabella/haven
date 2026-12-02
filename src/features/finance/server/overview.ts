@@ -9,7 +9,7 @@ import { forHousehold } from "@/server/soft-delete";
 import { occurrenceIn } from "../bills-core";
 import { financeAccounts as a, financePockets as p, financeTransactions as t } from "../schema";
 import { listIncomeRows, receiptsFor } from "./income";
-import type { Viewer } from "./queries";
+import type { Viewer } from "./resources";
 
 /**
  * [start, end) of a calendar month in the caller's time zone, as SQL timestamptz expressions

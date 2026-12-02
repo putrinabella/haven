@@ -1,43 +1,97 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { beautyProducts as p, beautyWishlist as w } from "@/features/beauty/schema";
-import { productColumns } from "@/features/beauty/server/resources";
+import {
+  beautyProducts as p,
+  beautyProductUnits as u,
+  beautyWishlist as w,
+} from "@/features/beauty/schema";
+import {
+  productColumns,
+  unitColumns,
+} from "@/features/beauty/server/resources";
 import { moveToShelfBody } from "@/features/beauty/validation";
-import { recordActivity } from "@/server/activity";
 import { NotFoundError } from "@/server/errors";
 import { created, defineRoute } from "@/server/route";
-import { forHousehold, restoreValues, softDeleteValues } from "@/server/soft-delete";
+import {
+  forHousehold,
+  restoreValues,
+  softDeleteValues,
+} from "@/server/soft-delete";
 import { idParam } from "@/server/validation";
 
-/**
- * Bought it: moves a wish onto the shelf (default: an unopened backup). The wish is CLAIMED first with one
- * atomic UPDATE ... RETURNING, so a double tap cannot create two products. If creating the product then
- * fails, the wish is restored.
- */
 export const POST = defineRoute(
-  { name: "beauty.wishlist.moveToShelf", auth: "household", params: idParam, body: moveToShelfBody },
+  {
+    name: "beauty.wishlist.moveToShelf",
+    auth: "household",
+    params: idParam,
+    body: moveToShelfBody,
+  },
   async ({ household, params, body }) => {
     const [wish] = await db
       .update(w)
       .set(softDeleteValues(household))
       .where(and(forHousehold(w, household.householdId), eq(w.id, params.id)))
       .returning();
+
     if (!wish) throw new NotFoundError("Wishlist item not found");
 
     const productId = crypto.randomUUID();
+    const unitId = crypto.randomUUID();
+    const status = body.status ?? "backup";
+    const paoMonths = body.paoMonths ?? null;
+    const price = body.price ?? wish.estimatedPrice;
+    const openedDateSql =
+      status === "opened"
+        ? body.openedDate
+          ? sql`${body.openedDate}::date`
+          : sql`current_date`
+        : null;
+
     try {
       await db.insert(p).values({
-        id: productId, householdId: household.householdId, createdBy: household.userId,
-        brand: wish.brand, name: wish.name, categoryId: wish.categoryId, price: wish.estimatedPrice,
-        storeId: wish.storeId, note: wish.note, isBackup: body.isBackup, paoMonths: body.paoMonths ?? null,
-        quantity: body.quantity, expiresOn: body.expiresOn ?? null,
+        id: productId,
+        householdId: household.householdId,
+        createdBy: household.userId,
+        barcode: body.barcode ?? wish.barcode ?? null,
+        brand: wish.brand,
+        name: wish.name,
+        category: wish.category,
+        defaultPaoMonths: paoMonths,
+        defaultPrice: price,
+        rating: null,
+        storeId: wish.storeId,
+        minStock: body.minStock ?? 1,
+        note: wish.note,
+      });
+
+      await db.insert(u).values({
+        id: unitId,
+        householdId: household.householdId,
+        createdBy: household.userId,
+        productId,
+        status,
+        openedDate: openedDateSql,
+        paoMonths,
+        price,
+        storeId: wish.storeId,
       });
     } catch (e) {
+      await db.delete(u).where(eq(u.id, unitId));
+      await db.delete(p).where(eq(p.id, productId));
       await db.update(w).set(restoreValues()).where(eq(w.id, wish.id));
       throw e;
     }
-    await recordActivity(household, { kind: "beauty.wishlist.moved", title: `${wish.name} moved to the shelf`, iconSlug: "sparkle", entityType: "beauty.products", entityId: productId });
-    const [out] = await db.select(productColumns()).from(p).where(eq(p.id, productId));
-    return created(out);
+
+    const [productOut] = await db
+      .select(productColumns())
+      .from(p)
+      .where(eq(p.id, productId));
+
+    const [unitOut] = await db
+      .select(unitColumns())
+      .from(u)
+      .where(eq(u.id, unitId));
+
+    return created({ product: productOut, unit: unitOut });
   },
 );

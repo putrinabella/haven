@@ -1,9 +1,10 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ilike, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { daysLeft } from "@/features/food/food-core";
 import { foodPantryItems as pa } from "@/features/food/schema";
 import { pantry, pantryColumns } from "@/features/food/server/resources";
 import { pantryQuery } from "@/features/food/validation";
+import { containsPattern } from "@/server/crud";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 
@@ -15,7 +16,13 @@ export const GET = defineRoute({ name: "food.pantry.list", auth: "household", qu
   const rows = await db
     .select(pantryColumns())
     .from(pa)
-    .where(and(forHousehold(pa, household.householdId), query.category ? eq(pa.category, query.category) : undefined))
+    .where(
+      and(
+        forHousehold(pa, household.householdId),
+        query.category ? eq(pa.category, query.category) : undefined,
+        query.search ? ilike(pa.name, containsPattern(query.search)) : undefined,
+      ),
+    )
     .orderBy(sql`${pa.expiresOn} asc nulls last`, asc(pa.name))
     .limit(500);
   const items = rows.map((x) => {

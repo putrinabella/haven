@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { occurrenceIn } from "@/features/finance/bills-core";
 import { financeBillPayments as bp, financeTransactions as t } from "@/features/finance/schema";
 import { describeBill, listBillRows, paymentsFor } from "@/features/finance/server/bills";
-import { validateTransactionRefs } from "@/features/finance/server/queries";
+import { validateTransactionRefs } from "@/features/finance/server/resources";
 import { billPayBody } from "@/features/finance/validation";
 import { recordActivity } from "@/server/activity";
 import { addMonthsToMonth, monthOf, zonedDayToInstant } from "@/server/date-core";

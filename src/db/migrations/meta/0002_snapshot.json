@@ -1,5 +1,5 @@
 {
-  "id": "fbfb09d9-6b90-4fea-9ad9-4b46025d8a9f",
+  "id": "e9f6a3b4-6bb6-47ee-8061-a292bd7d5af3",
   "prevId": "36e09ee3-d2ee-4ae1-8e50-291dfc551cbe",
   "version": "7",
   "dialect": "postgresql",
@@ -952,8 +952,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.beauty_categories": {
-      "name": "beauty_categories",
+    "public.beauty_product_units": {
+      "name": "beauty_product_units",
       "schema": "",
       "columns": {
         "id": {
@@ -1001,29 +1001,75 @@
           "primaryKey": false,
           "notNull": true
         },
-        "name": {
-          "name": "name",
-          "type": "varchar(60)",
+        "product_id": {
+          "name": "product_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "icon_slug": {
-          "name": "icon_slug",
-          "type": "varchar(40)",
+        "status": {
+          "name": "status",
+          "type": "beauty_unit_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'backup'"
+        },
+        "purchase_date": {
+          "name": "purchase_date",
+          "type": "date",
           "primaryKey": false,
           "notNull": false
         },
-        "sort_order": {
-          "name": "sort_order",
+        "expiry_date": {
+          "name": "expiry_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "opened_date": {
+          "name": "opened_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pao_months": {
+          "name": "pao_months",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "default": 0
+          "notNull": false
+        },
+        "price": {
+          "name": "price",
+          "type": "numeric(15, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "store_id": {
+          "name": "store_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "beauty_categories_household_name_uq": {
-          "name": "beauty_categories_household_name_uq",
+        "beauty_product_units_product_idx": {
+          "name": "beauty_product_units_product_idx",
+          "columns": [
+            {
+              "expression": "product_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "beauty_product_units_household_status_idx": {
+          "name": "beauty_product_units_household_status_idx",
           "columns": [
             {
               "expression": "household_id",
@@ -1032,23 +1078,22 @@
               "nulls": "last"
             },
             {
-              "expression": "name",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
-          "isUnique": true,
-          "where": "\"beauty_categories\".\"deleted_at\" IS NULL",
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "beauty_categories_household_id_households_id_fk": {
-          "name": "beauty_categories_household_id_households_id_fk",
-          "tableFrom": "beauty_categories",
+        "beauty_product_units_household_id_households_id_fk": {
+          "name": "beauty_product_units_household_id_households_id_fk",
+          "tableFrom": "beauty_product_units",
           "tableTo": "households",
           "columnsFrom": [
             "household_id"
@@ -1058,12 +1103,43 @@
           ],
           "onDelete": "restrict",
           "onUpdate": "no action"
+        },
+        "beauty_product_units_product_id_beauty_products_id_fk": {
+          "name": "beauty_product_units_product_id_beauty_products_id_fk",
+          "tableFrom": "beauty_product_units",
+          "tableTo": "beauty_products",
+          "columnsFrom": [
+            "product_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "beauty_product_units_store_id_beauty_stores_id_fk": {
+          "name": "beauty_product_units_store_id_beauty_stores_id_fk",
+          "tableFrom": "beauty_product_units",
+          "tableTo": "beauty_stores",
+          "columnsFrom": [
+            "store_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "beauty_product_units_pao_range": {
+          "name": "beauty_product_units_pao_range",
+          "value": "\"beauty_product_units\".\"pao_months\" IS NULL OR \"beauty_product_units\".\"pao_months\" BETWEEN 1 AND 60"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.beauty_products": {
@@ -1115,6 +1191,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "barcode": {
+          "name": "barcode",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "brand": {
           "name": "brand",
           "type": "varchar(80)",
@@ -1127,54 +1209,28 @@
           "primaryKey": false,
           "notNull": true
         },
-        "category_id": {
-          "name": "category_id",
-          "type": "uuid",
+        "category": {
+          "name": "category",
+          "type": "beauty_category",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
-        "quantity": {
-          "name": "quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "remaining_percent": {
-          "name": "remaining_percent",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 100
-        },
-        "is_backup": {
-          "name": "is_backup",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "opened_on": {
-          "name": "opened_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pao_months": {
-          "name": "pao_months",
+        "default_pao_months": {
+          "name": "default_pao_months",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
-        "expires_on": {
-          "name": "expires_on",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "price": {
-          "name": "price",
+        "default_price": {
+          "name": "default_price",
           "type": "numeric(15, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rating": {
+          "name": "rating",
+          "type": "integer",
           "primaryKey": false,
           "notNull": false
         },
@@ -1183,6 +1239,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "min_stock": {
+          "name": "min_stock",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "note": {
           "name": "note",
@@ -1202,7 +1265,28 @@
               "nulls": "last"
             },
             {
-              "expression": "category_id",
+              "expression": "category",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "beauty_products_household_barcode_idx": {
+          "name": "beauty_products_household_barcode_idx",
+          "columns": [
+            {
+              "expression": "household_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "barcode",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1228,19 +1312,6 @@
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
-        "beauty_products_category_id_beauty_categories_id_fk": {
-          "name": "beauty_products_category_id_beauty_categories_id_fk",
-          "tableFrom": "beauty_products",
-          "tableTo": "beauty_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
         "beauty_products_store_id_beauty_stores_id_fk": {
           "name": "beauty_products_store_id_beauty_stores_id_fk",
           "tableFrom": "beauty_products",
@@ -1259,17 +1330,17 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "beauty_products_quantity_nonneg": {
-          "name": "beauty_products_quantity_nonneg",
-          "value": "\"beauty_products\".\"quantity\" >= 0"
+        "beauty_products_default_pao_range": {
+          "name": "beauty_products_default_pao_range",
+          "value": "\"beauty_products\".\"default_pao_months\" IS NULL OR \"beauty_products\".\"default_pao_months\" BETWEEN 1 AND 60"
         },
-        "beauty_products_remaining_range": {
-          "name": "beauty_products_remaining_range",
-          "value": "\"beauty_products\".\"remaining_percent\" BETWEEN 0 AND 100"
+        "beauty_products_rating_range": {
+          "name": "beauty_products_rating_range",
+          "value": "\"beauty_products\".\"rating\" IS NULL OR \"beauty_products\".\"rating\" BETWEEN 1 AND 5"
         },
-        "beauty_products_pao_range": {
-          "name": "beauty_products_pao_range",
-          "value": "\"beauty_products\".\"pao_months\" IS NULL OR \"beauty_products\".\"pao_months\" BETWEEN 1 AND 60"
+        "beauty_products_min_stock_nonneg": {
+          "name": "beauty_products_min_stock_nonneg",
+          "value": "\"beauty_products\".\"min_stock\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -1444,6 +1515,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "barcode": {
+          "name": "barcode",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "brand": {
           "name": "brand",
           "type": "varchar(80)",
@@ -1456,11 +1533,12 @@
           "primaryKey": false,
           "notNull": true
         },
-        "category_id": {
-          "name": "category_id",
-          "type": "uuid",
+        "category": {
+          "name": "category",
+          "type": "beauty_category",
+          "typeSchema": "public",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "priority": {
           "name": "priority",
@@ -1518,19 +1596,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "beauty_wishlist_category_id_beauty_categories_id_fk": {
-          "name": "beauty_wishlist_category_id_beauty_categories_id_fk",
-          "tableFrom": "beauty_wishlist",
-          "tableTo": "beauty_categories",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "beauty_wishlist_store_id_beauty_stores_id_fk": {
@@ -3056,7 +3121,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -3143,6 +3208,13 @@
           "type": "date",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_completed": {
+          "name": "is_completed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "color": {
           "name": "color",
@@ -3789,189 +3861,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.finance_tags": {
-      "name": "finance_tags",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by": {
-          "name": "deleted_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "household_id": {
-          "name": "household_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(40)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "color": {
-          "name": "color",
-          "type": "varchar(7)",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "finance_tags_household_name_uq": {
-          "name": "finance_tags_household_name_uq",
-          "columns": [
-            {
-              "expression": "household_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "name",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"finance_tags\".\"deleted_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "finance_tags_household_id_households_id_fk": {
-          "name": "finance_tags_household_id_households_id_fk",
-          "tableFrom": "finance_tags",
-          "tableTo": "households",
-          "columnsFrom": [
-            "household_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.finance_transaction_tags": {
-      "name": "finance_transaction_tags",
-      "schema": "",
-      "columns": {
-        "transaction_id": {
-          "name": "transaction_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tag_id": {
-          "name": "tag_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "finance_tx_tags_tag_idx": {
-          "name": "finance_tx_tags_tag_idx",
-          "columns": [
-            {
-              "expression": "tag_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "finance_transaction_tags_transaction_id_finance_transactions_id_fk": {
-          "name": "finance_transaction_tags_transaction_id_finance_transactions_id_fk",
-          "tableFrom": "finance_transaction_tags",
-          "tableTo": "finance_transactions",
-          "columnsFrom": [
-            "transaction_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "finance_transaction_tags_tag_id_finance_tags_id_fk": {
-          "name": "finance_transaction_tags_tag_id_finance_tags_id_fk",
-          "tableFrom": "finance_transaction_tags",
-          "tableTo": "finance_tags",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "finance_transaction_tags_transaction_id_tag_id_pk": {
-          "name": "finance_transaction_tags_transaction_id_tag_id_pk",
-          "columns": [
-            "transaction_id",
-            "tag_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.finance_transactions": {
       "name": "finance_transactions",
       "schema": "",
@@ -4462,11 +4351,24 @@
           "primaryKey": false,
           "notNull": false
         },
-        "rating": {
-          "name": "rating",
+        "rating_his": {
+          "name": "rating_his",
           "type": "integer",
           "primaryKey": false,
           "notNull": false
+        },
+        "rating_her": {
+          "name": "rating_her",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "is_favorite": {
+          "name": "is_favorite",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "price_level": {
           "name": "price_level",
@@ -4515,6 +4417,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "food_logs_place_idx": {
+          "name": "food_logs_place_idx",
+          "columns": [
+            {
+              "expression": "place_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -4553,9 +4470,13 @@
           "name": "food_logs_price_level_range",
           "value": "\"food_logs\".\"price_level\" IS NULL OR \"food_logs\".\"price_level\" BETWEEN 1 AND 3"
         },
-        "food_logs_rating_range": {
-          "name": "food_logs_rating_range",
-          "value": "\"food_logs\".\"rating\" IS NULL OR \"food_logs\".\"rating\" BETWEEN 1 AND 5"
+        "food_logs_rating_his_range": {
+          "name": "food_logs_rating_his_range",
+          "value": "\"food_logs\".\"rating_his\" IS NULL OR \"food_logs\".\"rating_his\" BETWEEN 1 AND 5"
+        },
+        "food_logs_rating_her_range": {
+          "name": "food_logs_rating_her_range",
+          "value": "\"food_logs\".\"rating_her\" IS NULL OR \"food_logs\".\"rating_her\" BETWEEN 1 AND 5"
         },
         "food_logs_price_nonneg": {
           "name": "food_logs_price_nonneg",
@@ -4916,6 +4837,13 @@
           "notNull": true,
           "default": "'want_to_visit'"
         },
+        "is_favorite": {
+          "name": "is_favorite",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "visited_at": {
           "name": "visited_at",
           "type": "timestamp with time zone",
@@ -4935,6 +4863,27 @@
             },
             {
               "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "food_places_household_fav_idx": {
+          "name": "food_places_household_fav_idx",
+          "columns": [
+            {
+              "expression": "household_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "is_favorite",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5038,7 +4987,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "food_recipe_ingredients_position_nonneg": {
+          "name": "food_recipe_ingredients_position_nonneg",
+          "value": "\"food_recipe_ingredients\".\"position\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.food_recipes": {
@@ -5152,7 +5106,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "food_recipes_prep_minutes_nonneg": {
+          "name": "food_recipes_prep_minutes_nonneg",
+          "value": "\"food_recipes\".\"prep_minutes\" IS NULL OR \"food_recipes\".\"prep_minutes\" >= 0"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.life_buy_items": {
@@ -6166,6 +6125,23 @@
         "other"
       ]
     },
+    "public.beauty_category": {
+      "name": "beauty_category",
+      "schema": "public",
+      "values": [
+        "cleanser",
+        "toner",
+        "serum",
+        "moisturizer",
+        "sunscreen",
+        "makeup",
+        "haircare",
+        "bodycare",
+        "fragrance",
+        "tools",
+        "other"
+      ]
+    },
     "public.beauty_priority": {
       "name": "beauty_priority",
       "schema": "public",
@@ -6184,6 +6160,17 @@
         "local_drugstore",
         "marketplace",
         "other"
+      ]
+    },
+    "public.beauty_unit_status": {
+      "name": "beauty_unit_status",
+      "schema": "public",
+      "values": [
+        "backup",
+        "opened",
+        "finished",
+        "expired",
+        "discarded"
       ]
     },
     "public.cycle_flow": {

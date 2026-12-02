@@ -80,7 +80,7 @@ export async function buildReminders(ctx: { householdId: string; userId: string 
 
   job("beauty_expiry", async () => {
     const { expiring } = await beautyAlerts(hid, addDays(today, AHEAD.beauty));
-    for (const p of expiring) push({ kind: "beauty_expiry", date: p.effectiveExpiresOn, title: `${p.brand} ${p.name} expires`, entityType: "beauty.products", entityId: p.id });
+    for (const p of expiring) push({ kind: "beauty_expiry", date: p.effectiveExpiresOn, title: `${p.brand} ${p.name} expires`, entityType: "beauty.productUnits", entityId: p.id });
   });
 
   job("pantry", async () => {

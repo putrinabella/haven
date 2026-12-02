@@ -6,11 +6,11 @@ import { addMonthsToMonth, monthOf } from "@/server/date-core";
 import { ValidationError } from "@/server/errors";
 import { sumMoney } from "@/server/money-core";
 import { forHousehold } from "@/server/soft-delete";
-import { assertMember } from "../../life/server/resources";
+import { assertMember } from "@/server/households";
 import { dueStatus, nextUnpaid, occurrenceIn } from "../bills-core";
 import { financeBillPayments as bp, financeBills as b } from "../schema";
 import { billCreate, billUpdate } from "../validation";
-import { requireAccount, requireCategory, requirePocket, type Viewer } from "./queries";
+import { requireAccount, requireCategory, requirePocket, type Viewer } from "./resources";
 
 export const billColumns = () => ({
   id: b.id, name: b.name, amount: b.amount, dayOfMonth: b.dayOfMonth, startsOn: b.startsOn, endsOn: b.endsOn,

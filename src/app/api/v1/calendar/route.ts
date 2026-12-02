@@ -8,7 +8,7 @@ import {
   mealsIn, memoriesIn, pantryExpiringBy, tasksDueIn,
 } from "@/features/dashboard/server/sources";
 import { financeAccounts as a, financeTransactions as t } from "@/features/finance/schema";
-import { visibleAccount } from "@/features/finance/server/queries";
+import { visibleAccount } from "@/features/finance/server/resources";
 import { addDays } from "@/server/date-core";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
@@ -44,10 +44,10 @@ export const GET = defineRoute({ name: "calendar", auth: "household", query: cal
     })),
   );
   add("memories", async () => (await memoriesIn(hid, from, to)).map((m) => ({ date: m.occurredOn, layer: "memories", type: "memory", id: m.id, title: m.title, iconSlug: m.iconSlug })));
-  add("food", async () => (await foodLogsIn(hid, from, to)).map((f) => ({ date: f.eatenOn, layer: "food", type: f.kind, id: f.id, title: f.dishName, placeName: f.placeName, rating: f.rating })));
+  add("food", async () => (await foodLogsIn(hid, from, to)).map((f) => ({ date: f.eatenOn, layer: "food", type: f.kind, id: f.id, title: f.dishName, placeName: f.placeName, ratingHis: f.ratingHis, ratingHer: f.ratingHer })));
   add("meals", async () => (await mealsIn(hid, from, to)).map((m) => ({ date: m.plannedOn, layer: "meals", type: m.slot, id: m.id, title: m.recipeName ?? m.note ?? "", recipeId: m.recipeId })));
   add("pantry", async () => (await pantryExpiringBy(hid, from, to)).map((p) => ({ date: p.expiresOn!, layer: "pantry", type: "expires", id: p.id, title: p.name })));
-  add("beauty", async () => (await beautyExpiriesIn(hid, from, to)).map((p) => ({ date: p.effectiveExpiresOn!, layer: "beauty", type: "expires", id: p.id, title: `${p.brand} ${p.name}` })));
+  add("beauty", async () => (await beautyExpiriesIn(hid, from, to)).map((u) => ({ date: u.effectiveExpiresOn, layer: "beauty", type: "expires", id: u.id, productId: u.productId, title: `${u.brand} ${u.name}` })));
   add("bills", async () =>
     (await billOccurrences(hid, from, to)).map((o) => ({ date: o.dueOn, layer: "bills", type: o.paid ? "paid" : "due", id: o.bill.id, title: o.bill.name, amount: o.bill.amount, period: o.period, paid: o.paid })),
   );

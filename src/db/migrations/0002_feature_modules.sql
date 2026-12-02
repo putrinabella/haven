@@ -3,8 +3,10 @@ CREATE TYPE "public"."style_pack" AS ENUM('minimal', 'brutal', 'glass', 'swiss')
 CREATE TYPE "public"."theme_preference" AS ENUM('system', 'light', 'dark');--> statement-breakpoint
 CREATE TYPE "public"."asset_category" AS ENUM('electronics', 'kitchen', 'gadget', 'furniture', 'vehicle', 'other');--> statement-breakpoint
 CREATE TYPE "public"."asset_service_kind" AS ENUM('routine', 'repair', 'part_replacement', 'cleaning', 'other');--> statement-breakpoint
+CREATE TYPE "public"."beauty_category" AS ENUM('cleanser', 'toner', 'serum', 'moisturizer', 'sunscreen', 'makeup', 'haircare', 'bodycare', 'fragrance', 'tools', 'other');--> statement-breakpoint
 CREATE TYPE "public"."beauty_priority" AS ENUM('restock_soon', 'high', 'want');--> statement-breakpoint
 CREATE TYPE "public"."beauty_store_kind" AS ENUM('official_online', 'beauty_retailer', 'local_drugstore', 'marketplace', 'other');--> statement-breakpoint
+CREATE TYPE "public"."beauty_unit_status" AS ENUM('backup', 'opened', 'finished', 'expired', 'discarded');--> statement-breakpoint
 CREATE TYPE "public"."cycle_flow" AS ENUM('spotting', 'light', 'medium', 'heavy');--> statement-breakpoint
 CREATE TYPE "public"."cycle_goal" AS ENUM('conceive', 'avoid', 'track');--> statement-breakpoint
 CREATE TYPE "public"."cycle_mood" AS ENUM('happy', 'calm', 'sensitive', 'irritable', 'sad', 'anxious');--> statement-breakpoint
@@ -132,7 +134,7 @@ CREATE TABLE "assets" (
 	CONSTRAINT "assets_service_range" CHECK ("assets"."service_interval_months" IS NULL OR "assets"."service_interval_months" BETWEEN 0 AND 120)
 );
 --> statement-breakpoint
-CREATE TABLE "beauty_categories" (
+CREATE TABLE "beauty_product_units" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -140,9 +142,15 @@ CREATE TABLE "beauty_categories" (
 	"deleted_by" text,
 	"household_id" uuid NOT NULL,
 	"created_by" text NOT NULL,
-	"name" varchar(60) NOT NULL,
-	"icon_slug" varchar(40),
-	"sort_order" integer DEFAULT 0 NOT NULL
+	"product_id" uuid NOT NULL,
+	"status" "beauty_unit_status" DEFAULT 'backup' NOT NULL,
+	"purchase_date" date,
+	"expiry_date" date,
+	"opened_date" date,
+	"pao_months" integer,
+	"price" numeric(15, 2),
+	"store_id" uuid,
+	CONSTRAINT "beauty_product_units_pao_range" CHECK ("beauty_product_units"."pao_months" IS NULL OR "beauty_product_units"."pao_months" BETWEEN 1 AND 60)
 );
 --> statement-breakpoint
 CREATE TABLE "beauty_products" (
@@ -153,21 +161,19 @@ CREATE TABLE "beauty_products" (
 	"deleted_by" text,
 	"household_id" uuid NOT NULL,
 	"created_by" text NOT NULL,
+	"barcode" varchar(64),
 	"brand" varchar(80) NOT NULL,
 	"name" varchar(120) NOT NULL,
-	"category_id" uuid,
-	"quantity" integer DEFAULT 1 NOT NULL,
-	"remaining_percent" integer DEFAULT 100 NOT NULL,
-	"is_backup" boolean DEFAULT false NOT NULL,
-	"opened_on" date,
-	"pao_months" integer,
-	"expires_on" date,
-	"price" numeric(15, 2),
+	"category" "beauty_category" NOT NULL,
+	"default_pao_months" integer,
+	"default_price" numeric(15, 2),
+	"rating" integer,
 	"store_id" uuid,
+	"min_stock" integer DEFAULT 1 NOT NULL,
 	"note" text,
-	CONSTRAINT "beauty_products_quantity_nonneg" CHECK ("beauty_products"."quantity" >= 0),
-	CONSTRAINT "beauty_products_remaining_range" CHECK ("beauty_products"."remaining_percent" BETWEEN 0 AND 100),
-	CONSTRAINT "beauty_products_pao_range" CHECK ("beauty_products"."pao_months" IS NULL OR "beauty_products"."pao_months" BETWEEN 1 AND 60)
+	CONSTRAINT "beauty_products_default_pao_range" CHECK ("beauty_products"."default_pao_months" IS NULL OR "beauty_products"."default_pao_months" BETWEEN 1 AND 60),
+	CONSTRAINT "beauty_products_rating_range" CHECK ("beauty_products"."rating" IS NULL OR "beauty_products"."rating" BETWEEN 1 AND 5),
+	CONSTRAINT "beauty_products_min_stock_nonneg" CHECK ("beauty_products"."min_stock" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "beauty_stores" (
@@ -192,9 +198,10 @@ CREATE TABLE "beauty_wishlist" (
 	"deleted_by" text,
 	"household_id" uuid NOT NULL,
 	"created_by" text NOT NULL,
+	"barcode" varchar(64),
 	"brand" varchar(80) NOT NULL,
 	"name" varchar(120) NOT NULL,
-	"category_id" uuid,
+	"category" "beauty_category" NOT NULL,
 	"priority" "beauty_priority" DEFAULT 'want' NOT NULL,
 	"estimated_price" numeric(15, 2),
 	"store_id" uuid,
@@ -380,6 +387,7 @@ CREATE TABLE "finance_goals" (
 	"description" text,
 	"target_amount" numeric(15, 2) NOT NULL,
 	"target_date" date,
+	"is_completed" boolean DEFAULT false NOT NULL,
 	"color" varchar(7),
 	"icon_slug" varchar(40),
 	"account_id" uuid,
@@ -449,24 +457,6 @@ CREATE TABLE "finance_pockets" (
 	CONSTRAINT "finance_pockets_private_has_owner" CHECK (NOT "finance_pockets"."is_private" OR "finance_pockets"."owner_user_id" IS NOT NULL)
 );
 --> statement-breakpoint
-CREATE TABLE "finance_tags" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"deleted_at" timestamp with time zone,
-	"deleted_by" text,
-	"household_id" uuid NOT NULL,
-	"created_by" text NOT NULL,
-	"name" varchar(40) NOT NULL,
-	"color" varchar(7)
-);
---> statement-breakpoint
-CREATE TABLE "finance_transaction_tags" (
-	"transaction_id" uuid NOT NULL,
-	"tag_id" uuid NOT NULL,
-	CONSTRAINT "finance_transaction_tags_transaction_id_tag_id_pk" PRIMARY KEY("transaction_id","tag_id")
-);
---> statement-breakpoint
 CREATE TABLE "finance_transactions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -518,13 +508,16 @@ CREATE TABLE "food_logs" (
 	"kind" "food_log_kind" DEFAULT 'meal' NOT NULL,
 	"eaten_on" date NOT NULL,
 	"price" numeric(15, 2),
-	"rating" integer,
+	"rating_his" integer,
+	"rating_her" integer,
+	"is_favorite" boolean DEFAULT false NOT NULL,
 	"price_level" integer,
 	"tags" text[] DEFAULT '{}'::text[] NOT NULL,
 	"photo_url" text,
 	"note" text,
 	CONSTRAINT "food_logs_price_level_range" CHECK ("food_logs"."price_level" IS NULL OR "food_logs"."price_level" BETWEEN 1 AND 3),
-	CONSTRAINT "food_logs_rating_range" CHECK ("food_logs"."rating" IS NULL OR "food_logs"."rating" BETWEEN 1 AND 5),
+	CONSTRAINT "food_logs_rating_his_range" CHECK ("food_logs"."rating_his" IS NULL OR "food_logs"."rating_his" BETWEEN 1 AND 5),
+	CONSTRAINT "food_logs_rating_her_range" CHECK ("food_logs"."rating_her" IS NULL OR "food_logs"."rating_her" BETWEEN 1 AND 5),
 	CONSTRAINT "food_logs_price_nonneg" CHECK ("food_logs"."price" IS NULL OR "food_logs"."price" >= 0)
 );
 --> statement-breakpoint
@@ -571,6 +564,7 @@ CREATE TABLE "food_places" (
 	"area" varchar(80),
 	"must_try" text,
 	"status" "food_place_status" DEFAULT 'want_to_visit' NOT NULL,
+	"is_favorite" boolean DEFAULT false NOT NULL,
 	"visited_at" timestamp with time zone
 );
 --> statement-breakpoint
@@ -579,7 +573,8 @@ CREATE TABLE "food_recipe_ingredients" (
 	"recipe_id" uuid NOT NULL,
 	"position" integer NOT NULL,
 	"name" varchar(120) NOT NULL,
-	"quantity" varchar(60)
+	"quantity" varchar(60),
+	CONSTRAINT "food_recipe_ingredients_position_nonneg" CHECK ("food_recipe_ingredients"."position" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "food_recipes" (
@@ -593,7 +588,8 @@ CREATE TABLE "food_recipes" (
 	"name" varchar(120) NOT NULL,
 	"prep_minutes" integer,
 	"difficulty" "food_difficulty" DEFAULT 'easy' NOT NULL,
-	"instructions" text
+	"instructions" text,
+	CONSTRAINT "food_recipes_prep_minutes_nonneg" CHECK ("food_recipes"."prep_minutes" IS NULL OR "food_recipes"."prep_minutes" >= 0)
 );
 --> statement-breakpoint
 CREATE TABLE "life_buy_items" (
@@ -718,13 +714,13 @@ ALTER TABLE "asset_services" ADD CONSTRAINT "asset_services_household_id_househo
 ALTER TABLE "asset_services" ADD CONSTRAINT "asset_services_asset_id_assets_id_fk" FOREIGN KEY ("asset_id") REFERENCES "public"."assets"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "asset_services" ADD CONSTRAINT "asset_services_transaction_id_finance_transactions_id_fk" FOREIGN KEY ("transaction_id") REFERENCES "public"."finance_transactions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "assets" ADD CONSTRAINT "assets_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "beauty_categories" ADD CONSTRAINT "beauty_categories_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "beauty_product_units" ADD CONSTRAINT "beauty_product_units_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "beauty_product_units" ADD CONSTRAINT "beauty_product_units_product_id_beauty_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."beauty_products"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "beauty_product_units" ADD CONSTRAINT "beauty_product_units_store_id_beauty_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."beauty_stores"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "beauty_products" ADD CONSTRAINT "beauty_products_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "beauty_products" ADD CONSTRAINT "beauty_products_category_id_beauty_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."beauty_categories"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "beauty_products" ADD CONSTRAINT "beauty_products_store_id_beauty_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."beauty_stores"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "beauty_stores" ADD CONSTRAINT "beauty_stores_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "beauty_wishlist" ADD CONSTRAINT "beauty_wishlist_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "beauty_wishlist" ADD CONSTRAINT "beauty_wishlist_category_id_beauty_categories_id_fk" FOREIGN KEY ("category_id") REFERENCES "public"."beauty_categories"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "beauty_wishlist" ADD CONSTRAINT "beauty_wishlist_store_id_beauty_stores_id_fk" FOREIGN KEY ("store_id") REFERENCES "public"."beauty_stores"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cycle_care_checks" ADD CONSTRAINT "cycle_care_checks_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "cycle_care_checks" ADD CONSTRAINT "cycle_care_checks_profile_id_cycle_profiles_id_fk" FOREIGN KEY ("profile_id") REFERENCES "public"."cycle_profiles"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -746,7 +742,7 @@ ALTER TABLE "finance_bills" ADD CONSTRAINT "finance_bills_account_id_finance_acc
 ALTER TABLE "finance_categories" ADD CONSTRAINT "finance_categories_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_categories" ADD CONSTRAINT "finance_categories_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."finance_categories"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_goal_contributions" ADD CONSTRAINT "finance_goal_contributions_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "finance_goal_contributions" ADD CONSTRAINT "finance_goal_contributions_goal_id_finance_goals_id_fk" FOREIGN KEY ("goal_id") REFERENCES "public"."finance_goals"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "finance_goal_contributions" ADD CONSTRAINT "finance_goal_contributions_goal_id_finance_goals_id_fk" FOREIGN KEY ("goal_id") REFERENCES "public"."finance_goals"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_goals" ADD CONSTRAINT "finance_goals_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_goals" ADD CONSTRAINT "finance_goals_account_id_finance_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."finance_accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_income_plans" ADD CONSTRAINT "finance_income_plans_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
@@ -758,9 +754,6 @@ ALTER TABLE "finance_income_receipts" ADD CONSTRAINT "finance_income_receipts_pl
 ALTER TABLE "finance_income_receipts" ADD CONSTRAINT "finance_income_receipts_transaction_id_finance_transactions_id_fk" FOREIGN KEY ("transaction_id") REFERENCES "public"."finance_transactions"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_income_receipts" ADD CONSTRAINT "finance_income_receipts_transfer_id_finance_transfers_id_fk" FOREIGN KEY ("transfer_id") REFERENCES "public"."finance_transfers"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_pockets" ADD CONSTRAINT "finance_pockets_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "finance_tags" ADD CONSTRAINT "finance_tags_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "finance_transaction_tags" ADD CONSTRAINT "finance_transaction_tags_transaction_id_finance_transactions_id_fk" FOREIGN KEY ("transaction_id") REFERENCES "public"."finance_transactions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "finance_transaction_tags" ADD CONSTRAINT "finance_transaction_tags_tag_id_finance_tags_id_fk" FOREIGN KEY ("tag_id") REFERENCES "public"."finance_tags"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_transactions" ADD CONSTRAINT "finance_transactions_household_id_households_id_fk" FOREIGN KEY ("household_id") REFERENCES "public"."households"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_transactions" ADD CONSTRAINT "finance_transactions_account_id_finance_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."finance_accounts"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "finance_transactions" ADD CONSTRAINT "finance_transactions_pocket_id_finance_pockets_id_fk" FOREIGN KEY ("pocket_id") REFERENCES "public"."finance_pockets"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
@@ -790,8 +783,10 @@ CREATE INDEX "household_members_user_idx" ON "household_members" USING btree ("u
 CREATE INDEX "asset_services_asset_idx" ON "asset_services" USING btree ("asset_id","serviced_on");--> statement-breakpoint
 CREATE UNIQUE INDEX "assets_household_code_uq" ON "assets" USING btree ("household_id","code_number");--> statement-breakpoint
 CREATE INDEX "assets_household_category_idx" ON "assets" USING btree ("household_id","category");--> statement-breakpoint
-CREATE UNIQUE INDEX "beauty_categories_household_name_uq" ON "beauty_categories" USING btree ("household_id","name") WHERE "beauty_categories"."deleted_at" IS NULL;--> statement-breakpoint
-CREATE INDEX "beauty_products_household_category_idx" ON "beauty_products" USING btree ("household_id","category_id");--> statement-breakpoint
+CREATE INDEX "beauty_product_units_product_idx" ON "beauty_product_units" USING btree ("product_id");--> statement-breakpoint
+CREATE INDEX "beauty_product_units_household_status_idx" ON "beauty_product_units" USING btree ("household_id","status");--> statement-breakpoint
+CREATE INDEX "beauty_products_household_category_idx" ON "beauty_products" USING btree ("household_id","category");--> statement-breakpoint
+CREATE INDEX "beauty_products_household_barcode_idx" ON "beauty_products" USING btree ("household_id","barcode");--> statement-breakpoint
 CREATE UNIQUE INDEX "beauty_stores_household_name_uq" ON "beauty_stores" USING btree ("household_id","name") WHERE "beauty_stores"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "beauty_wishlist_household_idx" ON "beauty_wishlist" USING btree ("household_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "cycle_care_checks_uq" ON "cycle_care_checks" USING btree ("profile_id","cycle_key","item");--> statement-breakpoint
@@ -811,17 +806,17 @@ CREATE INDEX "finance_income_plans_household_idx" ON "finance_income_plans" USIN
 CREATE UNIQUE INDEX "finance_income_receipts_plan_period_uq" ON "finance_income_receipts" USING btree ("plan_id","period") WHERE "finance_income_receipts"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "finance_pockets_household_name_uq" ON "finance_pockets" USING btree ("household_id","name") WHERE "finance_pockets"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "finance_pockets_household_idx" ON "finance_pockets" USING btree ("household_id");--> statement-breakpoint
-CREATE UNIQUE INDEX "finance_tags_household_name_uq" ON "finance_tags" USING btree ("household_id","name") WHERE "finance_tags"."deleted_at" IS NULL;--> statement-breakpoint
-CREATE INDEX "finance_tx_tags_tag_idx" ON "finance_transaction_tags" USING btree ("tag_id");--> statement-breakpoint
 CREATE INDEX "finance_tx_household_date_idx" ON "finance_transactions" USING btree ("household_id","occurred_at");--> statement-breakpoint
 CREATE INDEX "finance_tx_account_idx" ON "finance_transactions" USING btree ("account_id");--> statement-breakpoint
 CREATE INDEX "finance_tx_pocket_idx" ON "finance_transactions" USING btree ("pocket_id");--> statement-breakpoint
 CREATE INDEX "finance_tx_category_idx" ON "finance_transactions" USING btree ("category_id");--> statement-breakpoint
 CREATE INDEX "finance_transfers_household_date_idx" ON "finance_transfers" USING btree ("household_id","occurred_at");--> statement-breakpoint
 CREATE INDEX "food_logs_household_date_idx" ON "food_logs" USING btree ("household_id","eaten_on");--> statement-breakpoint
+CREATE INDEX "food_logs_place_idx" ON "food_logs" USING btree ("place_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "food_meal_plans_day_slot_uq" ON "food_meal_plans" USING btree ("household_id","planned_on","slot") WHERE "food_meal_plans"."deleted_at" IS NULL;--> statement-breakpoint
 CREATE INDEX "food_pantry_household_expiry_idx" ON "food_pantry_items" USING btree ("household_id","expires_on");--> statement-breakpoint
 CREATE INDEX "food_places_household_status_idx" ON "food_places" USING btree ("household_id","status");--> statement-breakpoint
+CREATE INDEX "food_places_household_fav_idx" ON "food_places" USING btree ("household_id","is_favorite");--> statement-breakpoint
 CREATE INDEX "food_recipe_ingredients_recipe_idx" ON "food_recipe_ingredients" USING btree ("recipe_id");--> statement-breakpoint
 CREATE INDEX "food_recipes_household_idx" ON "food_recipes" USING btree ("household_id");--> statement-breakpoint
 CREATE INDEX "life_buy_items_household_idx" ON "life_buy_items" USING btree ("household_id","checked_at");--> statement-breakpoint

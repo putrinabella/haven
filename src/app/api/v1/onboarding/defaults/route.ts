@@ -1,9 +1,8 @@
 import { z } from "zod";
 import { count, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { beautyCategories } from "@/features/beauty/schema";
 import {
-  DEFAULT_ACCOUNT, DEFAULT_BEAUTY_CATEGORIES, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_POCKETS, pick,
+  DEFAULT_ACCOUNT, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_POCKETS, pick,
 } from "@/features/dashboard/onboarding";
 import { financeAccounts, financeCategories, financePockets } from "@/features/finance/schema";
 import type { CrudTable } from "@/server/crud";
@@ -15,7 +14,7 @@ const body = z.object({
 });
 
 /**
- * Seeds starter finance categories, a cash account, budget pockets and beauty categories. Each group is
+ * Seeds starter finance categories, a cash account, and budget pockets. Each group is
  * only seeded while that list is still empty (counting deleted rows too), so calling it again, or after
  * the household removed a default, changes nothing. Returns what was created.
  */
@@ -60,15 +59,6 @@ export const POST = defineRoute({ name: "onboarding.defaults", auth: "household"
         .onConflictDoNothing(),
     );
     seeded.push("finance.pockets");
-  }
-  if (await isEmpty(beautyCategories)) {
-    ops.push(
-      db
-        .insert(beautyCategories)
-        .values(DEFAULT_BEAUTY_CATEGORIES.map((c, i) => ({ ...base, name: pick(c.name, lang), iconSlug: c.iconSlug, sortOrder: i })))
-        .onConflictDoNothing(),
-    );
-    seeded.push("beauty.categories");
   }
   if (ops.length) await db.batch(ops as never);
   return { seeded };

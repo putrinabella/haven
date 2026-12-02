@@ -27,12 +27,4 @@ export const DEFAULT_POCKETS = [
   { name: t("Savings", "Tabungan"), iconSlug: "piggy-bank", color: "#5A7FA8" },
 ];
 export const DEFAULT_ACCOUNT = { name: t("Cash", "Tunai"), iconSlug: "wallet" };
-export const DEFAULT_BEAUTY_CATEGORIES = [
-  { name: t("Skincare", "Skincare"), iconSlug: "drop" },
-  { name: t("Makeup", "Makeup"), iconSlug: "paint-brush" },
-  { name: t("Haircare", "Perawatan rambut"), iconSlug: "scissors" },
-  { name: t("Bodycare", "Perawatan tubuh"), iconSlug: "hand-heart" },
-  { name: t("Fragrance", "Parfum"), iconSlug: "flower" },
-];
-
 export const pick = (x: { en: string; id: string }, lang: Lang) => x[lang];

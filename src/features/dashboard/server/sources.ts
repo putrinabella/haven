@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, assetServices } from "@/features/assets/schema";
 import { formatAssetCode, nextService, warranty } from "@/features/assets/assets-core";
-import { beautyProducts as bp } from "@/features/beauty/schema";
-import { effectiveExpiresOn, productStatus } from "@/features/beauty/server/resources";
+import { beautyProducts as bp, beautyProductUnits as bu } from "@/features/beauty/schema";
+import { backupCountSql } from "@/features/beauty/server/resources";
 import { cycleAccess, forecastFor, shapeForecast } from "@/features/cycle/server/access";
 import { occurrenceIn } from "@/features/finance/bills-core";
 import { financeGoals } from "@/features/finance/schema";
@@ -82,26 +82,49 @@ export async function incomeOccurrences(ctx: Ctx, from: string, to: string) {
   );
 }
 
-/** Products expiring (printed date or PAO) on or before `by`, and products running low. */
+/** A unit's real expiry: the earlier of the printed date and opened date + PAO (either may be missing). */
+const unitExpiresOn = sql<string | null>`least(${bu.expiryDate}, (${bu.openedDate} + make_interval(months => ${bu.paoMonths}))::date)`;
+
+/** Units still in use or in stock, joined with their (live) product. */
+const liveUnits = (householdId: string) =>
+  and(forHousehold(bu, householdId), forHousehold(bp, householdId), inArray(bu.status, ["opened", "backup"]));
+
+const unitExpiryColumns = {
+  id: bu.id,
+  productId: bp.id,
+  brand: bp.brand,
+  name: bp.name,
+  status: bu.status,
+  effectiveExpiresOn: unitExpiresOn,
+};
+
+/** Opened or backup units expiring on or before `by`, and products whose backups fell below their minimum. */
 export async function beautyAlerts(householdId: string, by: string) {
-  const rows = await db
-    .select({ id: bp.id, brand: bp.brand, name: bp.name, status: productStatus, effectiveExpiresOn, remainingPercent: bp.remainingPercent, quantity: bp.quantity })
-    .from(bp)
-    .where(and(forHousehold(bp, householdId), or(lte(effectiveExpiresOn, by), sql`${productStatus} in ('low_stock', 'out_of_stock')`)))
-    .orderBy(sql`${effectiveExpiresOn} asc nulls last`, asc(bp.brand))
-    .limit(100);
-  return {
-    expiring: rows.filter((r) => r.effectiveExpiresOn && r.effectiveExpiresOn <= by),
-    low: rows.filter((r) => r.status === "low_stock" || r.status === "out_of_stock"),
-  };
+  const [expiring, low] = await Promise.all([
+    db
+      .select(unitExpiryColumns)
+      .from(bu)
+      .innerJoin(bp, eq(bp.id, bu.productId))
+      .where(and(liveUnits(householdId), lte(unitExpiresOn, by)))
+      .orderBy(asc(unitExpiresOn), asc(bp.brand))
+      .limit(100),
+    db
+      .select({ id: bp.id, brand: bp.brand, name: bp.name, backupCount: backupCountSql, minStock: bp.minStock })
+      .from(bp)
+      .where(and(forHousehold(bp, householdId), sql`${backupCountSql} < ${bp.minStock}`))
+      .orderBy(asc(bp.brand), asc(bp.name))
+      .limit(100),
+  ]);
+  return { expiring: expiring as (typeof expiring[number] & { effectiveExpiresOn: string })[], low };
 }
 
-export const beautyExpiriesIn = (householdId: string, from: string, to: string) =>
-  db
-    .select({ id: bp.id, brand: bp.brand, name: bp.name, effectiveExpiresOn })
-    .from(bp)
-    .where(and(forHousehold(bp, householdId), gte(effectiveExpiresOn, from), lte(effectiveExpiresOn, to)))
-    .limit(500);
+export const beautyExpiriesIn = async (householdId: string, from: string, to: string) =>
+  (await db
+    .select(unitExpiryColumns)
+    .from(bu)
+    .innerJoin(bp, eq(bp.id, bu.productId))
+    .where(and(liveUnits(householdId), gte(unitExpiresOn, from), lte(unitExpiresOn, to)))
+    .limit(500)) as ({ id: string; productId: string; brand: string; name: string; effectiveExpiresOn: string })[];
 
 export const pantryExpiringBy = (householdId: string, from: string | null, by: string) =>
   db
@@ -167,7 +190,7 @@ export const memoriesIn = (householdId: string, from: string, to: string) =>
 
 export const foodLogsIn = (householdId: string, from: string, to: string) =>
   db
-    .select({ id: foodLogs.id, dishName: foodLogs.dishName, placeName: foodLogs.placeName, eatenOn: foodLogs.eatenOn, kind: foodLogs.kind, rating: foodLogs.rating })
+    .select({ id: foodLogs.id, dishName: foodLogs.dishName, placeName: foodLogs.placeName, eatenOn: foodLogs.eatenOn, kind: foodLogs.kind, ratingHis: foodLogs.ratingHis, ratingHer: foodLogs.ratingHer })
     .from(foodLogs)
     .where(and(forHousehold(foodLogs, householdId), gte(foodLogs.eatenOn, from), lte(foodLogs.eatenOn, to)))
     .limit(500);

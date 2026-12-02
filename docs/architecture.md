@@ -66,12 +66,12 @@ members; the invite token is returned once at creation and never stored in plain
 
 ## Finance module (`src/features/finance`)
 
-Tables (`finance_` prefix, public schema): `accounts`, `pockets`, `categories`, `transactions`, `transfers`, `tags`,
-`transaction_tags`, `goals`, `goal_contributions`. Design decisions:
+Tables (`finance_` prefix, public schema): `accounts`, `pockets`, `categories`, `transactions`, `transfers`, `goals`,
+`goal_contributions`, `bills`, `bill_payments`, `income_plans`, `income_receipts`. Design decisions:
 
 - **Accounts hold money, pockets are budgets.** A transaction hits one account and optionally one pocket.
 - **Balances are derived, never stored**: opening balance + income - expense + transfers in - transfers out
-  (`accountBalance` in `server/queries.ts`). A stored balance drifts the first time a write half-fails.
+  (`accountBalance` in `server/resources.ts`). A stored balance drifts the first time a write half-fails.
 - **Money is `numeric(15,2)` carried as a string.** Transactions store a positive amount; `type` is the direction.
 - **Transfers are their own table**, not income plus expense, so they never distort totals.
 - **Ownership is checked in code** (`require*` helpers): a foreign key proves a row exists, not that it belongs to
@@ -83,7 +83,7 @@ Tables (`finance_` prefix, public schema): `accounts`, `pockets`, `categories`, 
 
 Endpoints (household scoped, `x-household-id` header or active-household cookie):
 `/finance/accounts`, `/pockets` (`?from&to` adds spent/remaining), `/categories`, `/transactions` (filters + pagination),
-`/transfers`, `/summary?from&to`; each with `/{id}` where it makes sense. Tags have a table but no routes yet.
+`/transfers`, `/summary?from&to`; each with `/{id}` where it makes sense.
 
 **Private money (couples).** An account or pocket can belong to one member (`ownerUserId`) and be `isPrivate`: then
 only its owner sees it, anywhere (lists, balances, summary, search, calendar); for anyone else it is a plain 404.
@@ -115,21 +115,32 @@ transfer. `/finance/goals`, `/goals/{id}`, `/goals/{id}/contributions`, `/goals/
 ## Beauty, Food and Life modules
 
 One CRUD factory (`src/server/crud.ts`, `defineCrud`) generates list/create/get/update/soft-delete routes for a
-household-owned table; resources with real rules (actions, multi-table writes) have hand-written routes beside it.
+household-owned table. Each feature declares its resources in `server/resources.ts` and route files only re-export:
+
+```ts
+import { stores } from "@/features/beauty/server/resources";
+export const { GET, PATCH, DELETE } = stores.item;
+```
+
+The factory covers search (`?search`, LIKE wildcards escaped), filters, pagination, ownership `check`s, private rows
+(`visible`), dependent rows soft-deleted in the same batch (`cascade`), 409 on in-use rows (`canDelete`) and an activity
+feed entry. Actions (pay, receive, use, refill, visit, done...) are a `defineRoute` in their own route file. Boolean
+query parameters use `queryBool` (`z.coerce.boolean()` would read "false" as true).
 All lists accept the household header/cookie, are capped at 500 rows or paginated, and return derived fields from SQL.
 
 | Module | Resource (`/api/v1/...`) | Notes |
 | --- | --- | --- |
-| Beauty | `beauty/products` (`?categoryId&status&expiresBy`, + `/{id}/use`, `/{id}/refill`, `/{id}/stock`) | `status` (in_use / low_stock / backup_ready / out_of_stock) and `effectiveExpiresOn` = earlier of printed expiry and opened + PAO; stock `{delta}` is one atomic UPDATE |
-| | `beauty/wishlist` (+ `/{id}/move-to-shelf`) | move claims the wish atomically, then creates the product (quantity, expiry) |
-| | `beauty/stores`, `beauty/categories` (+ `/{id}`) | categories are user-defined rows with product and low-stock counts |
-| Food | `food/logs` (paginated, filters, `tag`) | rating 1-5, price level 1-3, tags, https photo URL |
+| Beauty | `beauty/products` (`?search&category&barcode&lowStock`, + `/{id}/use`, `/{id}/refill`) | a product is the catalog entry; openedCount, backupCount and isLowStock (backups < minStock) come from its units |
+| | `beauty/units` (`?productId&status`, + `/{id}`) | one physical bottle: backup / opened / finished / expired / discarded; paoExpiresOn = opened + PAO months |
+| | `beauty/wishlist` (+ `/{id}/move-to-shelf`) | move claims the wish, then creates the product and its backup unit |
+| | `beauty/stores` (+ `/{id}`), `beauty/categories` | categories are a fixed list; a store in use cannot be deleted |
+| Food | `food/logs` (paginated, filters, `tag`) | ratingHis / ratingHer 1-5, isFavorite, price level 1-3, tags, https photo URL |
 | | `food/places` (+ `/{id}/visit`) | visit flips to visited and writes a log entry; double tap is safe |
 | | `food/recipes` (`?today` adds missingCount, + `/suggestions`, `/{id}/send-to-buy-list`) | suggestions rank recipes by pantry items to use soon minus missing ones (`food-core.ts`) |
 | | `food/pantry` (+ `/{id}/used-up`) | daysLeft and expired / use_soon / ok derived for `today` |
 | | `food/meal-plan` (GET range, PUT one slot, DELETE), `/autofill`, `/send-to-buy-list` | one meal per day and slot; buy list skips what the pantry has |
-| Life | `life/tasks` | priority, `done` <-> completedAt/By; `assignedTo` must be a member, null = both |
-| | `life/buy-items` (+ `/summary`, `/clear-checked`) | estimated total of unchecked items summed in SQL |
+| Life | `life/tasks` | priority, completedAt/By (By defaults to the caller); `assignedTo` must be a member, null = both |
+| | `life/buy-items` | checkedAt/By like tasks; recipes and the meal plan add to it without duplicates |
 | | `life/events` (`?from&to`), `life/notes`, `life/memories` | `repeatsYearly` events (anniversaries, birthdays) are expanded per occurrence by the calendar |
 | | `life/chores` (+ `/{id}/done`, `/history`, `/completions/{id}`, `/balance?from&to`) | due every N days; done rotates the turn to the next member; balance = points per member |
 | Assets | `assets` (`?today&category&q`), `/{id}`, `/by-code/{code}`, `/{id}/services`, `/{id}/services/{serviceId}` | label code HAV-0001 never reused; warranty and next service derived; purchase and services can record a Finance expense in the same batch |

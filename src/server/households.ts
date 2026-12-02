@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { householdMembers, households, profiles, userSettings } from "@/db/schema";
-import { NotFoundError } from "./errors";
+import { NotFoundError, ValidationError } from "./errors";
 
 export async function countOwners(householdId: string): Promise<number> {
   const [row] = await db
@@ -54,4 +54,28 @@ export async function listMemberIds(householdId: string): Promise<string[]> {
     .where(eq(householdMembers.householdId, householdId))
     .orderBy(asc(householdMembers.joinedAt), asc(householdMembers.userId));
   return rows.map((r) => r.userId);
+}
+
+/** A user id in a request body must belong to this household. */
+export async function assertMember(
+  householdId: string,
+  userId: unknown,
+  field: string,
+): Promise<void> {
+  if (typeof userId !== "string" || !userId) return;
+  const [m] = await db
+    .select({ u: householdMembers.userId })
+    .from(householdMembers)
+    .where(
+      and(
+        eq(householdMembers.householdId, householdId),
+        eq(householdMembers.userId, userId),
+      ),
+    )
+    .limit(1);
+  if (!m) {
+    throw new ValidationError("Invalid reference", {
+      [field]: ["Not a member of this household"],
+    });
+  }
 }
