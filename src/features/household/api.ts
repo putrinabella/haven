@@ -1,6 +1,11 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { sessionKeys } from "@/shared/hooks/use-session";
+import {
+  activeHousehold,
+  sessionKeys,
+  useHouseholds,
+  useMe,
+} from "@/shared/hooks/use-session";
 import { api } from "@/shared/service/api";
 
 export interface Member {
@@ -104,4 +109,28 @@ export function useAcceptInvite() {
         .invalidateQueries({ queryKey: sessionKeys.households })
         .then(() => qc.invalidateQueries()),
   });
+}
+
+/**
+ * Members of the active household as select options plus a name lookup, for "who" fields
+ * (bill responsible, income receiver, chore turn).
+ */
+export function useMemberOptions() {
+  const { data: households } = useHouseholds();
+  const { data: me } = useMe();
+  const { data: members } = useMembers(activeHousehold(households)?.id);
+  const nameOf = (userId: string | null | undefined) => {
+    if (!userId) return "Berdua";
+    if (userId === me?.id) return "Kamu";
+    return members?.find((m) => m.userId === userId)?.displayName ?? "Pasangan";
+  };
+  return {
+    me: me?.id,
+    members: members ?? [],
+    nameOf,
+    options: (members ?? []).map((m) => ({
+      value: m.userId,
+      label: nameOf(m.userId),
+    })),
+  };
 }
