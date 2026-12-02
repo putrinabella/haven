@@ -341,7 +341,7 @@ export function PocketsTab() {
                   key={p.id}
                   type="button"
                   onClick={() => full && ed.edit(full)}
-                  className="tap hv-card p-4 text-left"
+                  className="tap hv-card flex flex-col p-4 text-left"
                 >
                   <IconTile
                     slug={p.iconSlug}
