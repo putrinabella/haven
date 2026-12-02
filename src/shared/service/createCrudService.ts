@@ -4,7 +4,7 @@ import type { ApiResponse, PaginatedMeta, PaginatedParams, PaginatedResponse } f
 
 /**
  * Typed browser client for a standard REST resource under /api/v1:
- *   GET /x?page&size&q  GET /x/{id}  POST /x  PUT /x/{id}  DELETE /x/{id}
+ *   GET /x?page&size&search  GET /x/{id}  POST /x  PATCH /x/{id}  DELETE /x/{id}
  * Plain fetches, no Next data-cache options: the data is per user/household, so caching belongs
  * to TanStack Query on the client, never to a shared server-side fetch cache.
  */
@@ -51,7 +51,7 @@ export function createCrudService<T>(basePath: string) {
     },
 
     async update(id: string, payload: Partial<T>): Promise<T> {
-      const json = await apiFetch<ApiResponse<T>>(itemPath(id), { method: "PUT", body: JSON.stringify(payload) });
+      const json = await apiFetch<ApiResponse<T>>(itemPath(id), { method: "PATCH", body: JSON.stringify(payload) });
       return json.data;
     },
 

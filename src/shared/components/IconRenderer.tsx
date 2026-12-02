@@ -12,7 +12,9 @@ let icons: IconMap | null = null;
 let pending: Promise<IconMap> | null = null;
 
 function loadIcons(): Promise<IconMap> {
-  pending ??= import("@phosphor-icons/react").then((mod) => (icons = mod as unknown as IconMap));
+  pending ??= import("@phosphor-icons/react").then(
+    (mod) => (icons = mod as unknown as IconMap),
+  );
   return pending;
 }
 
@@ -23,8 +25,22 @@ interface IconRendererProps {
   weight?: IconProps["weight"];
 }
 
-export default function IconRenderer({ name, size = 20, className = "", weight = "bold" }: IconRendererProps) {
-  const [Icon, setIcon] = useState<ComponentType<IconProps> | null>(() => icons?.[name] ?? null);
+/** The API stores kebab-case slugs ("list-checks"); Phosphor exports PascalCase ("ListChecks"). */
+const toExportName = (name: string) =>
+  /^[a-z]/.test(name) || name.includes("-")
+    ? name.replace(/(^|-)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase())
+    : name;
+
+export default function IconRenderer({
+  name: rawName,
+  size = 20,
+  className = "",
+  weight = "bold",
+}: IconRendererProps) {
+  const name = toExportName(rawName);
+  const [Icon, setIcon] = useState<ComponentType<IconProps> | null>(
+    () => icons?.[name] ?? null,
+  );
 
   useEffect(() => {
     let active = true;
@@ -36,6 +52,12 @@ export default function IconRenderer({ name, size = 20, className = "", weight =
     };
   }, [name]);
 
-  if (!Icon) return <span aria-hidden style={{ width: size, height: size, display: "inline-block" }} />;
+  if (!Icon)
+    return (
+      <span
+        aria-hidden
+        style={{ width: size, height: size, display: "inline-block" }}
+      />
+    );
   return <Icon size={size} className={className} weight={weight} />;
 }

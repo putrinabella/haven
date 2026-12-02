@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { baseColumns } from "./columns";
 
 export const notes = pgTable("notes", {
@@ -160,4 +160,29 @@ export const activityLog = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("activity_log_household_created_idx").on(t.householdId, t.createdAt)],
+);
+
+/**
+ * Web Push subscriptions: one row per installed browser/device of a user. The endpoint is the device's
+ * push address (unique); p256dh and auth are its encryption keys. `timeZone` comes from the device, so
+ * the daily digest is built for the user's own "today". Rows are deleted when the push service answers
+ * 404/410 (the device unsubscribed or the app was removed).
+ */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    /** Household the digest is built for (the active one when the device subscribed). */
+    householdId: uuid("household_id").references(() => households.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    timeZone: varchar("time_zone", { length: 64 }).default("UTC").notNull(),
+    userAgent: varchar("user_agent", { length: 300 }),
+    /** Local date of the last daily digest sent to this device (one digest per day). */
+    lastDigestOn: date("last_digest_on"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
 );

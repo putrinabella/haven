@@ -6,6 +6,7 @@ import { headsUpBody } from "@/features/cycle/validation";
 import { recordActivity } from "@/server/activity";
 import { ConflictError } from "@/server/errors";
 import { listMemberIds } from "@/server/households";
+import { notifyUsers } from "@/server/push";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 
@@ -37,5 +38,7 @@ export const POST = defineRoute({ name: "cycle.headsUp", auth: "household", body
   for (const userId of partners) {
     await recordActivity(household, { kind: "cycle.headsUp", title, iconSlug: "heart", visibleTo: userId });
   }
+  // Push to the partner's devices too (same short text, nothing more). Failures never block the heads-up.
+  await notifyUsers(partners, { title: "Haven · gentle heads-up", body: title, url: "/cycle?tab=guide", tag: `heads-up-${sentFor}` });
   return { sentFor, daysUntilNextPeriod: days, notified: partners.length };
 });
