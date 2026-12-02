@@ -1,0 +1,425 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
+import { eventFields, useLifeCrud } from "@/features/life/api";
+import { PHASES, type Phase } from "@/features/cycle/api";
+import { useApi } from "@/shared/hooks/use-resource";
+import { useToday } from "@/shared/hooks/use-today";
+import { FormSheet } from "@/shared/ui/form";
+import { Chip, QueryView } from "@/shared/ui/kit";
+import { formatMoney } from "@/shared/utils/format";
+
+/* One month of everything dated across modules (GET /api/v1/calendar), with layer filters. */
+
+type Layer =
+  | "events"
+  | "memories"
+  | "food"
+  | "meals"
+  | "pantry"
+  | "beauty"
+  | "bills"
+  | "income"
+  | "money"
+  | "goals"
+  | "tasks"
+  | "chores"
+  | "assets"
+  | "cycle"
+  | "intimacy";
+
+interface Item {
+  date: string;
+  layer: Layer;
+  type: string;
+  id: string | null;
+  title: string;
+  amount?: string;
+  total?: string;
+  currency?: string;
+  count?: number;
+  paid?: boolean;
+  received?: boolean;
+  done?: boolean;
+  yearsSince?: number | null;
+  /* cycle days */
+  cycleDay?: number;
+  phase?: Phase;
+  isPeriod?: boolean;
+  isFertile?: boolean;
+  isProjected?: boolean;
+}
+
+/** Filter groups shown as chips (like the prototype), each covering one or more API layers. */
+const GROUPS: { key: string; label: string; color: string; layers: Layer[] }[] =
+  [
+    { key: "event", label: "Event", color: "#3F6B47", layers: ["events"] },
+    {
+      key: "money",
+      label: "Uang",
+      color: "#8A6420",
+      layers: ["bills", "income", "money", "goals"],
+    },
+    {
+      key: "task",
+      label: "Tugas",
+      color: "#C86D51",
+      layers: ["tasks", "chores"],
+    },
+    {
+      key: "food",
+      label: "Makanan",
+      color: "#E39B7B",
+      layers: ["food", "meals", "pantry"],
+    },
+    { key: "memory", label: "Memori", color: "#D4A359", layers: ["memories"] },
+    { key: "skin", label: "Skincare", color: "#68706A", layers: ["beauty"] },
+    { key: "asset", label: "Aset", color: "#5B6F8A", layers: ["assets"] },
+    { key: "love", label: "Intim", color: "#B5546F", layers: ["intimacy"] },
+  ];
+const colorOf = (layer: Layer) =>
+  GROUPS.find((g) => g.layers.includes(layer))?.color ?? "#68706A";
+
+const HREF: Partial<Record<Layer, string>> = {
+  events: "/life?tab=events",
+  memories: "/life?tab=mem",
+  tasks: "/life?tab=todo",
+  food: "/food?tab=log",
+  meals: "/food?tab=plan",
+  pantry: "/food?tab=pantry",
+  beauty: "/beauty?tab=stock",
+  bills: "/finance?tab=bills",
+  income: "/finance?tab=money",
+  money: "/finance?tab=tx",
+  goals: "/finance?tab=savings",
+  chores: "/finance?tab=chores",
+  assets: "/assets",
+  intimacy: "/cycle?tab=log",
+};
+
+function describe(i: Item): { title: string; sub?: string } {
+  switch (i.layer) {
+    case "bills":
+      return {
+        title: i.title,
+        sub: `Tagihan ${formatMoney(i.amount)}${i.paid ? " · lunas" : ""}`,
+      };
+    case "income":
+      return {
+        title: i.title,
+        sub: `Pemasukan ${formatMoney(i.amount)}${i.received ? " · diterima" : ""}`,
+      };
+    case "money":
+      return {
+        title: i.type === "income" ? "Pemasukan" : "Pengeluaran",
+        sub: `${formatMoney(i.total, i.currency)} · ${i.count} transaksi`,
+      };
+    case "goals":
+      return { title: `Target tabungan: ${i.title}` };
+    case "assets":
+      return i.type === "warranty_ends"
+        ? { title: `Garansi habis: ${i.title.replace(/ warranty ends$/, "")}` }
+        : { title: `Servis: ${i.title.replace(/ service$/, "")}` };
+    case "pantry":
+      return { title: `${i.title} kedaluwarsa` };
+    case "beauty":
+      return { title: `${i.title} lewat masa pakai` };
+    case "meals":
+      return { title: `Menu: ${i.title}` };
+    case "chores":
+      return { title: `Giliran: ${i.title}` };
+    case "intimacy":
+      return { title: "Momen intim" };
+    case "events":
+      return {
+        title: i.yearsSince ? `${i.title} (${i.yearsSince} th)` : i.title,
+      };
+    case "tasks":
+      return { title: i.title, sub: i.done ? "Selesai" : "Tenggat" };
+    default:
+      return { title: i.title };
+  }
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const ymd = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const WEEK = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+
+export function CalendarScreen() {
+  const { today, tz } = useToday();
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState(today);
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [adding, setAdding] = useState(false);
+  const events = useLifeCrud("/life/events");
+
+  const base = new Date(`${today}T00:00:00`);
+  const first = new Date(base.getFullYear(), base.getMonth() + offset, 1);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
+  const from = ymd(first);
+  const to = ymd(last);
+  const cal = useApi<{ items: Item[] }>(
+    ["calendar"],
+    "/calendar",
+    { from, to, today, tz },
+    { keepPrevious: true },
+  );
+
+  const lead = (first.getDay() + 6) % 7; // Monday first
+  const cells = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: last.getDate() }, (_, i) =>
+      ymd(new Date(first.getFullYear(), first.getMonth(), i + 1)),
+    ),
+  ];
+
+  const visible = (i: Item) =>
+    i.layer === "cycle" ||
+    !GROUPS.some((g) => hidden[g.key] && g.layers.includes(i.layer));
+  const items = (cal.data?.items ?? []).filter(visible);
+  const byDay = new Map<string, Item[]>();
+  for (const i of items) byDay.set(i.date, [...(byDay.get(i.date) ?? []), i]);
+  const cycleOf = (day: string) =>
+    byDay.get(day)?.find((i) => i.layer === "cycle");
+  const dayItems = (byDay.get(selected) ?? []).filter(
+    (i) => i.layer !== "cycle",
+  );
+  const selCycle = cycleOf(selected);
+
+  const shift = (n: number) => {
+    setOffset(offset + n);
+    const d = new Date(base.getFullYear(), base.getMonth() + offset + n, 1);
+    setSelected(offset + n === 0 ? today : ymd(d));
+  };
+
+  return (
+    <div className="fade-in lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div>
+        <div className="hv-card p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => shift(-1)}
+              className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+              aria-label="Bulan sebelumnya"
+            >
+              <CaretLeftIcon className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => (setOffset(0), setSelected(today))}
+              className="text-base font-extrabold"
+            >
+              {first.toLocaleDateString("id-ID", {
+                month: "long",
+                year: "numeric",
+              })}
+            </button>
+            <button
+              type="button"
+              onClick={() => shift(1)}
+              className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+              aria-label="Bulan berikutnya"
+            >
+              <CaretRightIcon className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate">
+            {WEEK.map((w) => (
+              <span key={w}>{w}</span>
+            ))}
+          </div>
+          <div
+            className={`mt-1 grid grid-cols-7 gap-1 ${cal.isFetching && !cal.data ? "animate-pulse" : ""}`}
+          >
+            {cells.map((day, i) => {
+              if (!day) return <span key={`x${i}`} />;
+              const c = cycleOf(day);
+              const dots = [
+                ...new Set(
+                  (byDay.get(day) ?? [])
+                    .filter((x) => x.layer !== "cycle")
+                    .map((x) => colorOf(x.layer)),
+                ),
+              ].slice(0, 3);
+              const sel = day === selected;
+              const bg = sel
+                ? "#3F6B47"
+                : c?.isPeriod
+                  ? "#F6E0D8"
+                  : c?.isFertile
+                    ? "#DDE6D3"
+                    : "transparent";
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => setSelected(day)}
+                  className={`tap flex aspect-square flex-col lg:aspect-auto lg:h-14 items-center justify-center rounded-2xl text-sm font-bold ${day === today && !sel ? "ring-2 ring-forest" : ""} ${c?.isProjected && c.isPeriod && !sel ? "border border-dashed border-terra/60" : ""}`}
+                  style={{ background: bg, color: sel ? "#fff" : undefined }}
+                  aria-label={day}
+                  aria-pressed={sel}
+                >
+                  {Number(day.slice(8))}
+                  <span className="mt-0.5 flex h-1.5 gap-0.5">
+                    {dots.map((col) => (
+                      <i
+                        key={col}
+                        className="h-1.5 w-1.5 rounded-full"
+                        style={{ background: sel ? "#fff" : col }}
+                      />
+                    ))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate">
+            <span className="flex items-center gap-1">
+              <i className="h-2.5 w-2.5 rounded-full bg-blush" /> Haid
+            </span>
+            <span className="flex items-center gap-1">
+              <i
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: "#DDE6D3" }}
+              />{" "}
+              Masa subur
+            </span>
+          </div>
+        </div>
+        <div className="hs mt-3 flex gap-2 pb-1">
+          {GROUPS.map((g) => (
+            <button
+              key={g.key}
+              type="button"
+              onClick={() => setHidden({ ...hidden, [g.key]: !hidden[g.key] })}
+              className={`tap flex flex-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${hidden[g.key] ? "border-line bg-surf text-slate/60 line-through" : "border-line bg-surf text-ink"}`}
+            >
+              <i
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ background: hidden[g.key] ? "#E8E6DF" : g.color }}
+              />
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-4 lg:mt-0">
+        <div className="mb-2.5 flex items-center justify-between">
+          <h2 className="text-base font-extrabold">
+            {selected === today
+              ? "Hari ini"
+              : new Date(`${selected}T00:00:00`).toLocaleDateString("id-ID", {
+                  weekday: "long",
+                  day: "numeric",
+                  month: "long",
+                })}
+          </h2>
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="tap inline-flex items-center gap-1 text-xs font-bold text-forest"
+          >
+            <PlusIcon className="h-3.5 w-3.5" weight="bold" /> Acara
+          </button>
+        </div>
+        {selCycle?.phase && (
+          <div
+            className="hv-card mb-2.5 flex items-center gap-3 p-3"
+            style={{ background: PHASES[selCycle.phase].bg }}
+          >
+            <b
+              className="text-sm"
+              style={{ color: PHASES[selCycle.phase].color }}
+            >
+              Hari ke-{selCycle.cycleDay} · {PHASES[selCycle.phase].name}
+            </b>
+            {selCycle.isPeriod && (
+              <Chip className="bg-white/70 text-terra">
+                Haid{selCycle.isProjected ? " (perkiraan)" : ""}
+              </Chip>
+            )}
+            {selCycle.isFertile && (
+              <Chip className="bg-white/70 text-forest">Subur</Chip>
+            )}
+          </div>
+        )}
+        <QueryView query={cal} rows={2}>
+          {() =>
+            dayItems.length ? (
+              <div className="hv-card divide-y divide-line">
+                {dayItems.map((i, k) => {
+                  const d = describe(i);
+                  const href = HREF[i.layer];
+                  const body = (
+                    <>
+                      <i
+                        className="h-2.5 w-2.5 flex-none rounded-full"
+                        style={{ background: colorOf(i.layer) }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <b
+                          className={`block truncate text-sm ${i.done || i.paid ? "strike" : ""}`}
+                        >
+                          {d.title}
+                        </b>
+                        {d.sub && (
+                          <span className="text-xs text-slate">{d.sub}</span>
+                        )}
+                      </span>
+                      {href && (
+                        <CaretRightIcon className="h-4 w-4 flex-none text-slate" />
+                      )}
+                    </>
+                  );
+                  return href ? (
+                    <Link
+                      key={`${i.layer}${i.id}${k}`}
+                      href={href}
+                      className="tap flex items-center gap-3 p-3.5"
+                    >
+                      {body}
+                    </Link>
+                  ) : (
+                    <div
+                      key={`${i.layer}${k}`}
+                      className="flex items-center gap-3 p-3.5"
+                    >
+                      {body}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="py-8 text-center text-sm text-slate">
+                Tidak ada apa-apa di hari ini.
+              </p>
+            )
+          }
+        </QueryView>
+      </div>
+      <FormSheet
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Acara baru"
+        fields={eventFields}
+        initial={{ date: selected, category: "other", repeatsYearly: false }}
+        onSubmit={(v) => {
+          const { date, time, ...rest } = v;
+          return events
+            .create({
+              ...rest,
+              startsAt: new Date(
+                `${date}T${(time as string) || "00:00"}`,
+              ).toISOString(),
+              isAllDay: !time,
+            })
+            .then(() => events.refresh());
+        }}
+      />
+    </div>
+  );
+}
