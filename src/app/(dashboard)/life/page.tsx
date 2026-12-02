@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/shared/layout/ComingSoon";
+import { LifeScreen } from "@/features/life/components/LifeScreen";
 
 export const metadata: Metadata = { title: "Life" };
 
 export default function Page() {
-  return (
-    <ComingSoon
-      section="/life"
-      note="To-do, buy list, agenda, catatan dan kenangan. Tampilan menyusul."
-    />
-  );
+  return <LifeScreen />;
 }
