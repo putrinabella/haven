@@ -17,7 +17,7 @@ import {
   WarningIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import IconRenderer from "@/shared/components/IconRenderer";
+import { ActivityList } from "./ActivityList";
 import { ShellSkeleton } from "@/shared/layout/HouseholdGate";
 import { InstallCard } from "@/shared/pwa/InstallCard";
 import {
@@ -26,7 +26,6 @@ import {
   monthName,
   percent,
   relativeDays,
-  timeAgo,
 } from "@/shared/utils/format";
 import { useHome, type HomeData } from "../api";
 import { TaskSnapshot } from "./TaskSnapshot";
@@ -70,7 +69,14 @@ export function HomeScreen() {
         />
         <TaskSnapshot tasks={data.tasks} />
         <BeautyMini beauty={data.beauty} />
-        <Section title="Recent Activity" />
+        <Section
+          title="Recent Activity"
+          action={
+            <Link href="/activity" className="text-xs font-bold text-forest">
+              Lihat semua
+            </Link>
+          }
+        />
         <Activity items={data.activity} />
       </div>
     </div>
@@ -451,30 +457,5 @@ function Activity({ items }: { items: HomeData["activity"] }) {
         Belum ada aktivitas. Mulai catat sesuatu!
       </div>
     );
-  return (
-    <div className="hv-card space-y-4 p-4">
-      {items.map((a) => (
-        <div key={a.id} className="flex items-center gap-3">
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-sage/50 text-forest">
-            <IconRenderer
-              name={a.iconSlug || "sparkle"}
-              size={16}
-              weight="regular"
-            />
-          </span>
-          <span className="min-w-0 flex-1 text-sm font-medium">
-            {a.title}
-            {a.actorName && (
-              <span className="block text-[11px] text-slate">
-                {a.actorName}
-              </span>
-            )}
-          </span>
-          <span className="flex-none text-[11px] text-slate">
-            {timeAgo(a.createdAt)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+  return <ActivityList items={items} />;
 }

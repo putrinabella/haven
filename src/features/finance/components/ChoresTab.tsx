@@ -1,12 +1,21 @@
 "use client";
-import { CheckIcon, ScalesIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  ScalesIcon,
+} from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/api";
 import { useCrud, useEditor } from "@/shared/hooks/use-resource";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
-import { relativeDays } from "@/shared/utils/format";
-import { useChoreBalance, useChores, type Chore } from "../api";
+import { formatDay, relativeDays } from "@/shared/utils/format";
+import {
+  useChoreBalance,
+  useChoreHistory,
+  useChores,
+  type Chore,
+} from "../api";
 import { choreFields } from "./forms";
 
 const minusDays = (day: string, n: number) => {
@@ -23,6 +32,7 @@ export function ChoresTab() {
   const { options, nameOf, me } = useMemberOptions();
   const crud = useCrud("/life/chores", ["life", "finance"]);
   const ed = useEditor<Chore>();
+  const history = useChoreHistory();
 
   return (
     <>
@@ -109,6 +119,44 @@ export function ChoresTab() {
                   className="tap grid h-9 w-9 flex-none place-items-center rounded-full bg-sage/60 text-forest"
                 >
                   <CheckIcon className="h-4 w-4" weight="bold" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </QueryView>
+      <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">Riwayat</h3>
+      <QueryView query={history} rows={2} empty="Belum ada tugas yang selesai.">
+        {(rows) => (
+          <div className="hv-card divide-y divide-line">
+            {rows.map((h) => (
+              <div key={h.id} className="flex items-center gap-3 p-3.5">
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-sm">{h.choreName}</b>
+                  <span className="text-xs text-slate">
+                    {h.doneByName ?? nameOf(h.doneBy)} · {formatDay(h.doneOn)} ·
+                    +{h.points} poin
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Batalkan: ${h.choreName}`}
+                  onClick={() => {
+                    if (
+                      confirm(
+                        `Batalkan "${h.choreName}" (${formatDay(h.doneOn)})? Poinnya ikut dihapus.`,
+                      )
+                    )
+                      void crud.action(
+                        "DELETE",
+                        `/completions/${h.id}`,
+                        undefined,
+                        "Dibatalkan",
+                      );
+                  }}
+                  className="tap flex flex-none items-center gap-1 rounded-full border border-line bg-surf px-3 py-1.5 text-xs font-bold text-slate"
+                >
+                  <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" /> Batal
                 </button>
               </div>
             ))}

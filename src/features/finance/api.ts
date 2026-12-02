@@ -197,6 +197,15 @@ export interface Chore {
   nextDueOn: string;
   daysUntilDue: number;
 }
+export interface ChoreDone {
+  id: string;
+  choreId: string;
+  choreName: string;
+  doneBy: string;
+  doneByName: string | null;
+  doneOn: string;
+  points: number;
+}
 export interface ChoreBalance {
   total: number;
   members: { userId: string; points: number; share: number }[];
@@ -280,6 +289,11 @@ export function useChoreBalance(from: string, to: string) {
     { from, to },
   );
 }
+
+export const useChoreHistory = () =>
+  useApi<ChoreDone[]>(["life", "chores", "history"], "/life/chores/history", {
+    limit: 15,
+  });
 
 /** Writes refresh finance and life (chores live under /life). */
 export const useFinanceCrud = (path: string) =>

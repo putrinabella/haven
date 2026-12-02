@@ -1,5 +1,10 @@
 "use client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useToday } from "@/shared/hooks/use-today";
 import type { Reminder } from "@/shared/hooks/use-session";
 import { api } from "@/shared/service/api";
@@ -89,6 +94,23 @@ export interface HomeData {
     createdAt: string;
   }[];
 }
+
+export type ActivityEntry = HomeData["activity"][number];
+
+const PAGE = 30;
+/** GET /api/v1/activity, newest first, paged by the last entry's createdAt. */
+export const useActivity = () =>
+  useInfiniteQuery({
+    queryKey: ["activity"],
+    queryFn: ({ pageParam }) =>
+      api.get<ActivityEntry[]>("/activity", {
+        limit: PAGE,
+        ...(pageParam ? { before: pageParam } : {}),
+      }),
+    initialPageParam: "",
+    getNextPageParam: (last) =>
+      last.length === PAGE ? last[last.length - 1]!.createdAt : undefined,
+  });
 
 export const homeKeys = {
   all: ["home"] as const,

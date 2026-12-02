@@ -122,6 +122,7 @@ const TITLES: Record<string, string> = {
   "/life": "Life",
   "/assets": "Aset",
   "/settings": "Pengaturan",
+  "/activity": "Aktivitas",
 };
 
 /** "/finance/bills/123" -> "/finance" */
