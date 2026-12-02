@@ -65,7 +65,7 @@ Rules of thumb:
 REST under `/api/v1`, household scoped. Home, Calendar, Cycle, Finance (accounts, pockets, private money, bills,
 income plans, "our money" overview, goals), Beauty, Food (logs, places, recipes, pantry, meal plan), Life (tasks,
 buy list, events, notes, memories, chores), Assets (QR label codes, warranty, services), reminders, search and
-activity feed. Endpoints, privacy rules and known gaps: [docs/architecture.md](docs/architecture.md).
+activity feed. Endpoints, privacy rules and known gaps: [docs/architecture.md](docs/architecture.md). Every endpoint by screen: [docs/api-reference.html](docs/api-reference.html) (open in a browser).
 Date-dependent endpoints take the client's `today` (YYYY-MM-DD) and `tz` (IANA zone).
 
 Migration `0002_feature_modules` creates all feature tables. Run it on a fresh database; one that was set up with
