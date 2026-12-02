@@ -50,7 +50,10 @@ function CreateHousehold() {
     <form onSubmit={submit}>
       <div
         className="rounded-[28px] p-6 text-white"
-        style={{ background: "linear-gradient(150deg,#4A7A52,#2F5237)" }}
+        style={{
+          background:
+            "linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
+        }}
       >
         <HouseIcon className="h-8 w-8" />
         <h2 className="mt-3 text-2xl font-extrabold">

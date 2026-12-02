@@ -5,6 +5,7 @@ import { MembersCard } from "@/features/household/components/MembersCard";
 import { useLogout } from "@/shared/hooks/use-logout";
 import { InstallCard } from "@/shared/pwa/InstallCard";
 import { NotificationsCard } from "@/shared/pwa/NotificationsCard";
+import { AppearanceCard } from "./AppearanceCard";
 import { ProfileCard } from "./ProfileCard";
 import { ReminderPrefsCard } from "./ReminderPrefsCard";
 
@@ -14,6 +15,9 @@ export function SettingsScreen() {
     <div className="fade-in mx-auto max-w-2xl space-y-3">
       <h3 className="mt-2 text-[15px] font-extrabold">Profil</h3>
       <ProfileCard />
+
+      <h3 className="pt-3 text-[15px] font-extrabold">Tampilan</h3>
+      <AppearanceCard />
 
       <h3 className="pt-3 text-[15px] font-extrabold">Aplikasi</h3>
       <InstallCard />

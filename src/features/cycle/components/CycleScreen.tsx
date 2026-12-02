@@ -146,7 +146,12 @@ function Setup() {
   return (
     <div className="fade-in mx-auto max-w-md">
       <div className="hv-card mt-4 flex flex-col items-center p-6 text-center">
-        <IconTile slug="flower" bg="#F6E0D8" fg="#C86D51" size="lg" />
+        <IconTile
+          slug="flower"
+          bg="var(--color-blush)"
+          fg="var(--color-terra)"
+          size="lg"
+        />
         <h2 className="mt-3 text-lg font-extrabold">Pantau siklus berdua</h2>
         <p className="mt-1 text-sm text-slate">
           Yang mengisi data haid adalah yang dipantau siklusnya. Pasangan
@@ -240,7 +245,7 @@ function PhaseCard({ data }: { data: TodayData }) {
             cy="18"
             r="15.915"
             fill="none"
-            stroke={p.color}
+            style={{ stroke: p.color }}
             strokeWidth="3.2"
             strokeLinecap="round"
             strokeDasharray={`${pct} ${100 - pct}`}
@@ -599,7 +604,12 @@ function Periods({ subject }: { subject: boolean }) {
                   onClick={() => ed.edit(p)}
                   className="tap flex w-full items-center gap-3 p-3 text-left"
                 >
-                  <IconTile slug="drop" size="sm" bg="#F6E0D8" fg="#C86D51" />
+                  <IconTile
+                    slug="drop"
+                    size="sm"
+                    bg="var(--color-blush)"
+                    fg="var(--color-terra)"
+                  />
                   <span className="flex-1 text-sm font-semibold">
                     {formatDay(p.startedOn, true)}
                     {p.endedOn && ` – ${formatDay(p.endedOn)}`}

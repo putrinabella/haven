@@ -151,7 +151,7 @@ function Hero({ data }: { data: HomeData }) {
       className="rounded-[28px] p-5 text-white"
       style={{
         background:
-          "radial-gradient(circle at 92% 10%,rgba(255,255,255,.18) 0 13%,transparent 14%),radial-gradient(circle at 78% 95%,rgba(199,214,189,.28) 0 11%,transparent 12%),linear-gradient(150deg,#4A7A52,#2F5237)",
+          "radial-gradient(circle at 92% 10%,rgba(255,255,255,.18) 0 13%,transparent 14%),radial-gradient(circle at 78% 95%,rgba(199,214,189,.28) 0 11%,transparent 12%),linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
       }}
     >
       <p className="text-xs font-semibold text-white/70">
@@ -182,7 +182,7 @@ function Hero({ data }: { data: HomeData }) {
         <i
           style={{
             width: `${percent(budget.spent, budget.amount)}%`,
-            background: "#C7D6BD",
+            background: "var(--color-sage)",
           }}
         />
       </div>
@@ -230,10 +230,34 @@ const SHORTCUTS: [
   bg: string,
   fg: string,
 ][] = [
-  ["Beauty", SparkleIcon, "/beauty", "#F6E0D8", "#C86D51"],
-  ["Food", ForkKnifeIcon, "/food", "#F3E6CC", "#8A6420"],
-  ["Buy List", BasketIcon, "/life?tab=buy", "#DDE6D3", "#3F6B47"],
-  ["Notes", NotePencilIcon, "/life?tab=notes", "#E9ECE6", "#68706A"],
+  [
+    "Beauty",
+    SparkleIcon,
+    "/beauty",
+    "var(--color-blush)",
+    "var(--color-terra)",
+  ],
+  [
+    "Food",
+    ForkKnifeIcon,
+    "/food",
+    "var(--color-butter)",
+    "var(--color-gold-ink)",
+  ],
+  [
+    "Buy List",
+    BasketIcon,
+    "/life?tab=buy",
+    "var(--color-mint)",
+    "var(--color-forest)",
+  ],
+  [
+    "Notes",
+    NotePencilIcon,
+    "/life?tab=notes",
+    "var(--color-mist)",
+    "var(--color-slate)",
+  ],
 ];
 
 function Shortcuts() {
@@ -265,26 +289,26 @@ const PHASE: Record<
   menstrual: {
     name: "Menstrual",
     Icon: DropIcon,
-    color: "#C86D51",
-    bg: "#F6E0D8",
+    color: "var(--color-terra)",
+    bg: "var(--color-blush)",
   },
   follicular: {
     name: "Follicular",
     Icon: PlantIcon,
-    color: "#3F6B47",
-    bg: "#DDE6D3",
+    color: "var(--color-forest)",
+    bg: "var(--color-mint)",
   },
   ovulation: {
     name: "Ovulasi",
     Icon: SunIcon,
-    color: "#D4A359",
-    bg: "#F3E6CC",
+    color: "var(--color-gold)",
+    bg: "var(--color-butter)",
   },
   luteal: {
     name: "Luteal",
     Icon: MoonStarsIcon,
-    color: "#68706A",
-    bg: "#E9ECE6",
+    color: "var(--color-slate)",
+    bg: "var(--color-mist)",
   },
 };
 
@@ -295,8 +319,8 @@ function CycleMini({ cycle }: { cycle: HomeData["cycle"] }) {
       <MiniCard
         href="/cycle"
         icon={DropIcon}
-        iconBg="#F6E0D8"
-        iconFg="#C86D51"
+        iconBg="var(--color-blush)"
+        iconFg="var(--color-terra)"
         title="Mulai pantau siklus"
         sub="Prediksi haid dan panduan untuk pasangan"
       />
@@ -338,8 +362,8 @@ function DinnerMini({ dinner }: { dinner: HomeData["dinner"] }) {
     <MiniCard
       href="/food?tab=plan"
       icon={CookingPotIcon}
-      iconBg="#F3E6CC"
-      iconFg="#D4A359"
+      iconBg="var(--color-butter)"
+      iconFg="var(--color-gold)"
       eyebrow="Makan malam hari ini"
       title={
         dinner
@@ -418,7 +442,7 @@ function MoneyMini({ data }: { data: HomeData }) {
       href="/finance?tab=money"
       icon={WalletIcon}
       iconBg="rgba(199,214,189,.5)"
-      iconFg="#3F6B47"
+      iconFg="var(--color-forest)"
       title="Dana rumah dan uang saku"
       sub={`Sisa anggaran ${formatMoney(left, budget.currency)} · pemasukan ${formatMoney(money.incomeReceived, money.currency)} dari ${formatMoney(money.incomeExpected, money.currency)}`}
     />

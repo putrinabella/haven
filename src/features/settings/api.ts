@@ -1,5 +1,6 @@
 "use client";
 import { useApi, useCrud } from "@/shared/hooks/use-resource";
+import type { Look } from "@/shared/theme/look";
 
 /* Client types and hooks for /api/v1/me/profile and /api/v1/me/settings. */
 
@@ -19,7 +20,7 @@ export type ReminderKind =
   | "pantry"
   | "assets"
   | "chores";
-export interface Settings {
+export interface Settings extends Look {
   notificationsEnabled: boolean;
   reminders: Record<ReminderKind, boolean>;
 }

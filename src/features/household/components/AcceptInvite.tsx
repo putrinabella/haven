@@ -18,7 +18,10 @@ export function AcceptInvite({ token, name }: { token: string; name: string }) {
     <div className="fade-in">
       <div
         className="rounded-[28px] p-6 text-white"
-        style={{ background: "linear-gradient(150deg,#4A7A52,#2F5237)" }}
+        style={{
+          background:
+            "linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
+        }}
       >
         <HeartIcon className="h-8 w-8" weight="fill" />
         <h1 className="mt-3 text-2xl font-extrabold">Kamu diundang ke Haven</h1>

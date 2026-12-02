@@ -64,7 +64,7 @@ export function Bar({
       <i
         style={{
           width: `${Math.max(0, Math.min(100, pct))}%`,
-          background: color ?? "#3F6B47",
+          background: color ?? "var(--color-forest)",
         }}
       />
     </div>
@@ -76,7 +76,7 @@ export function IconTile({
   slug,
   fallback = "circle",
   bg = "rgba(199,214,189,.5)",
-  fg = "#3F6B47",
+  fg = "var(--color-forest)",
   size = "md",
 }: {
   slug?: string | null;

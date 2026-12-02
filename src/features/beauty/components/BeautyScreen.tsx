@@ -139,7 +139,9 @@ function StockTab() {
                           className="mt-3"
                           pct={pct}
                           color={
-                            left !== null && left < 30 ? "#C86D51" : undefined
+                            left !== null && left < 30
+                              ? "var(--color-terra)"
+                              : undefined
                           }
                         />
                         <p className="mt-1.5 text-[11px] text-slate">
@@ -370,7 +372,7 @@ function WishlistTab() {
                   <IconTile
                     slug={CATEGORIES[w.category][1]}
                     bg="transparent"
-                    fg="#C86D51"
+                    fg="var(--color-terra)"
                     size="lg"
                   />
                 </span>

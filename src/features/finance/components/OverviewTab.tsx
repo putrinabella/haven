@@ -103,7 +103,10 @@ function NetBalance({ summary }: { summary: Summary }) {
   return (
     <div
       className="rounded-[28px] p-5 text-white"
-      style={{ background: "linear-gradient(150deg,#4A7A52,#2F5237)" }}
+      style={{
+        background:
+          "linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
+      }}
     >
       <p className="text-xs font-semibold text-white/70">Total net balance</p>
       {rows.length ? (
@@ -141,7 +144,7 @@ function Donut({ items }: { items: Summary["expenseByCategory"] }) {
           cy="18"
           r="15.915"
           fill="none"
-          stroke="#EFEDE4"
+          style={{ stroke: "var(--color-track)" }}
           strokeWidth="5"
         />
         {items.map((x, i) => {

@@ -29,6 +29,7 @@ export function SubTabs({ section }: { section: string }) {
   if (!tabs.length) return null;
   return (
     <div
+      id="hv-subnav"
       className="sticky z-20 -mx-5 mb-3 bg-ivory/95 backdrop-blur md:-mx-8"
       style={{ top: "calc(env(safe-area-inset-top, 0px) + 70px)" }}
     >

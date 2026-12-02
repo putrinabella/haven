@@ -77,12 +77,12 @@ export function BillsTab() {
                         fallback="receipt"
                         bg={
                           status === "overdue" || status === "due_today"
-                            ? "#F6E0D8"
+                            ? "var(--color-blush)"
                             : undefined
                         }
                         fg={
                           status === "overdue" || status === "due_today"
-                            ? "#C86D51"
+                            ? "var(--color-terra)"
                             : undefined
                         }
                       />

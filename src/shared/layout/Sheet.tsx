@@ -31,7 +31,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
       className="haven-sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 backdrop:bg-ink/45 md:m-auto md:max-w-lg"
     >
       <div
-        className="max-h-[85dvh] overflow-y-auto rounded-t-[28px] bg-ivory p-5 md:rounded-[28px]"
+        className="hv-sheet-panel max-h-[85dvh] overflow-y-auto rounded-t-[28px] bg-ivory p-5 md:rounded-[28px]"
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)",
         }}

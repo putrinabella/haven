@@ -57,7 +57,7 @@ export function ChoresTab() {
                   <Bar
                     className="mt-2"
                     pct={b.total ? a.share : 50}
-                    color="#3F6B47"
+                    color="var(--color-forest)"
                   />
                   <p className="mt-2 text-xs text-slate">
                     {b.isBalanced

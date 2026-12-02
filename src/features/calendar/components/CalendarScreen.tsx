@@ -54,17 +54,22 @@ interface Item {
 /** Filter groups shown as chips (like the prototype), each covering one or more API layers. */
 const GROUPS: { key: string; label: string; color: string; layers: Layer[] }[] =
   [
-    { key: "event", label: "Event", color: "#3F6B47", layers: ["events"] },
+    {
+      key: "event",
+      label: "Event",
+      color: "var(--color-forest)",
+      layers: ["events"],
+    },
     {
       key: "money",
       label: "Uang",
-      color: "#8A6420",
+      color: "var(--color-gold-ink)",
       layers: ["bills", "income", "money", "goals"],
     },
     {
       key: "task",
       label: "Tugas",
-      color: "#C86D51",
+      color: "var(--color-terra)",
       layers: ["tasks", "chores"],
     },
     {
@@ -73,13 +78,23 @@ const GROUPS: { key: string; label: string; color: string; layers: Layer[] }[] =
       color: "#E39B7B",
       layers: ["food", "meals", "pantry"],
     },
-    { key: "memory", label: "Memori", color: "#D4A359", layers: ["memories"] },
-    { key: "skin", label: "Skincare", color: "#68706A", layers: ["beauty"] },
+    {
+      key: "memory",
+      label: "Memori",
+      color: "var(--color-gold)",
+      layers: ["memories"],
+    },
+    {
+      key: "skin",
+      label: "Skincare",
+      color: "var(--color-slate)",
+      layers: ["beauty"],
+    },
     { key: "asset", label: "Aset", color: "#5B6F8A", layers: ["assets"] },
     { key: "love", label: "Intim", color: "#B5546F", layers: ["intimacy"] },
   ];
 const colorOf = (layer: Layer) =>
-  GROUPS.find((g) => g.layers.includes(layer))?.color ?? "#68706A";
+  GROUPS.find((g) => g.layers.includes(layer))?.color ?? "var(--color-slate)";
 
 const HREF: Partial<Record<Layer, string>> = {
   events: "/life?tab=events",
@@ -246,11 +261,11 @@ export function CalendarScreen() {
               ].slice(0, 3);
               const sel = day === selected;
               const bg = sel
-                ? "#3F6B47"
+                ? "var(--color-forest)"
                 : c?.isPeriod
-                  ? "#F6E0D8"
+                  ? "var(--color-blush)"
                   : c?.isFertile
-                    ? "#DDE6D3"
+                    ? "var(--color-mint)"
                     : "transparent";
               return (
                 <button
@@ -258,7 +273,10 @@ export function CalendarScreen() {
                   type="button"
                   onClick={() => setSelected(day)}
                   className={`tap flex aspect-square flex-col lg:aspect-auto lg:h-14 items-center justify-center rounded-2xl text-sm font-bold ${day === today && !sel ? "ring-2 ring-forest" : ""} ${c?.isProjected && c.isPeriod && !sel ? "border border-dashed border-terra/60" : ""}`}
-                  style={{ background: bg, color: sel ? "#fff" : undefined }}
+                  style={{
+                    background: bg,
+                    color: sel ? "var(--color-surf)" : undefined,
+                  }}
                   aria-label={day}
                   aria-pressed={sel}
                 >
@@ -268,7 +286,7 @@ export function CalendarScreen() {
                       <i
                         key={col}
                         className="h-1.5 w-1.5 rounded-full"
-                        style={{ background: sel ? "#fff" : col }}
+                        style={{ background: sel ? "var(--color-surf)" : col }}
                       />
                     ))}
                   </span>
@@ -283,7 +301,7 @@ export function CalendarScreen() {
             <span className="flex items-center gap-1">
               <i
                 className="h-2.5 w-2.5 rounded-full"
-                style={{ background: "#DDE6D3" }}
+                style={{ background: "var(--color-mint)" }}
               />{" "}
               Masa subur
             </span>
@@ -299,7 +317,9 @@ export function CalendarScreen() {
             >
               <i
                 className="h-2.5 w-2.5 rounded-full"
-                style={{ background: hidden[g.key] ? "#E8E6DF" : g.color }}
+                style={{
+                  background: hidden[g.key] ? "var(--color-line)" : g.color,
+                }}
               />
               {g.label}
             </button>

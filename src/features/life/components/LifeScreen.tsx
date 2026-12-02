@@ -556,7 +556,7 @@ function Memories() {
                           slug={m.iconSlug}
                           fallback="heart"
                           bg="transparent"
-                          fg="#8A6420"
+                          fg="var(--color-gold-ink)"
                           size="lg"
                         />
                       </span>

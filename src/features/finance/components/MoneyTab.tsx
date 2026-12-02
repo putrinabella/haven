@@ -43,7 +43,8 @@ export function MoneyTab() {
               <div
                 className="rounded-[28px] p-5 text-white"
                 style={{
-                  background: "linear-gradient(150deg,#4A7A52,#2F5237)",
+                  background:
+                    "linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
                 }}
               >
                 <p className="text-xs font-semibold text-white/70">
@@ -67,7 +68,8 @@ export function MoneyTab() {
                   <i
                     style={{
                       width: `${used}%`,
-                      background: used > 90 ? "#F6E0D8" : "#C7D6BD",
+                      background:
+                        used > 90 ? "var(--color-blush)" : "var(--color-sage)",
                     }}
                   />
                 </div>

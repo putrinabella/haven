@@ -20,6 +20,7 @@ import {
 } from "./nav";
 import { RemindersSheet } from "./RemindersSheet";
 import { SearchSheet } from "./SearchSheet";
+import { LookSync } from "@/shared/theme/LookSync";
 
 /**
  * Mobile first: phones get a sticky header and the five-tab bottom nav (like the prototype).
@@ -53,6 +54,7 @@ export function AppShell({
           <HouseholdGate onboarding={onboarding}>{children}</HouseholdGate>
         </main>
       </div>
+      <LookSync />
       <BottomNav pathname={pathname} />
       <SearchSheet open={sheet === "search"} onClose={() => setSheet(null)} />
       <RemindersSheet
@@ -91,6 +93,7 @@ function Header({
 
   return (
     <header
+      id="hv-hdr"
       className="sticky top-0 z-30 bg-ivory/95 px-5 pb-3 backdrop-blur md:px-8"
       style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 14px)" }}
     >
@@ -160,6 +163,7 @@ function BottomNav({ pathname }: { pathname: string }) {
   const active = activeTab(pathname);
   return (
     <nav
+      id="hv-nav"
       aria-label="Navigasi utama"
       className="fixed inset-x-0 bottom-0 z-40 flex justify-around rounded-t-[26px] border-t border-line bg-surf px-2 pt-2 md:hidden"
       style={{
@@ -206,7 +210,10 @@ function SideNav({ pathname }: { pathname: string }) {
     </Link>
   );
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[92px] flex-none flex-col gap-1 overflow-y-auto border-r border-line bg-surf/70 px-2.5 py-5 backdrop-blur md:flex lg:w-64 lg:px-4">
+    <aside
+      id="hv-side"
+      className="sticky top-0 hidden h-dvh w-[92px] flex-none flex-col gap-1 overflow-y-auto border-r border-line bg-surf/70 px-2.5 py-5 backdrop-blur md:flex lg:w-64 lg:px-4"
+    >
       <div className="mb-4 flex items-center justify-center gap-3 lg:justify-start lg:px-1">
         <Logo />
         <span className="hidden text-xl font-black text-forest lg:inline">

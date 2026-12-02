@@ -79,6 +79,7 @@
 @theme {
   --color-forest: #3f6b47;
   --color-forest-deep: #2f5237;
+  --color-forest-soft: #4a7a52;
   --color-sage: #c7d6bd;
   --color-mint: #dde6d3;
   --color-ivory: #faf9f4;
@@ -112,7 +113,7 @@ body {
     background: var(--color-surf);
     border: 1.5px solid var(--color-line);
     border-radius: var(--radius-card);
-    box-shadow: 0 8px 20px -12px rgb(63 107 71 / 0.28);
+    box-shadow: 0 8px 20px -12px var(--hv-shadow, rgb(63 107 71 / 0.28));
   }
   .tap {
     transition:
@@ -164,8 +165,16 @@ body {
   /* The app background: soft sage and blush blobs, like the prototype. */
   .haven-bg {
     background:
-      radial-gradient(circle at 105% 0, rgb(199 214 189 / 0.6) 0 22%, transparent 23%),
-      radial-gradient(circle at -8% 34%, rgb(246 224 216 / 0.7) 0 14%, transparent 15%),
+      radial-gradient(
+        circle at 105% 0,
+        color-mix(in srgb, var(--color-sage) 60%, transparent) 0 22%,
+        transparent 23%
+      ),
+      radial-gradient(
+        circle at -8% 34%,
+        rgb(246 224 216 / 0.7) 0 14%,
+        transparent 15%
+      ),
       var(--color-ivory);
     background-attachment: fixed;
   }
@@ -200,7 +209,11 @@ body {
 .input,
 .select,
 .textarea {
-  --input-color: color-mix(in srgb, var(--color-base-content) 55%, var(--color-base-100));
+  --input-color: color-mix(
+    in srgb,
+    var(--color-base-content) 55%,
+    var(--color-base-100)
+  );
 }
 
 /* Sheet: slides up on phones, fades in as a dialog from md up. */

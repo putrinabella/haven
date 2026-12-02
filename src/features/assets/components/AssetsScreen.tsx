@@ -225,8 +225,12 @@ function ServiceTab({ onOpen }: { onOpen: (id: string) => void }) {
               >
                 <IconTile
                   slug="wrench"
-                  bg={a.daysUntilService! < 0 ? "#F6E0D8" : undefined}
-                  fg={a.daysUntilService! < 0 ? "#C86D51" : undefined}
+                  bg={
+                    a.daysUntilService! < 0 ? "var(--color-blush)" : undefined
+                  }
+                  fg={
+                    a.daysUntilService! < 0 ? "var(--color-terra)" : undefined
+                  }
                 />
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{a.name}</b>

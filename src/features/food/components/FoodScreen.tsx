@@ -117,7 +117,7 @@ function FoodLogTab() {
                   ) : (
                     <span
                       className="grid h-28 place-items-center rounded-2xl"
-                      style={{ background: "#F3E6CC" }}
+                      style={{ background: "var(--color-butter)" }}
                     >
                       <IconTile
                         slug={
@@ -128,7 +128,7 @@ function FoodLogTab() {
                               : "fork-knife"
                         }
                         bg="transparent"
-                        fg="#8A6420"
+                        fg="var(--color-gold-ink)"
                         size="lg"
                       />
                     </span>

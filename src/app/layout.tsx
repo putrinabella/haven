@@ -1,16 +1,29 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Nunito } from "next/font/google";
+import { Inter, Nunito, Space_Grotesk } from "next/font/google";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { QueryProvider } from "@/lib/query/provider";
 import { ToastProvider } from "@/shared/layout/Toast";
 import { ServiceWorkerRegistrar } from "@/shared/pwa/ServiceWorkerRegistrar";
+import { LOOK_SCRIPT } from "@/shared/theme/look";
 import "./globals.css";
+import "./themes.css";
 
 const nunito = Nunito({
   variable: "--font-nunito",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
+});
+// Only the Brutal and Swiss style packs use these, so they are not preloaded.
+const grotesk = Space_Grotesk({
+  variable: "--font-grotesk",
+  subsets: ["latin"],
+  preload: false,
+});
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -40,12 +53,19 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: ReactNode }>) {
   return (
-    // The prototype is a light design; dark mode comes later with the theme setting.
+    // LOOK_SCRIPT swaps these defaults for the saved look before paint (src/shared/theme).
     <html
       lang="id"
       data-theme="light"
-      className={`${nunito.variable} h-full antialiased`}
+      data-mode="light"
+      data-accent="sage"
+      data-style="minimal"
+      className={`${nunito.variable} ${grotesk.variable} ${inter.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
+      </head>
       <body className="haven-bg min-h-full">
         <NuqsAdapter>
           <QueryProvider>

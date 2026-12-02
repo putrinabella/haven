@@ -109,9 +109,9 @@ export function useOptimisticToggle<T extends { id: string }>(
 }
 
 export const PRIORITY: Record<Priority, [label: string, color: string]> = {
-  high: ["Penting", "#C86D51"],
-  medium: ["Sedang", "#D4A359"],
-  low: ["Santai", "#C7D6BD"],
+  high: ["Penting", "var(--color-terra)"],
+  medium: ["Sedang", "var(--color-gold)"],
+  low: ["Santai", "var(--color-sage)"],
 };
 
 export const BUY_CATEGORIES: [BuyCategory, string][] = [
@@ -136,10 +136,10 @@ export const EVENT_CATEGORIES: Record<
 };
 
 export const NOTE_TONES: Record<NoteTone, [label: string, bg: string]> = {
-  sage: ["Sage", "#DDE6D3"],
-  gold: ["Gold", "#F3E6CC"],
-  rain: ["Rain", "#E3E9EF"],
-  clay: ["Clay", "#F6E0D8"],
+  sage: ["Sage", "var(--color-mint)"],
+  gold: ["Gold", "var(--color-butter)"],
+  rain: ["Rain", "color-mix(in srgb, #5B6F8A 16%, var(--color-surf))"],
+  clay: ["Clay", "var(--color-blush)"],
 };
 
 export const taskFields = (
