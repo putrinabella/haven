@@ -20,8 +20,8 @@
   color-scheme: light;
   --color-base-100: #faf9f4;
   --color-base-200: #f0efe6;
-  --color-base-300: #d9dacd;
-  --color-base-content: #1f2a22;
+  --color-base-300: #e8e6df;
+  --color-base-content: #1e2420;
   --color-primary: #3f6b47;
   --color-primary-content: #ffffff;
   --color-secondary: #c7d6bd;
@@ -68,19 +68,168 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/*
+ * Haven palette (from the design prototype). Use these names in classes: bg-forest, text-slate,
+ * border-line, bg-sage/50 ... `slate` here is Haven's grey text, not Tailwind's slate scale.
+ */
+@theme {
+  --color-forest: #3f6b47;
+  --color-forest-deep: #2f5237;
+  --color-forest-soft: #4a7a52;
+  --color-sage: #c7d6bd;
+  --color-mint: #dde6d3;
+  --color-ivory: #faf9f4;
+  --color-surf: #fefefe;
+  --color-ink: #1e2420;
+  --color-slate: #68706a;
+  --color-line: #e8e6df;
+  --color-track: #efede4;
+  --color-terra: #c86d51;
+  --color-blush: #f6e0d8;
+  --color-gold: #d4a359;
+  --color-gold-ink: #8a6420;
+  --color-butter: #f3e6cc;
+  --color-mist: #e9ece6;
+  --radius-card: 24px;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background-color: var(--color-base-100);
-  color: var(--color-base-content);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  background-color: var(--color-ivory);
+  color: var(--color-ink);
+  font-family: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+}
+
+/* ---- Haven building blocks (mirrors the prototype's .card / .tap / .bar / .ck) ---- */
+@layer components {
+  .hv-card {
+    background: var(--color-surf);
+    border: 1.5px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: 0 8px 20px -12px var(--hv-shadow, rgb(63 107 71 / 0.28));
+  }
+  .tap {
+    transition:
+      transform 0.15s,
+      background-color 0.2s,
+      color 0.2s,
+      opacity 0.2s;
+  }
+  .tap:active {
+    transform: scale(0.96);
+  }
+  .bar {
+    height: 9px;
+    border-radius: 9px;
+    background: var(--color-track);
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 9px;
+    transition: width 0.5s;
+  }
+  .ck {
+    width: 24px;
+    height: 24px;
+    border-radius: 9999px;
+    border: 2px solid var(--color-sage);
+    display: grid;
+    place-items: center;
+    flex: none;
+    color: #fff;
+    transition: 0.2s;
+  }
+  .ck[data-on="true"] {
+    background: var(--color-forest);
+    border-color: var(--color-forest);
+  }
+  .hs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hs::-webkit-scrollbar {
+    display: none;
+  }
+  .fade-in {
+    animation: haven-fade 0.25s ease;
+  }
+  /* The app background: soft sage and blush blobs, like the prototype. */
+  .haven-bg {
+    background:
+      radial-gradient(
+        circle at 105% 0,
+        color-mix(in srgb, var(--color-sage) 60%, transparent) 0 22%,
+        transparent 23%
+      ),
+      radial-gradient(
+        circle at -8% 34%,
+        rgb(246 224 216 / 0.7) 0 14%,
+        transparent 15%
+      ),
+      var(--color-ivory);
+    background-attachment: fixed;
+  }
+}
+
+@keyframes haven-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* WCAG 1.4.11: control boundaries need >= 3:1. 55% text-over-background measures 3.48:1 (light) / 5.22:1 (dark). */
 .input,
 .select,
 .textarea {
-  --input-color: color-mix(in srgb, var(--color-base-content) 55%, var(--color-base-100));
+  --input-color: color-mix(
+    in srgb,
+    var(--color-base-content) 55%,
+    var(--color-base-100)
+  );
+}
+
+/* Sheet: slides up on phones, fades in as a dialog from md up. */
+dialog.haven-sheet[open] {
+  animation: haven-sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 768px) {
+  dialog.haven-sheet[open] {
+    animation: haven-fade 0.2s ease;
+  }
+}
+@keyframes haven-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
 }

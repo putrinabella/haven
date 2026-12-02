@@ -1,0 +1,70 @@
+"use client";
+import Link from "next/link";
+import { CaretRightIcon } from "@phosphor-icons/react";
+import { useReminders } from "@/shared/hooks/use-session";
+import { formatDay, relativeDays } from "@/shared/utils/format";
+import { reminderMeta } from "./reminder-meta";
+import { Sheet } from "./Sheet";
+
+export function RemindersSheet({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { data, isLoading, isError } = useReminders();
+  return (
+    <Sheet open={open} onClose={onClose} title="Pengingat">
+      {isLoading && (
+        <p className="py-8 text-center text-sm text-slate">Memuat pengingat…</p>
+      )}
+      {isError && (
+        <p className="py-8 text-center text-sm text-terra">
+          Pengingat gagal dimuat. Coba lagi sebentar.
+        </p>
+      )}
+      {data && !data.length && (
+        <p className="py-8 text-center text-sm text-slate">
+          Belum ada pengingat. Semua aman.
+        </p>
+      )}
+      <div className="space-y-2.5">
+        {data?.map((r, i) => {
+          const { href, Icon } = reminderMeta(r.kind);
+          const urgent = r.severity === "high";
+          return (
+            <Link
+              key={`${r.kind}-${r.entityId ?? i}-${r.date}`}
+              href={href}
+              onClick={onClose}
+              className="tap hv-card flex w-full items-center gap-3 p-3.5 text-left"
+            >
+              <span
+                className={`grid h-10 w-10 flex-none place-items-center rounded-2xl ${urgent ? "bg-blush text-terra" : "bg-sage/50 text-forest"}`}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-sm">{r.title}</b>
+                <span className="text-xs text-slate">
+                  {r.date
+                    ? `${relativeDays(r.daysUntil)} · ${formatDay(r.date)}`
+                    : relativeDays(r.daysUntil)}
+                </span>
+              </span>
+              <CaretRightIcon className="h-4 w-4 text-slate" />
+            </Link>
+          );
+        })}
+      </div>
+      <Link
+        href="/settings#notifications"
+        onClick={onClose}
+        className="tap mt-3 block w-full rounded-full bg-sage/60 py-3 text-center font-bold text-forest"
+      >
+        Atur pengingat
+      </Link>
+    </Sheet>
+  );
+}

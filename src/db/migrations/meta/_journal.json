@@ -15,6 +15,20 @@
       "when": 1795829677411,
       "tag": "0001_rate_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796180441866,
+      "tag": "0002_feature_modules",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796183318976,
+      "tag": "0003_push_subscriptions",
+      "breakpoints": true
     }
   ]
 }

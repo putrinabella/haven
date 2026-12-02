@@ -61,6 +61,16 @@ Rules of thumb:
   transactions; switch to `neon-serverless` with `DATABASE_URL_POOLED` when you need them.
 - `notes` in `src/db/schema.ts` is a scaffold table; replace it with the real domain schema.
 
+## API modules
+REST under `/api/v1`, household scoped. Home, Calendar, Cycle, Finance (accounts, pockets, private money, bills,
+income plans, "our money" overview, goals), Beauty, Food (logs, places, recipes, pantry, meal plan), Life (tasks,
+buy list, events, notes, memories, chores), Assets (QR label codes, warranty, services), reminders, search and
+activity feed. Endpoints, privacy rules and known gaps: [docs/architecture.md](docs/architecture.md). Every endpoint by screen: [docs/api-reference.html](docs/api-reference.html) (open in a browser).
+Date-dependent endpoints take the client's `today` (YYYY-MM-DD) and `tz` (IANA zone).
+
+Migration `0002_feature_modules` creates all feature tables. Run it on a fresh database; one that was set up with
+`drizzle-kit push` already has some tables and must be reconciled first.
+
 ## Security & rollout
 See [docs/security.md](docs/security.md): credential rotation checklist, CSP design/rollout, rate-limiting details.
 
@@ -94,3 +104,32 @@ Not built yet: forgot/reset password and email verification screens.
 ## Architecture
 
 Tenancy, soft/hard delete, the `/api/v1` envelope and how to add a feature: see [docs/architecture.md](docs/architecture.md).
+
+## Front end, PWA and push notifications
+
+Mobile first: phones get the bottom tab bar from the design prototype, tablets (`md`) an icon rail, desktops
+(`lg`) a full sidebar with every module. The shell lives in `src/shared/layout/` (AppShell, Sheet, SubTabs,
+Toast); each screen is a feature component (`src/features/<feature>/components/`) mounted by a thin page in
+`src/app/(dashboard)/`. Sub tabs are kept in `?tab=` so they can be linked (push notifications use that).
+
+**Install (PWA).** `src/app/manifest.ts` + `public/icons/` + `public/sw.js` (offline page, push). Android and
+desktop Chrome/Edge show an "Install" button in Settings and on Home; on iPhone use Share > Add to Home Screen.
+The service worker only registers in production builds (set `NEXT_PUBLIC_ENABLE_SW_DEV=1` to test it in dev).
+
+**Push notifications** (one-time setup):
+
+```bash
+bunx web-push generate-vapid-keys
+```
+
+Put the keys in `.env.local` and your hosting env vars as `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`,
+plus `VAPID_SUBJECT` (mailto: contact) and `CRON_SECRET` (random, 16+ chars), then apply migration `0003`
+(`bun run db:migrate`). Each device turns push on in Settings > Notifikasi push. What gets sent:
+
+- a daily reminder digest from `GET /api/v1/push/dispatch` (bills, events, cycle, pantry, beauty, chores...),
+  at most once per device per local day. `vercel.json` runs it at 23:00 UTC (07:00 WITA, 06:00 WIB); any scheduler works
+  with `Authorization: Bearer $CRON_SECRET`;
+- the cycle heads-up, instantly to the partner's devices.
+
+Push needs HTTPS (`next dev --experimental-https` locally). On iPhone it works only after installing to the
+Home Screen (iOS 16.4+).

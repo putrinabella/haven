@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haven API Reference</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky filter bar, then one section per app screen; each endpoint is a row: verb · path · purpose · used on */
+:root {
+  --bg: #faf9f4; --surface: #ffffff; --line: #e3e6dc; --fg: #1f2a22; --muted: #5d6b60;
+  --primary: #3f6b47; --primary-soft: #e6eee1;
+  --get: #2f6f8f; --post: #3f6b47; --patch: #9a6a1f; --put: #7a5a9a; --delete: #a8463d;
+  --chip-bg: #f1f3ec;
+  --display: "Fraunces", Georgia, serif; --body: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141915; --surface: #1b211c; --line: #2c352e; --fg: #e8ebe3; --muted: #9eaa9f;
+  --primary: #8bbf96; --primary-soft: #223027;
+  --get: #7fb8d6; --post: #8bbf96; --patch: #d9ad63; --put: #b99ad8; --delete: #e08a80;
+  --chip-bg: #222a24; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141915; --surface: #1b211c; --line: #2c352e; --fg: #e8ebe3; --muted: #9eaa9f;
+  --primary: #8bbf96; --primary-soft: #223027;
+  --get: #7fb8d6; --post: #8bbf96; --patch: #d9ad63; --put: #b99ad8; --delete: #e08a80;
+  --chip-bg: #222a24; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { padding-block: 40px 20px; }
+h1 { font: 600 2.2rem/1.1 var(--display); margin: 0 0 10px; text-wrap: balance; letter-spacing: -0.01em }
+.lede { color: var(--muted); max-width: 68ch; margin: 0 }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 18px; font-size: 13px; color: var(--muted) }
+.facts b { color: var(--fg); font-variant-numeric: tabular-nums }
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 22px }
+.rule { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; min-width: 0 }
+.rule h3 { margin: 0 0 4px; font: 600 12px/1.3 var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--primary) }
+.rule p { margin: 0; color: var(--muted) }
+code { font: 12.5px var(--mono); background: var(--chip-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg) }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding-block: 12px }
+.bar .wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+#q { flex: 1 1 260px; min-width: 0; font: 14px var(--body); padding: 9px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg) }
+#q:focus-visible, .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px }
+.tab { font: 500 13px var(--body); padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer }
+.tab[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--bg) }
+#count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums }
+main { padding-block: 10px 60px }
+section.mod { margin-top: 34px }
+section.mod > h2 { font: 600 1.45rem/1.2 var(--display); margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap }
+section.mod > h2 small { font: 500 12px var(--body); color: var(--muted); letter-spacing: .04em; text-transform: uppercase }
+section.mod > p { margin: 0 0 12px; color: var(--muted); max-width: 75ch; font-size: 14px }
+.group { margin-top: 14px }
+.group h4 { margin: 0 0 6px; font: 600 13px var(--body); color: var(--fg) }
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface) }
+table { border-collapse: collapse; width: 100%; min-width: 680px; font-size: 13.5px }
+th { text-align: left; font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line) }
+td { padding: 8px 12px; border-top: 1px solid var(--line); vertical-align: top }
+tr:first-child td { border-top: 0 }
+td.v { width: 72px } td.p { width: 34%; } td.u { width: 22%; color: var(--muted) }
+.verb { display: inline-block; min-width: 54px; text-align: center; font: 600 11px var(--mono); padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor }
+.GET { color: var(--get) } .POST { color: var(--post) } .PATCH { color: var(--patch) } .PUT { color: var(--put) } .DELETE { color: var(--delete) }
+.path { font: 500 13px var(--mono); overflow-wrap: anywhere }
+.path i { font-style: normal; color: var(--primary) }
+.qs { display: block; margin-top: 3px; font: 11.5px var(--mono); color: var(--muted) }
+.empty { padding: 40px 0; color: var(--muted); text-align: center }
+@media (max-width: 560px) { h1 { font-size: 1.7rem } }
+@media (prefers-reduced-motion: no-preference) { .tab { transition: background .15s, color .15s } }
+body{margin:0}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <h1>Haven API Reference</h1>
+  <p class="lede">Every endpoint under <code>/api/v1</code>, grouped by the app screen that uses it: what it does, the main query options, and where it appears in the Haven app (Home, Calendar, Cycle, Finance, and the More tab: Beauty, Food, Life, Aset, Settings).</p>
+  <div class="facts" id="facts"></div>
+  <div class="rules">
+    <div class="rule"><h3>Household</h3><p>Every feature route acts on the active household: the <code>x-household-id</code> header or the cookie set by <code>PUT /households/active</code>. Another household's id is a plain 404.</p></div>
+    <div class="rule"><h3>Response shape</h3><p>Success is <code>{ data }</code>; paginated lists add <code>meta { page, size, total }</code> (<code>?page&amp;size</code>). Errors are <code>{ error: { code, message, fields? } }</code>.</p></div>
+    <div class="rule"><h3>Dates</h3><p>The client decides what day it is: send <code>today=YYYY-MM-DD</code> and <code>tz</code> (IANA zone, e.g. <code>Asia/Jakarta</code>) where asked. Money is a string like <code>"125000.00"</code>.</p></div>
+    <div class="rule"><h3>CRUD pattern</h3><p>Lists accept <code>?search</code>. DELETE is a soft delete (owner can purge later). Booleans in queries are <code>true</code>/<code>false</code>.</p></div>
+  </div>
+</div></header>
+
+<div class="bar"><div class="wrap">
+  <input id="q" type="search" placeholder="Search path, purpose or screen (e.g. pantry, overdue, Home)" aria-label="Search endpoints">
+  <div class="tabs" id="tabs" role="group" aria-label="Filter by module"></div>
+  <span id="count" aria-live="polite"></span>
+</div></div>
+
+<main class="wrap" id="main"></main>
+
+<script>
+// [method, path, purpose, used on, query/body hint]
+const API = [
+{ id: "home", name: "Home", tag: "Home tab", intro: "One call builds the whole Home screen; reminders, activity and search are shared across screens.", groups: [
+  ["Dashboard", [
+    ["GET","/home","Everything on the Home tab in one call: balances, this month's money overview, upcoming anniversaries, open tasks, beauty alerts, today's cycle card, today's meals, bills due, reminders and recent activity.","Home","?today&tz"],
+    ["GET","/reminders","The caller's reminders, soonest first: period coming, bills due, income expected, expiring beauty units and pantry food, events, chores due, asset warranty and service.","Home reminders list, notification bell","?today&tz"],
+    ["GET","/activity","Household activity feed, newest first (new transaction, task, memory, heads-up...). Another member's private entries are never returned.","Home \"Recent activity\"","?limit&before"],
+    ["GET","/search","Search across finance, beauty, food, life and assets at once.","Global search bar","?q"],
+  ]],
+]},
+{ id: "calendar", name: "Calendar", tag: "Calendar tab", intro: "The calendar merges every module into one list of dated items; the app turns layers on and off.", groups: [
+  ["Calendar", [
+    ["GET","/calendar","Dated items between from and to, from the chosen layers: events, memories, food, meals, pantry, beauty, bills, income, money, goals, tasks, chores, assets, cycle, intimacy. Yearly events are expanded per year.","Calendar month view, day sheet, layer toggles","?from&to&today&tz&layers=events,bills,..."],
+  ]],
+]},
+{ id: "cycle", name: "Cycle", tag: "Cycle tab", intro: "One tracked member per household. Only that member writes; a partner sees what partnerAccess allows (guide_only or full).", groups: [
+  ["Setup", [
+    ["GET","/cycle/profile","The household's cycle profile and the caller's role, or null when tracking is not set up.","Cycle onboarding, Cycle settings",""],
+    ["PUT","/cycle/profile","Start tracking (caller becomes the tracked member) or change settings: cycle length, partner access, first period.","Cycle onboarding, Cycle settings",""],
+    ["DELETE","/cycle/profile","Stop tracking and remove all cycle data.","Cycle settings",""],
+  ]],
+  ["Today and predictions", [
+    ["GET","/cycle/today","Header card: today's phase, next period, partner-guide key and this cycle's care checklist; today's log for the tracked member.","Cycle tab header, Home cycle card","?today"],
+    ["GET","/cycle/predictions","Predicted periods and (full access only) fertile windows in a range.","Cycle calendar strip","?from&to&today"],
+    ["PUT","/cycle/care/{item}","Tick or untick one partner care-checklist item for this cycle. Any member.","Cycle tab \"Partner guide\" checklist",""],
+    ["POST","/cycle/heads-up","Tracked member sends the partner a gentle \"period in N days\" note (once per period).","Cycle tab heads-up button",""],
+  ]],
+  ["Periods and logs", [
+    ["GET","/cycle/periods","Logged periods, newest first.","Cycle history",""],
+    ["POST","/cycle/periods","Log a period start (and optional end).","Cycle \"Log period\"",""],
+    ["PATCH","/cycle/periods/{id}","Fix a period's dates or end it.","Cycle history",""],
+    ["DELETE","/cycle/periods/{id}","Remove a logged period.","Cycle history",""],
+    ["GET","/cycle/logs","Daily logs (flow, mood, symptoms) in a range. Tracked member, or partner with full access.","Cycle day details","?from&to"],
+    ["PUT","/cycle/logs/{date}","Save the day's log; fields not sent are kept.","Cycle daily check-in",""],
+    ["DELETE","/cycle/logs/{date}","Clear a day's log.","Cycle daily check-in",""],
+    ["GET","/cycle/intimacy","Intimacy log in a range (couple only).","Cycle intimacy list","?from&to"],
+    ["POST","/cycle/intimacy","Add an intimacy entry.","Cycle intimacy list",""],
+    ["DELETE","/cycle/intimacy/{id}","Remove an intimacy entry.","Cycle intimacy list",""],
+  ]],
+]},
+{ id: "finance", name: "Finance", tag: "Finance tab", intro: "Accounts hold money, pockets are monthly budgets, goals are savings targets. Balances are always computed, never stored. Private accounts and pockets are visible to their owner only.", groups: [
+  ["Overview", [
+    ["GET","/finance/overview","\"Our money\" for a month: expected vs received income, household spending vs pocket budgets, the caller's personal spending. Another member's private money shows only as their household contribution.","Finance tab header, Home money card","?today&tz&month"],
+    ["GET","/finance/summary","Income, expense and net per currency for a period, broken down by account, pocket and category.","Finance reports / charts","?from&to"],
+  ]],
+  ["Accounts, pockets, categories", [
+    ["GET","/finance/accounts","Accounts with live balance.","Finance \"Accounts\" list, account pickers","?search&type&includeArchived"],
+    ["POST","/finance/accounts","Create an account (cash, bank, e-wallet...), optionally private.","Add account",""],
+    ["GET","/finance/accounts/{id}","One account with its balance.","Account detail",""],
+    ["PATCH","/finance/accounts/{id}","Rename, archive, change owner or privacy.","Account settings",""],
+    ["DELETE","/finance/accounts/{id}","Delete; refused (409) while it has transactions: archive it instead.","Account settings",""],
+    ["GET","/finance/pockets","Budget pockets (spent per pocket comes from /finance/summary and /finance/overview).","Finance \"Pockets\" budgets","?page&size&search"],
+    ["POST","/finance/pockets","Create a pocket with a monthly budget.","Add pocket",""],
+    ["GET","/finance/pockets/{id}","One pocket.","Pocket detail",""],
+    ["PATCH","/finance/pockets/{id}","Edit budget, color, order, privacy.","Pocket settings",""],
+    ["DELETE","/finance/pockets/{id}","Delete; refused while used.","Pocket settings",""],
+    ["GET","/finance/categories","Income and expense categories.","Category picker in add-transaction","?type"],
+    ["POST","/finance/categories","Add a category.","Settings > Categories",""],
+    ["GET","/finance/categories/{id}","One category.","Settings > Categories",""],
+    ["PATCH","/finance/categories/{id}","Rename or change icon.","Settings > Categories",""],
+    ["DELETE","/finance/categories/{id}","Delete; refused while used.","Settings > Categories",""],
+  ]],
+  ["Transactions and transfers", [
+    ["GET","/finance/transactions","Paginated transaction history with filters.","Finance \"Transactions\" list","?page&size&search&from&to&type&status&accountId&pocketId&categoryId&scope"],
+    ["POST","/finance/transactions","Record income or expense; scope = household or personal.","Add transaction sheet (the + button)",""],
+    ["GET","/finance/transactions/{id}","One transaction.","Transaction detail",""],
+    ["PATCH","/finance/transactions/{id}","Edit a transaction.","Transaction detail",""],
+    ["DELETE","/finance/transactions/{id}","Delete; also undoes the bill payment or income receipt it came from.","Transaction detail",""],
+    ["GET","/finance/transfers","Transfers between accounts.","Finance \"Transfers\"","?page&size&search&accountId"],
+    ["POST","/finance/transfers","Move money between two accounts of the same currency.","Transfer sheet",""],
+    ["GET","/finance/transfers/{id}","One transfer.","Transfer detail",""],
+    ["PATCH","/finance/transfers/{id}","Edit a transfer.","Transfer detail",""],
+    ["DELETE","/finance/transfers/{id}","Delete a transfer.","Transfer detail",""],
+  ]],
+  ["Bills", [
+    ["GET","/finance/bills","Recurring monthly bills with this month's status: paid, overdue, due_today, due_soon, upcoming.","Finance \"Bills\", Home bills card","?today&tz&month"],
+    ["POST","/finance/bills","Add a bill (due day, amount, responsible member, default account/category/pocket).","Add bill",""],
+    ["GET","/finance/bills/{id}","One bill with payment history.","Bill detail",""],
+    ["PATCH","/finance/bills/{id}","Edit a bill.","Bill detail",""],
+    ["DELETE","/finance/bills/{id}","Delete a bill.","Bill detail",""],
+    ["POST","/finance/bills/{id}/pay","Mark a month paid (default: oldest unpaid) and record the expense in the same step.","\"Pay\" button on a bill",""],
+    ["DELETE","/finance/bills/{id}/payments/{paymentId}","Undo a payment and its expense.","Bill detail history",""],
+  ]],
+  ["Income plans", [
+    ["GET","/finance/income-plans","Expected salary, allowance or bonus per member, with received status for the month.","Finance \"Income\"","?today&tz"],
+    ["POST","/finance/income-plans","Add an expected income.","Add income plan",""],
+    ["GET","/finance/income-plans/{id}","One plan with receipts.","Income detail",""],
+    ["PATCH","/finance/income-plans/{id}","Edit a plan.","Income detail",""],
+    ["DELETE","/finance/income-plans/{id}","Delete a plan.","Income detail",""],
+    ["POST","/finance/income-plans/{id}/receive","Mark received: creates the income transaction (or a transfer for an allowance).","\"Received\" button",""],
+    ["DELETE","/finance/income-plans/{id}/receipts/{receiptId}","Undo a receipt.","Income detail history",""],
+  ]],
+  ["Goals (savings)", [
+    ["GET","/finance/goals","Savings goals with saved, remaining and isCompleted.","Finance \"Goals\"","?search&includeCompleted"],
+    ["POST","/finance/goals","Create a goal.","Add goal",""],
+    ["GET","/finance/goals/{id}","One goal.","Goal detail",""],
+    ["PATCH","/finance/goals/{id}","Edit target, date, or mark complete.","Goal detail",""],
+    ["DELETE","/finance/goals/{id}","Delete a goal.","Goal detail",""],
+    ["GET","/finance/goals/{id}/contributions","Deposits and withdrawals toward a goal.","Goal detail history",""],
+    ["POST","/finance/goals/{id}/contributions","Add money to (or take from) a goal.","\"Add to goal\"",""],
+    ["DELETE","/finance/goals/{id}/contributions/{contributionId}","Remove a contribution.","Goal detail history",""],
+  ]],
+]},
+{ id: "beauty", name: "Beauty", tag: "More > Beauty", intro: "A product is the catalog entry; each physical bottle is a unit (backup, opened, finished, expired, discarded). Stock and expiry come from units.", groups: [
+  ["Products", [
+    ["GET","/beauty/products","Shelf: products with openedCount, backupCount and isLowStock.","Beauty shelf list","?page&size&search&category&barcode&lowStock"],
+    ["POST","/beauty/products","Add a product (brand, name, category, PAO months, min stock, store).","Add product / barcode scan",""],
+    ["GET","/beauty/products/{id}","One product.","Product detail",""],
+    ["PATCH","/beauty/products/{id}","Edit a product.","Product detail",""],
+    ["DELETE","/beauty/products/{id}","Delete a product (its units go with it).","Product detail",""],
+    ["POST","/beauty/products/{id}/use","Open a unit: picks a backup (or makes a new one) and sets opened date and PAO.","\"Start using\" button",""],
+    ["POST","/beauty/products/{id}/refill","Buy more: adds a backup unit (price, store, expiry).","\"Restock\" button",""],
+    ["PATCH","/beauty/products/{id}/refill","Close the opened unit: finished, expired or discarded.","\"Used up\" / \"Throw away\"",""],
+    ["GET","/beauty/categories","Fixed list of product categories.","Category picker",""],
+  ]],
+  ["Units", [
+    ["GET","/beauty/units","Units, opened first, with paoExpiresOn.","Product detail \"bottles\" list","?productId&status"],
+    ["POST","/beauty/units","Add a unit directly.","Product detail",""],
+    ["GET","/beauty/units/{id}","One unit.","Unit detail",""],
+    ["PATCH","/beauty/units/{id}","Edit dates, price or status.","Unit detail",""],
+    ["DELETE","/beauty/units/{id}","Delete a unit.","Unit detail",""],
+  ]],
+  ["Wishlist and stores", [
+    ["GET","/beauty/wishlist","Wishlist, restock_soon first, then high, then want.","Beauty \"Wishlist\"","?search"],
+    ["POST","/beauty/wishlist","Add a wish.","Add to wishlist",""],
+    ["GET","/beauty/wishlist/{id}","One wish.","Wish detail",""],
+    ["PATCH","/beauty/wishlist/{id}","Edit a wish.","Wish detail",""],
+    ["DELETE","/beauty/wishlist/{id}","Remove a wish.","Wish detail",""],
+    ["POST","/beauty/wishlist/{id}/move-to-shelf","Bought it: creates the product and a backup unit, removes the wish.","\"Bought\" button on a wish",""],
+    ["GET","/beauty/stores","Stores with product and wishlist counts.","Beauty \"Stores\", store picker","?search"],
+    ["POST","/beauty/stores","Add a store (online or offline).","Add store",""],
+    ["GET","/beauty/stores/{id}","One store.","Store detail",""],
+    ["PATCH","/beauty/stores/{id}","Edit a store.","Store detail",""],
+    ["DELETE","/beauty/stores/{id}","Delete; refused while products, units or wishes use it.","Store detail",""],
+  ]],
+]},
+{ id: "food", name: "Food", tag: "More > Food", intro: "Food journal and places, recipes, pantry and a weekly meal plan. Recipes and the meal plan know what the pantry already has.", groups: [
+  ["Journal and places", [
+    ["GET","/food/logs","Food journal: what we ate, where, ratings (his / her), price level, tags.","Food \"Journal\"","?page&size&search&kind&placeId&favorite&minRating&tag"],
+    ["POST","/food/logs","Log a meal (home-cooked or eating out) with ratings and photo URL.","Add food log",""],
+    ["GET","/food/logs/{id}","One log.","Log detail",""],
+    ["PATCH","/food/logs/{id}","Edit a log.","Log detail",""],
+    ["DELETE","/food/logs/{id}","Delete a log.","Log detail",""],
+    ["GET","/food/places","Places to try and places visited, with favorites.","Food \"Places\" / wishlist","?page&size&search&status&favorite"],
+    ["POST","/food/places","Add a place.","Add place",""],
+    ["GET","/food/places/{id}","One place.","Place detail",""],
+    ["PATCH","/food/places/{id}","Edit a place.","Place detail",""],
+    ["DELETE","/food/places/{id}","Delete a place.","Place detail",""],
+    ["POST","/food/places/{id}/visit","We went: marks visited and writes a journal entry with ratings.","\"We went here\" button",""],
+  ]],
+  ["Recipes", [
+    ["GET","/food/recipes","Recipes; with today adds missingCount (ingredients not in the pantry).","Food \"Recipes\"","?page&size&search&difficulty&today"],
+    ["POST","/food/recipes","Create a recipe with ingredients.","Add recipe",""],
+    ["GET","/food/recipes/{id}","One recipe; with today each ingredient says inPantry.","Recipe detail","?today"],
+    ["PATCH","/food/recipes/{id}","Edit a recipe (ingredients replaced together).","Recipe detail",""],
+    ["DELETE","/food/recipes/{id}","Delete a recipe.","Recipe detail",""],
+    ["GET","/food/recipes/suggestions","\"What can we cook?\": recipes ranked by pantry items to use soon minus missing ones.","Food \"Cook from pantry\"","?today"],
+    ["POST","/food/recipes/{id}/send-to-buy-list","Add missing ingredients to the Life buy list (no duplicates).","\"Add to shopping list\" on a recipe",""],
+  ]],
+  ["Pantry", [
+    ["GET","/food/pantry","Pantry with daysLeft and expired / use_soon / ok.","Food \"Pantry\", Home reminders","?today&tz&search&category"],
+    ["POST","/food/pantry","Add a pantry item.","Add pantry item",""],
+    ["GET","/food/pantry/{id}","One item.","Pantry item detail",""],
+    ["PATCH","/food/pantry/{id}","Edit an item.","Pantry item detail",""],
+    ["DELETE","/food/pantry/{id}","Delete an item.","Pantry item detail",""],
+    ["POST","/food/pantry/{id}/used-up","Used up: removes it and (by default) adds it to the buy list.","\"Used up\" button",""],
+  ]],
+  ["Meal plan", [
+    ["GET","/food/meal-plan","Planned meals per day and slot in a range.","Food \"Meal plan\" week, Home today's meals","?from&to&today"],
+    ["PUT","/food/meal-plan","Set one day + slot to a recipe or a note.","Meal plan cell",""],
+    ["DELETE","/food/meal-plan","Clear one day + slot.","Meal plan cell","?plannedOn&slot"],
+    ["POST","/food/meal-plan/autofill","Fill empty days with the best recipes, pantry first.","\"Auto-fill week\" button",""],
+    ["POST","/food/meal-plan/send-to-buy-list","Add everything the planned meals need (minus pantry) to the buy list.","\"Shop for this week\" button",""],
+  ]],
+]},
+{ id: "life", name: "Life", tag: "More > Life", intro: "Shared to-dos, shopping, events, notes, memories and chores with a fair-share balance.", groups: [
+  ["Tasks", [
+    ["GET","/life/tasks","Tasks: open first, by due date then priority.","Life \"Tasks\", Home open tasks","?page&size&search&assignedTo&completed&priority&dueBy"],
+    ["POST","/life/tasks","Add a task; assignedTo = a member or null for both.","Add task",""],
+    ["GET","/life/tasks/{id}","One task.","Task detail",""],
+    ["PATCH","/life/tasks/{id}","Edit, or complete with completedAt (completedBy defaults to you).","Task checkbox, task detail",""],
+    ["DELETE","/life/tasks/{id}","Delete a task.","Task detail",""],
+  ]],
+  ["Buy list", [
+    ["GET","/life/buy-items","Shopping list: unchecked first, by category.","Life \"Buy list\"","?page&size&search&category&checked"],
+    ["POST","/life/buy-items","Add an item.","Add to buy list",""],
+    ["GET","/life/buy-items/{id}","One item.","Item detail",""],
+    ["PATCH","/life/buy-items/{id}","Edit, or check off with checkedAt (checkedBy defaults to you).","Buy list checkbox",""],
+    ["DELETE","/life/buy-items/{id}","Delete an item.","Buy list swipe",""],
+  ]],
+  ["Events, notes, memories", [
+    ["GET","/life/events","Events; repeatsYearly ones (anniversaries, birthdays) always included.","Life \"Events\", Home anniversaries","?page&size&search&category&from&to"],
+    ["POST","/life/events","Add an event.","Add event",""],
+    ["GET","/life/events/{id}","One event.","Event detail",""],
+    ["PATCH","/life/events/{id}","Edit an event.","Event detail",""],
+    ["DELETE","/life/events/{id}","Delete an event.","Event detail",""],
+    ["GET","/life/notes","Notes, pinned first.","Life \"Notes\"","?page&size&search&tone&pinned"],
+    ["POST","/life/notes","Add a note.","Add note",""],
+    ["GET","/life/notes/{id}","One note.","Note detail",""],
+    ["PATCH","/life/notes/{id}","Edit, pin or unpin.","Note detail",""],
+    ["DELETE","/life/notes/{id}","Delete a note.","Note detail",""],
+    ["GET","/life/memories","Memories, newest first.","Life \"Memories\" timeline","?page&size&search"],
+    ["POST","/life/memories","Add a memory.","Add memory",""],
+    ["GET","/life/memories/{id}","One memory.","Memory detail",""],
+    ["PATCH","/life/memories/{id}","Edit a memory.","Memory detail",""],
+    ["DELETE","/life/memories/{id}","Delete a memory.","Memory detail",""],
+  ]],
+  ["Chores", [
+    ["GET","/life/chores","Chores with whose turn it is, next due date and due status.","Life \"Chores\", Home reminders","?today"],
+    ["POST","/life/chores","Add a chore (every N days, points 1-3).","Add chore",""],
+    ["GET","/life/chores/{id}","One chore.","Chore detail",""],
+    ["PATCH","/life/chores/{id}","Edit a chore.","Chore detail",""],
+    ["DELETE","/life/chores/{id}","Delete a chore.","Chore detail",""],
+    ["POST","/life/chores/{id}/done","Mark done: records points and passes the turn to the next member.","\"Done\" button on a chore",""],
+    ["GET","/life/chores/history","Recent completions.","Chores history","?limit"],
+    ["DELETE","/life/chores/completions/{id}","Undo a completion.","Chores history",""],
+    ["GET","/life/chores/balance","Points per member in a range (who did more).","Chores \"Balance\" bar","?from&to"],
+  ]],
+]},
+{ id: "assets", name: "Aset", tag: "More > Aset", intro: "Household items with label codes (HAV-0001), warranty and service schedule. Purchases and services can record a Finance expense.", groups: [
+  ["Assets", [
+    ["GET","/assets","Assets with warranty status and next service.","Aset list","?today&category&q"],
+    ["POST","/assets","Add an asset; optionally record the purchase expense.","Add asset",""],
+    ["GET","/assets/{id}","One asset.","Asset detail",""],
+    ["PATCH","/assets/{id}","Edit an asset.","Asset detail",""],
+    ["DELETE","/assets/{id}","Delete an asset.","Asset detail",""],
+    ["GET","/assets/by-code/{code}","Find an asset by its printed label code.","Scan label / QR",""],
+    ["GET","/assets/{id}/services","Service history.","Asset detail \"Services\"",""],
+    ["POST","/assets/{id}/services","Log a service; optionally record its cost as an expense.","Add service",""],
+    ["PATCH","/assets/{id}/services/{serviceId}","Edit a service.","Service detail",""],
+    ["DELETE","/assets/{id}/services/{serviceId}","Delete a service.","Service detail",""],
+  ]],
+]},
+{ id: "settings", name: "Settings", tag: "More > Settings, sign-in", intro: "Account, households, members and invites. Sign-in itself lives at /api/auth (Better Auth), outside /api/v1.", groups: [
+  ["Me", [
+    ["GET","/me","Signed-in user, their households and the active one.","App start, Settings",""],
+    ["GET","/me/profile","Display name, avatar and similar.","Settings > Profile",""],
+    ["PATCH","/me/profile","Update profile.","Settings > Profile",""],
+    ["GET","/me/settings","Language, currency, theme and notification preferences.","Settings > Preferences",""],
+    ["PATCH","/me/settings","Update preferences.","Settings > Preferences",""],
+  ]],
+  ["Households", [
+    ["GET","/households","Households the user belongs to.","Household switcher",""],
+    ["POST","/households","Create a household (caller becomes owner).","Onboarding",""],
+    ["PUT","/households/active","Choose the active household (cookie).","Household switcher",""],
+    ["GET","/households/{id}","One household.","Settings > Household",""],
+    ["PATCH","/households/{id}","Rename (admin+).","Settings > Household",""],
+    ["DELETE","/households/{id}","Delete the household (owner).","Settings > Household",""],
+    ["GET","/households/{id}/members","Members and roles.","Settings > Members",""],
+    ["PATCH","/households/{id}/members/{userId}","Change a member's role.","Settings > Members",""],
+    ["DELETE","/households/{id}/members/{userId}","Remove a member or leave.","Settings > Members",""],
+    ["GET","/households/{id}/invites","Pending invites (admin+).","Settings > Invite partner",""],
+    ["POST","/households/{id}/invites","Create an invite; the token is shown once.","Settings > Invite partner",""],
+    ["DELETE","/households/{id}/invites/{inviteId}","Cancel an invite.","Settings > Invite partner",""],
+    ["POST","/invitations/accept","Join a household with an invite token.","Invite link landing",""],
+    ["POST","/households/{id}/purge-deleted","Permanently delete soft-deleted data (owner).","Settings > Data",""],
+    ["POST","/onboarding/defaults","Seed starter categories, a cash account and budget pockets (safe to repeat).","Onboarding last step",""],
+  ]],
+]},
+];
+
+const main = document.getElementById("main"), q = document.getElementById("q"), tabs = document.getElementById("tabs"), countEl = document.getElementById("count");
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pathHtml = (p) => esc(p).replace(/\{(\w+)\}/g, "<i>{$1}</i>");
+const total = API.reduce((n, m) => n + m.groups.reduce((k, g) => k + g[1].length, 0), 0);
+const paths = new Set(API.flatMap((m) => m.groups.flatMap((g) => g[1].map((r) => r[1]))));
+document.getElementById("facts").innerHTML = `<span><b>${total}</b> operations</span><span><b>${paths.size}</b> paths</span><span><b>${API.length}</b> modules</span><span>Base URL <code>/api/v1</code></span>`;
+
+let active = "all";
+try { active = localStorage.getItem("haven-api-tab") || "all"; } catch {}
+const mods = [{ id: "all", name: "All" }, ...API];
+tabs.innerHTML = mods.map((m) => `<button class="tab" type="button" id="tab-${m.id}" data-id="${m.id}">${esc(m.name)}</button>`).join("");
+if (!mods.some((m) => m.id === active)) active = "all";
+
+function render() {
+  const term = q.value.trim().toLowerCase();
+  let shown = 0;
+  tabs.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === active)));
+  const html = API.filter((m) => active === "all" || m.id === active).map((m) => {
+    const groups = m.groups.map(([gname, rows]) => {
+      const hit = rows.filter((r) => !term || [r[0], r[1], r[2], r[3], r[4], m.name, gname].join(" ").toLowerCase().includes(term));
+      if (!hit.length) return "";
+      shown += hit.length;
+      return `<div class="group"><h4>${esc(gname)}</h4><div class="tbl"><table><thead><tr><th>Method</th><th>Path</th><th>What it does</th><th>Used on</th></tr></thead><tbody>${hit.map((r) =>
+        `<tr><td class="v"><span class="verb ${r[0]}">${r[0]}</span></td><td class="p"><span class="path">${pathHtml(r[1])}</span>${r[4] ? `<span class="qs">${esc(r[4])}</span>` : ""}</td><td>${esc(r[2])}</td><td class="u">${esc(r[3])}</td></tr>`).join("")}</tbody></table></div></div>`;
+    }).join("");
+    if (!groups) return "";
+    return `<section class="mod" id="${m.id}"><h2>${esc(m.name)} <small>${esc(m.tag)}</small></h2><p>${esc(m.intro)}</p>${groups}</section>`;
+  }).join("");
+  main.innerHTML = html || `<p class="empty">No endpoint matches "${esc(q.value)}". Try a path word like <code>pantry</code> or a screen like <code>Home</code>.</p>`;
+  countEl.textContent = `${shown} of ${total}`;
+}
+tabs.addEventListener("click", (e) => { const b = e.target.closest(".tab"); if (!b) return; active = b.dataset.id; try { localStorage.setItem("haven-api-tab", active); } catch {} render(); });
+q.addEventListener("input", render);
+render();
+</script>
+</body>
+</html>

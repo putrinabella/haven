@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { baseColumns } from "./columns";
 
 export const notes = pgTable("notes", {
@@ -105,11 +105,84 @@ export const householdInvites = pgTable(
 );
 
 export const themePreference = pgEnum("theme_preference", ["system", "light", "dark"]);
+/** Visual style pack of the app shell (cards, borders, type). Independent of light/dark. */
+export const stylePack = pgEnum("style_pack", ["minimal", "brutal", "glass", "swiss"]);
+
+/** Reminder kinds a user can switch off. Missing keys mean "on" (see src/features/dashboard/server/reminders.ts). */
+export type ReminderPrefs = Partial<
+  Record<
+    | "period_heads_up"
+    | "pms"
+    | "fertile_window"
+    | "beauty_expiry"
+    | "events"
+    | "bills"
+    | "income"
+    | "pantry"
+    | "assets"
+    | "chores",
+    boolean
+  >
+>;
 
 export const userSettings = pgTable("user_settings", {
   userId: text("user_id").primaryKey(),
   theme: themePreference("theme").default("system").notNull(),
+  stylePack: stylePack("style_pack").default("minimal").notNull(),
+  /** Accent palette name chosen in the front end ("sage", "rose", ...). */
+  accentTheme: varchar("accent_theme", { length: 20 }).default("sage").notNull(),
   language: varchar("language", { length: 10 }).default("en").notNull(),
   dateFormat: varchar("date_format", { length: 30 }),
   notificationsEnabled: boolean("notifications_enabled").default(true).notNull(),
+  reminders: jsonb("reminders").$type<ReminderPrefs>().default({}).notNull(),
 });
+
+/**
+ * "Recent activity" feed on the home screen. Append-only snapshots written by the API (the title is
+ * frozen at write time, so renaming an item later does not rewrite history). Not user content: no soft
+ * delete; rows go with their household. `visibleTo` set = only that member sees the entry.
+ */
+export const activityLog = pgTable(
+  "activity_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    actorId: text("actor_id").notNull(),
+    /** Stable machine key, e.g. "food.log.created". */
+    kind: varchar("kind", { length: 60 }).notNull(),
+    title: varchar("title", { length: 200 }).notNull(),
+    iconSlug: varchar("icon_slug", { length: 40 }),
+    entityType: varchar("entity_type", { length: 40 }),
+    entityId: uuid("entity_id"),
+    visibleTo: text("visible_to"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("activity_log_household_created_idx").on(t.householdId, t.createdAt)],
+);
+
+/**
+ * Web Push subscriptions: one row per installed browser/device of a user. The endpoint is the device's
+ * push address (unique); p256dh and auth are its encryption keys. `timeZone` comes from the device, so
+ * the daily digest is built for the user's own "today". Rows are deleted when the push service answers
+ * 404/410 (the device unsubscribed or the app was removed).
+ */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id").notNull(),
+    /** Household the digest is built for (the active one when the device subscribed). */
+    householdId: uuid("household_id").references(() => households.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    timeZone: varchar("time_zone", { length: 64 }).default("UTC").notNull(),
+    userAgent: varchar("user_agent", { length: 300 }),
+    /** Local date of the last daily digest sent to this device (one digest per day). */
+    lastDigestOn: date("last_digest_on"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("push_subscriptions_user_idx").on(t.userId)],
+);

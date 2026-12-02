@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { RETURN_TO_PARAM, safeReturnTo } from "@/lib/url-state/return-to";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -38,7 +39,12 @@ export default function RegisterPage() {
       return;
     }
 
-    router.push("/");
+    router.push(
+      safeReturnTo(
+        new URLSearchParams(window.location.search).get(RETURN_TO_PARAM),
+        "/",
+      ),
+    );
     router.refresh();
   }
 
@@ -113,7 +119,9 @@ export default function RegisterPage() {
         </div>
 
         {errorMsg && (
-          <p className="rounded bg-red-50 p-2 text-sm text-red-600">{errorMsg}</p>
+          <p className="rounded bg-red-50 p-2 text-sm text-red-600">
+            {errorMsg}
+          </p>
         )}
 
         <button

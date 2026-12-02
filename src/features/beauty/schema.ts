@@ -1,0 +1,148 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+import { activeOnly, baseColumns, money } from "../../db/columns";
+import { householdOwned } from "../../db/schema";
+
+export const beautyCategory = pgEnum("beauty_category", [
+  "cleanser",
+  "toner",
+  "serum",
+  "moisturizer",
+  "sunscreen",
+  "makeup",
+  "haircare",
+  "bodycare",
+  "fragrance",
+  "tools",
+  "other",
+]);
+
+export const beautyUnitStatus = pgEnum("beauty_unit_status", [
+  "backup",
+  "opened",
+  "finished",
+  "expired",
+  "discarded",
+]);
+
+export const beautyPriority = pgEnum("beauty_priority", [
+  "restock_soon",
+  "high",
+  "want",
+]);
+
+export const beautyStoreKind = pgEnum("beauty_store_kind", [
+  "official_online",
+  "beauty_retailer",
+  "local_drugstore",
+  "marketplace",
+  "other",
+]);
+
+export const beautyStores = pgTable(
+  "beauty_stores",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    name: varchar("name", { length: 80 }).notNull(),
+    kind: beautyStoreKind("kind").default("other").notNull(),
+    platform: varchar("platform", { length: 120 }),
+    note: text("note"),
+  },
+  (t) => [
+    uniqueIndex("beauty_stores_household_name_uq")
+      .on(t.householdId, t.name)
+      .where(activeOnly(t)),
+  ],
+);
+
+export const beautyProducts = pgTable(
+  "beauty_products",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    barcode: varchar("barcode", { length: 64 }),
+    brand: varchar("brand", { length: 80 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    category: beautyCategory("category").notNull(),
+    defaultPaoMonths: integer("default_pao_months"),
+    defaultPrice: money("default_price"),
+    rating: integer("rating"),
+    storeId: uuid("store_id").references(() => beautyStores.id),
+    minStock: integer("min_stock").default(1).notNull(),
+    note: text("note"),
+  },
+  (t) => [
+    index("beauty_products_household_category_idx").on(
+      t.householdId,
+      t.category,
+    ),
+    index("beauty_products_household_barcode_idx").on(t.householdId, t.barcode),
+    check(
+      "beauty_products_default_pao_range",
+      sql`${t.defaultPaoMonths} IS NULL OR ${t.defaultPaoMonths} BETWEEN 1 AND 60`,
+    ),
+    check(
+      "beauty_products_rating_range",
+      sql`${t.rating} IS NULL OR ${t.rating} BETWEEN 1 AND 5`,
+    ),
+    check("beauty_products_min_stock_nonneg", sql`${t.minStock} >= 0`),
+  ],
+);
+
+export const beautyProductUnits = pgTable(
+  "beauty_product_units",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    productId: uuid("product_id")
+      .references(() => beautyProducts.id, { onDelete: "cascade" })
+      .notNull(),
+    status: beautyUnitStatus("status").default("backup").notNull(),
+    purchaseDate: date("purchase_date"),
+    expiryDate: date("expiry_date"),
+    openedDate: date("opened_date"),
+    paoMonths: integer("pao_months"),
+    price: money("price"),
+    storeId: uuid("store_id").references(() => beautyStores.id),
+  },
+  (t) => [
+    index("beauty_product_units_product_idx").on(t.productId),
+    index("beauty_product_units_household_status_idx").on(
+      t.householdId,
+      t.status,
+    ),
+    check(
+      "beauty_product_units_pao_range",
+      sql`${t.paoMonths} IS NULL OR ${t.paoMonths} BETWEEN 1 AND 60`,
+    ),
+  ],
+);
+
+export const beautyWishlist = pgTable(
+  "beauty_wishlist",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    barcode: varchar("barcode", { length: 64 }),
+    brand: varchar("brand", { length: 80 }).notNull(),
+    name: varchar("name", { length: 120 }).notNull(),
+    category: beautyCategory("category").notNull(),
+    priority: beautyPriority("priority").default("want").notNull(),
+    estimatedPrice: money("estimated_price"),
+    storeId: uuid("store_id").references(() => beautyStores.id),
+    note: text("note"),
+  },
+  (t) => [index("beauty_wishlist_household_idx").on(t.householdId)],
+);

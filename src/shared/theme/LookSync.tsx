@@ -1,0 +1,34 @@
+"use client";
+import { useEffect } from "react";
+import { useApi } from "@/shared/hooks/use-resource";
+import { applyLook, DEFAULT_LOOK, type Look } from "./look";
+
+/**
+ * Applies the signed-in account's saved look (so it follows you to a new device), and keeps
+ * "Otomatis" in step with the OS switching between light and dark.
+ */
+export function LookSync() {
+  const { data } = useApi<Look>(["settings", "prefs"], "/me/settings");
+  const look: Look = data
+    ? {
+        theme: data.theme,
+        accentTheme: data.accentTheme,
+        stylePack: data.stylePack,
+      }
+    : DEFAULT_LOOK;
+  const loaded = !!data;
+  const { theme, accentTheme, stylePack } = look;
+
+  useEffect(() => {
+    if (!loaded) return;
+    const current = { theme, accentTheme, stylePack };
+    applyLook(current);
+    if (theme !== "system") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => applyLook(current);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [loaded, theme, accentTheme, stylePack]);
+
+  return null;
+}

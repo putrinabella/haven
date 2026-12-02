@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth/client";
+import { RETURN_TO_PARAM, safeReturnTo } from "@/lib/url-state/return-to";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,7 +30,12 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/");
+    router.push(
+      safeReturnTo(
+        new URLSearchParams(window.location.search).get(RETURN_TO_PARAM),
+        "/",
+      ),
+    );
     router.refresh();
   }
 
@@ -69,7 +75,9 @@ export default function LoginPage() {
         </div>
 
         {errorMsg && (
-          <p className="rounded bg-red-50 p-2 text-sm text-red-600">{errorMsg}</p>
+          <p className="rounded bg-red-50 p-2 text-sm text-red-600">
+            {errorMsg}
+          </p>
         )}
 
         <button
@@ -81,12 +89,12 @@ export default function LoginPage() {
         </button>
       </form>
 
-    <p className="mt-4 text-center text-sm">
-  Belum punya akun?{" "}
-  <Link href="/register" className="underline">
-    Daftar di sini
-  </Link>
-</p>
+      <p className="mt-4 text-center text-sm">
+        Belum punya akun?{" "}
+        <Link href="/register" className="underline">
+          Daftar di sini
+        </Link>
+      </p>
     </main>
   );
 }
