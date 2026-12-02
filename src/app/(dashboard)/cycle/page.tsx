@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/shared/layout/ComingSoon";
+import { CycleScreen } from "@/features/cycle/components/CycleScreen";
 
 export const metadata: Metadata = { title: "Cycle" };
 
 export default function Page() {
-  return (
-    <ComingSoon
-      section="/cycle"
-      note="Fase hari ini, panduan untuk pasangan, catatan harian dan pengingat siklus. Tampilan menyusul."
-    />
-  );
+  return <CycleScreen />;
 }
