@@ -1,13 +1,14 @@
 import { and, asc, eq, gte, isNull, lt, sum } from "drizzle-orm";
 import { db } from "@/db";
 import { financeAccounts as a, financeTransactions as t } from "@/features/finance/schema";
-import { accountBalance } from "@/features/finance/server/queries";
+import { accountBalance, visibleAccount } from "@/features/finance/server/queries";
 import { rangeQuery } from "@/features/finance/validation";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 
 /**
  * Totals per currency (amounts in different currencies are never added together).
+ * Only accounts the caller can see count (another member's private accounts are left out).
  *  - balance: all non-archived accounts, right now
  *  - income / expense: completed transactions in [from, to)
  * Pocket budgets for the same range: GET /finance/pockets?from&to
@@ -20,7 +21,7 @@ export const GET = defineRoute(
     const perAccount = db
       .select({ currency: a.currency, balance: accountBalance.as("balance") })
       .from(a)
-      .where(and(forHousehold(a, hid), eq(a.isArchived, false)))
+      .where(and(forHousehold(a, hid), eq(a.isArchived, false), visibleAccount(household.userId)))
       .as("per_account");
     const balances = await db
       .select({ currency: perAccount.currency, total: sum(perAccount.balance) })
@@ -36,6 +37,7 @@ export const GET = defineRoute(
         and(
           eq(t.householdId, hid),
           isNull(t.deletedAt),
+          visibleAccount(household.userId),
           eq(t.status, "completed"),
           gte(t.occurredAt, query.from),
           lt(t.occurredAt, query.to),

@@ -21,3 +21,16 @@ export function toCents(v: string): bigint {
   const cents = BigInt(whole) * BigInt(100) + BigInt((frac + "00").slice(0, 2));
   return neg ? -cents : cents;
 }
+
+/** Inverse of toCents: 1250n -> "12.50". */
+export function fromCents(c: bigint): string {
+  const neg = c < BigInt(0);
+  const abs = neg ? -c : c;
+  const whole = abs / BigInt(100);
+  const frac = String(abs % BigInt(100)).padStart(2, "0");
+  return `${neg ? "-" : ""}${whole}.${frac}`;
+}
+
+/** Exact sum of money strings. */
+export const sumMoney = (values: (string | null | undefined)[]): string =>
+  fromCents(values.reduce<bigint>((s, v) => s + (v ? toCents(v) : BigInt(0)), BigInt(0)));

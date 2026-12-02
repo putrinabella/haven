@@ -24,7 +24,7 @@ export const GET = defineRoute({ name: "finance.goals.list", auth: "household" }
 export const POST = defineRoute(
   { name: "finance.goals.create", auth: "household", body: goalCreate },
   async ({ household, user, body }) => {
-    if (body.accountId) await requireAccount(household.householdId, body.accountId, "accountId");
+    if (body.accountId) await requireAccount(household, body.accountId, "accountId");
     try {
       const [row] = await db
         .insert(g)

@@ -3,6 +3,7 @@ import { and, count, eq, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, SelectedFields } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
+import { recordActivity } from "./activity";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import { isUniqueViolation } from "./db-errors";
 import { created, defineRoute, noContent, paginated } from "./route";
@@ -39,12 +40,22 @@ export interface CrudConfig<
   paginate?: boolean;
   /** Message for a unique-index violation (duplicate name). */
   conflictMessage?: string;
-  /** Cross-row checks (references belong to this household, ...). Runs on create and update with the input. */
-  check?: (ctx: { householdId: string; userId: string }, input: Row) => Promise<void>;
+  /**
+   * Cross-row checks (references belong to this household, ...). Runs on create and update with the input;
+   * on update `current` is the row as the API returns it (PATCH bodies are partial).
+   */
+  check?: (ctx: { householdId: string; userId: string }, input: Row, current?: Row) => Promise<void>;
   /** Throw ConflictError here to refuse deleting a row that other rows still depend on. */
   canDelete?: (ctx: { householdId: string; userId: string }, id: string) => Promise<void>;
   /** Maps the validated input to table values (derived fields such as done -> completedAt). */
   toRow?: (input: Row, ctx: { userId: string }) => Row;
+  /**
+   * Extra row filter for the viewing member (e.g. private rows only their owner sees). Applied to every
+   * read and write, so another member's private row is a plain 404.
+   */
+  visible?: (userId: string) => SQL;
+  /** Adds a "created" entry to the household activity feed (kind `${name}.created`). */
+  activity?: { iconSlug: string; created: (row: Row) => string };
 }
 
 /**
@@ -64,11 +75,13 @@ export function defineCrud<
   const idParam = z.object({ id: z.uuid() });
   const sizeOf = (q: unknown) => q as { page: number; size: number };
 
-  const one = async (householdId: string, id: string): Promise<Row> => {
+  type Ctx = { householdId: string; userId: string };
+  const scoped = (ctx: Ctx) => and(forHousehold(table, ctx.householdId), cfg.visible?.(ctx.userId));
+  const one = async (ctx: Ctx, id: string): Promise<Row> => {
     const [row] = await db
       .select(cfg.columns())
       .from(table)
-      .where(and(forHousehold(table, householdId), eq(table.id, id)))
+      .where(and(scoped(ctx), eq(table.id, id)))
       .limit(1);
     if (!row) throw new NotFoundError(`${cfg.label} not found`);
     return row as Row;
@@ -88,7 +101,7 @@ export function defineCrud<
       { name: `${cfg.name}.list`, auth: "household", query: cfg.query as Q },
       async ({ household, query }) => {
         const q = query as never;
-        const where = and(forHousehold(table, household.householdId), cfg.filter ? cfg.filter(q) : undefined);
+        const where = and(scoped(household), cfg.filter ? cfg.filter(q) : undefined);
         const order = cfg.orderBy();
         if (cfg.paginate) {
           const { page, size } = sizeOf(query);
@@ -120,41 +133,48 @@ export function defineCrud<
             .values({ ...values, householdId: ctx.householdId, createdBy: ctx.userId } as never)
             .returning({ id: table.id }),
         );
-        return created(await one(ctx.householdId, (row as { id: string }).id));
+        const out = await one(ctx, (row as { id: string }).id);
+        if (cfg.activity) {
+          await recordActivity(ctx, {
+            kind: `${cfg.name}.created`, title: cfg.activity.created(out), iconSlug: cfg.activity.iconSlug,
+            entityType: cfg.name, entityId: out.id as string,
+          });
+        }
+        return created(out);
       },
     ),
   };
 
   const item = {
     GET: defineRoute({ name: `${cfg.name}.get`, auth: "household", params: idParam }, ({ household, params }) =>
-      one(household.householdId, params.id),
+      one(household, params.id),
     ),
 
     PATCH: defineRoute(
       { name: `${cfg.name}.update`, auth: "household", params: idParam, body: cfg.update },
       async ({ household, params, body }) => {
-        await one(household.householdId, params.id);
-        const input = body as Row;
         const ctx = { householdId: household.householdId, userId: household.userId };
-        await cfg.check?.(ctx, input);
+        const current = await one(ctx, params.id);
+        const input = body as Row;
+        await cfg.check?.(ctx, input, current);
         const values = cfg.toRow ? cfg.toRow(input, ctx) : input;
         await write(() =>
           db
             .update(table)
             .set(values as never)
-            .where(and(forHousehold(table, ctx.householdId), eq(table.id, params.id))),
+            .where(and(scoped(ctx), eq(table.id, params.id))),
         );
-        return one(ctx.householdId, params.id);
+        return one(ctx, params.id);
       },
     ),
 
     DELETE: defineRoute({ name: `${cfg.name}.delete`, auth: "household", params: idParam }, async ({ household, params }) => {
-      await one(household.householdId, params.id);
+      await one(household, params.id);
       await cfg.canDelete?.({ householdId: household.householdId, userId: household.userId }, params.id);
       await db
         .update(table)
         .set(softDeleteValues(household) as never)
-        .where(and(forHousehold(table, household.householdId), eq(table.id, params.id)));
+        .where(and(scoped(household), eq(table.id, params.id)));
       return noContent();
     }),
   };

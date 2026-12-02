@@ -61,6 +61,16 @@ Rules of thumb:
   transactions; switch to `neon-serverless` with `DATABASE_URL_POOLED` when you need them.
 - `notes` in `src/db/schema.ts` is a scaffold table; replace it with the real domain schema.
 
+## API modules
+REST under `/api/v1`, household scoped. Home, Calendar, Cycle, Finance (accounts, pockets, private money, bills,
+income plans, "our money" overview, goals), Beauty, Food (logs, places, recipes, pantry, meal plan), Life (tasks,
+buy list, events, notes, memories, chores), Assets (QR label codes, warranty, services), reminders, search and
+activity feed. Endpoints, privacy rules and known gaps: [docs/architecture.md](docs/architecture.md).
+Date-dependent endpoints take the client's `today` (YYYY-MM-DD) and `tz` (IANA zone).
+
+Migration `0002_feature_modules` creates all feature tables. Run it on a fresh database; one that was set up with
+`drizzle-kit push` already has some tables and must be reconciled first.
+
 ## Security & rollout
 See [docs/security.md](docs/security.md): credential rotation checklist, CSP design/rollout, rate-limiting details.
 

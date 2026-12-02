@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { beautyProducts as p, beautyWishlist as w } from "@/features/beauty/schema";
 import { productColumns } from "@/features/beauty/server/resources";
 import { moveToShelfBody } from "@/features/beauty/validation";
+import { recordActivity } from "@/server/activity";
 import { NotFoundError } from "@/server/errors";
 import { created, defineRoute } from "@/server/route";
 import { forHousehold, restoreValues, softDeleteValues } from "@/server/soft-delete";
@@ -27,13 +28,15 @@ export const POST = defineRoute(
     try {
       await db.insert(p).values({
         id: productId, householdId: household.householdId, createdBy: household.userId,
-        brand: wish.brand, name: wish.name, category: wish.category, price: wish.estimatedPrice,
+        brand: wish.brand, name: wish.name, categoryId: wish.categoryId, price: wish.estimatedPrice,
         storeId: wish.storeId, note: wish.note, isBackup: body.isBackup, paoMonths: body.paoMonths ?? null,
+        quantity: body.quantity, expiresOn: body.expiresOn ?? null,
       });
     } catch (e) {
       await db.update(w).set(restoreValues()).where(eq(w.id, wish.id));
       throw e;
     }
+    await recordActivity(household, { kind: "beauty.wishlist.moved", title: `${wish.name} moved to the shelf`, iconSlug: "sparkle", entityType: "beauty.products", entityId: productId });
     const [out] = await db.select(productColumns()).from(p).where(eq(p.id, productId));
     return created(out);
   },

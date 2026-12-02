@@ -2,13 +2,14 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { foodRecipeIngredients as ing, foodRecipes as r } from "@/features/food/schema";
 import { getRecipe } from "@/features/food/server/recipes";
-import { recipeUpdate } from "@/features/food/validation";
+import { recipeQuery, recipeUpdate } from "@/features/food/validation";
 import { defineRoute, noContent } from "@/server/route";
 import { forHousehold, softDeleteValues } from "@/server/soft-delete";
 import { idParam } from "@/server/validation";
 
-export const GET = defineRoute({ name: "food.recipes.get", auth: "household", params: idParam }, ({ household, params }) =>
-  getRecipe(household.householdId, params.id),
+/** With ?today each ingredient says whether the pantry has it, and the recipe carries missingCount. */
+export const GET = defineRoute({ name: "food.recipes.get", auth: "household", params: idParam, query: recipeQuery }, ({ household, params, query }) =>
+  getRecipe(household.householdId, params.id, query.today),
 );
 
 /** If `ingredients` is sent it REPLACES the list (delete + insert in one atomic batch). */

@@ -1,7 +1,7 @@
-import { and, desc, eq, gte, lt, count } from "drizzle-orm";
+import { and, desc, eq, gte, lt, count, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { financeAccounts as a, financeCategories as c, financePockets as p, financeTransactions as t } from "@/features/finance/schema";
-import { validateTransactionRefs } from "@/features/finance/server/queries";
+import { validateTransactionRefs, visibleAccount, visiblePocket } from "@/features/finance/server/queries";
 import { transactionCreate, transactionQuery } from "@/features/finance/validation";
 import { created, defineRoute, paginated } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
@@ -9,14 +9,18 @@ import { forHousehold } from "@/server/soft-delete";
 const txColumns = {
   id: t.id, type: t.type, status: t.status, amount: t.amount, description: t.description, occurredAt: t.occurredAt,
   accountId: t.accountId, accountName: a.name, categoryId: t.categoryId, categoryName: c.name,
-  pocketId: t.pocketId, pocketName: p.name, createdBy: t.createdBy,
+  pocketId: t.pocketId, pocketName: p.name, scope: t.scope, createdBy: t.createdBy,
 };
 
 export const GET = defineRoute(
   { name: "finance.transactions.list", auth: "household", query: transactionQuery },
   async ({ household, query }) => {
+    // Another member's private account or pocket hides the transaction entirely.
     const where = and(
       forHousehold(t, household.householdId),
+      visibleAccount(household.userId, a),
+      sql`(${p.id} is null or ${visiblePocket(household.userId, p)})`,
+      query.scope ? eq(t.scope, query.scope) : undefined,
       query.accountId ? eq(t.accountId, query.accountId) : undefined,
       query.pocketId ? eq(t.pocketId, query.pocketId) : undefined,
       query.categoryId ? eq(t.categoryId, query.categoryId) : undefined,
@@ -24,7 +28,12 @@ export const GET = defineRoute(
       query.from ? gte(t.occurredAt, query.from) : undefined,
       query.to ? lt(t.occurredAt, query.to) : undefined,
     );
-    const [totalRow] = await db.select({ n: count() }).from(t).where(where);
+    const [totalRow] = await db
+      .select({ n: count() })
+      .from(t)
+      .innerJoin(a, eq(a.id, t.accountId))
+      .leftJoin(p, eq(p.id, t.pocketId))
+      .where(where);
     const items = await db
       .select(txColumns)
       .from(t)
@@ -42,7 +51,7 @@ export const GET = defineRoute(
 export const POST = defineRoute(
   { name: "finance.transactions.create", auth: "household", body: transactionCreate },
   async ({ household, user, body }) => {
-    await validateTransactionRefs(household.householdId, body);
+    await validateTransactionRefs(household, body);
     const [row] = await db
       .insert(t)
       .values({ ...body, householdId: household.householdId, createdBy: user.id })

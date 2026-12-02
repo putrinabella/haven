@@ -1,10 +1,14 @@
 import { z } from "zod";
-import { dateOnly, id, nonEmpty, nonNegativeMoney, pageQuery } from "@/server/validation";
+import { dateOnly, dayRange, httpsUrl, id, nonEmpty, nonNegativeMoney, pageQuery, todayQuery } from "@/server/validation";
 
 const rating = z.number().int().min(1).max(5);
 const text = (n: number) => z.string().trim().max(n);
 const kind = z.enum(["meal", "drink", "dessert", "snack", "home_cooked"]);
 const difficulty = z.enum(["easy", "medium", "hard"]);
+const priceLevel = z.number().int().min(1).max(3);
+const tags = z.array(z.string().trim().min(1).max(30)).max(10).transform((t) => [...new Set(t)]);
+const pantryCategory = z.enum(["staples", "protein", "produce", "seasoning", "dairy", "frozen", "snacks", "other"]);
+const slot = z.enum(["breakfast", "lunch", "dinner"]);
 
 export const logCreate = z.object({
   dishName: z.string().trim().min(1).max(160),
@@ -13,14 +17,22 @@ export const logCreate = z.object({
   kind: kind.default("meal"),
   eatenOn: dateOnly,
   price: nonNegativeMoney.nullable().optional(),
+  priceLevel: priceLevel.nullable().optional(),
   rating: rating.nullable().optional(),
+  tags: tags.default([]),
+  photoUrl: httpsUrl.nullable().optional(),
   note: text(2000).nullable().optional(),
 });
 export const logUpdate = nonEmpty({
   dishName: z.string().trim().min(1).max(160), placeName: text(120).nullable(), placeId: id.nullable(),
-  kind, eatenOn: dateOnly, price: nonNegativeMoney.nullable(), rating: rating.nullable(), note: text(2000).nullable(),
+  kind, eatenOn: dateOnly, price: nonNegativeMoney.nullable(), priceLevel: priceLevel.nullable(), rating: rating.nullable(),
+  tags, photoUrl: httpsUrl.nullable(), note: text(2000).nullable(),
 });
-export const logQuery = z.object({ ...pageQuery, kind: kind.optional(), minRating: rating.optional() });
+export const logQuery = z.object({
+  ...pageQuery, kind: kind.optional(), minRating: rating.optional(),
+  /** One tag, exact match. */
+  tag: z.string().trim().min(1).max(30).optional(),
+});
 
 export const placeCreate = z.object({
   name: z.string().trim().min(1).max(120),
@@ -53,3 +65,34 @@ export const recipeUpdate = nonEmpty({
   name: z.string().trim().min(1).max(120), prepMinutes: z.number().int().min(1).max(1440).nullable(),
   difficulty, instructions: text(10_000).nullable(), ingredients: z.array(ingredient).max(100),
 });
+
+export const pantryCreate = z.object({
+  name: z.string().trim().min(1).max(120),
+  quantity: text(40).nullable().optional(),
+  category: pantryCategory.default("other"),
+  expiresOn: dateOnly.nullable().optional(),
+  note: text(500).nullable().optional(),
+});
+export const pantryUpdate = nonEmpty({
+  name: z.string().trim().min(1).max(120), quantity: text(40).nullable(), category: pantryCategory,
+  expiresOn: dateOnly.nullable(), note: text(500).nullable(),
+});
+export const pantryQuery = z.object({ ...todayQuery, category: pantryCategory.optional() });
+/** "Used up": removes it from the pantry and (by default) puts it on the buy list. */
+export const usedUpBody = z.object({ addToBuyList: z.boolean().default(true) });
+
+export const recipeQuery = z.object({ today: dateOnly.optional() });
+export const suggestionsQuery = z.object({ ...todayQuery, limit: z.coerce.number().int().min(1).max(20).default(5) });
+
+export const mealPlanSet = z
+  .object({
+    plannedOn: dateOnly,
+    slot: slot.default("dinner"),
+    recipeId: id.nullable().optional(),
+    note: text(200).nullable().optional(),
+  })
+  .refine((v) => v.recipeId || v.note, { message: "Choose a recipe or write a note", path: ["recipeId"] });
+export const mealPlanDelete = z.object({ plannedOn: dateOnly, slot: slot.default("dinner") });
+/** Fills the empty days of [from, to] with the best-scoring recipes not already planned in that range. */
+export const mealPlanAutofill = dayRange(31).and(z.object({ today: dateOnly, slot: slot.default("dinner") }));
+export const mealPlanRange = dayRange(62).and(z.object({ today: dateOnly }));

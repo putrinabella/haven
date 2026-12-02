@@ -35,6 +35,9 @@ const money = (name: string) => numeric(name, { precision: 15, scale: 2 });
 export const accountType = pgEnum("finance_account_type", ["cash", "bank", "ewallet", "credit_card", "investment"]);
 export const categoryType = pgEnum("finance_category_type", ["income", "expense"]);
 export const transactionStatus = pgEnum("finance_transaction_status", ["pending", "completed", "cancelled"]);
+/** Who a spend is FOR: the household, or the person paying (their own treat). Independent of which account paid. */
+export const transactionScope = pgEnum("finance_transaction_scope", ["household", "personal"]);
+export const incomeKind = pgEnum("finance_income_kind", ["salary", "allowance", "bonus", "other"]);
 
 /** Where money physically is: a wallet, a bank account, a card. */
 export const financeAccounts = pgTable(
@@ -51,10 +54,15 @@ export const financeAccounts = pgTable(
     iconSlug: varchar("icon_slug", { length: 40 }),
     /** Hidden from pickers but history stays intact. Prefer this over deleting an account in use. */
     isArchived: boolean("is_archived").default(false).notNull(),
+    /** Member the account belongs to (null = shared). Informational unless isPrivate. */
+    ownerUserId: text("owner_user_id"),
+    /** Only the owner sees it, its balance and its transactions (e.g. one partner's personal salary). */
+    isPrivate: boolean("is_private").default(false).notNull(),
   },
   (t) => [
     uniqueIndex("finance_accounts_household_name_uq").on(t.householdId, t.name).where(activeOnly(t)),
     index("finance_accounts_household_idx").on(t.householdId),
+    check("finance_accounts_private_has_owner", sql`NOT ${t.isPrivate} OR ${t.ownerUserId} IS NOT NULL`),
   ],
 );
 
@@ -70,11 +78,15 @@ export const financePockets = pgTable(
     color: varchar("color", { length: 7 }),
     iconSlug: varchar("icon_slug", { length: 40 }),
     sortOrder: integer("sort_order").default(0).notNull(),
+    ownerUserId: text("owner_user_id"),
+    /** A personal envelope (an allowance pocket): only the owner sees it and its spending. */
+    isPrivate: boolean("is_private").default(false).notNull(),
   },
   (t) => [
     uniqueIndex("finance_pockets_household_name_uq").on(t.householdId, t.name).where(activeOnly(t)),
     index("finance_pockets_household_idx").on(t.householdId),
     check("finance_pockets_budget_nonneg", sql`${t.monthlyBudget} IS NULL OR ${t.monthlyBudget} >= 0`),
+    check("finance_pockets_private_has_owner", sql`NOT ${t.isPrivate} OR ${t.ownerUserId} IS NOT NULL`),
   ],
 );
 
@@ -110,6 +122,7 @@ export const financeTransactions = pgTable(
       .references(() => financeCategories.id),
     type: categoryType("type").notNull(),
     status: transactionStatus("status").default("completed").notNull(),
+    scope: transactionScope("scope").default("household").notNull(),
     /** Always positive; `type` gives the direction. */
     amount: money("amount").notNull(),
     description: text("description"),
@@ -210,4 +223,117 @@ export const financeGoalContributions = pgTable(
     contributedAt: timestamp("contributed_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [index("finance_goal_contrib_goal_idx").on(t.goalId), check("finance_goal_contrib_nonzero", sql`${t.amount} <> 0`)],
+);
+
+/**
+ * A recurring monthly bill (internet, electricity token, an installment). Each month's settlement is a
+ * payment row; paying can also record the expense transaction, so the bill and the ledger agree.
+ */
+export const financeBills = pgTable(
+  "finance_bills",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    name: varchar("name", { length: 80 }).notNull(),
+    amount: money("amount").notNull(),
+    /** 1-31, clamped to the month's last day. */
+    dayOfMonth: integer("day_of_month").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on"),
+    /** Member responsible for paying (null = both / shared). */
+    responsibleUserId: text("responsible_user_id"),
+    pocketId: uuid("pocket_id").references(() => financePockets.id),
+    categoryId: uuid("category_id").references(() => financeCategories.id),
+    /** Default account to pay from. */
+    accountId: uuid("account_id").references(() => financeAccounts.id),
+    iconSlug: varchar("icon_slug", { length: 40 }),
+    note: text("note"),
+  },
+  (t) => [
+    index("finance_bills_household_idx").on(t.householdId),
+    check("finance_bills_amount_positive", sql`${t.amount} > 0`),
+    check("finance_bills_day_range", sql`${t.dayOfMonth} BETWEEN 1 AND 31`),
+    check("finance_bills_end_after_start", sql`${t.endsOn} IS NULL OR ${t.endsOn} >= ${t.startsOn}`),
+  ],
+);
+
+/** One per bill per month ("2026-12"). The partial unique index makes double-paying the same month impossible. */
+export const financeBillPayments = pgTable(
+  "finance_bill_payments",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    billId: uuid("bill_id")
+      .notNull()
+      .references(() => financeBills.id),
+    period: char("period", { length: 7 }).notNull(),
+    amount: money("amount").notNull(),
+    paidOn: date("paid_on").notNull(),
+    /** The expense recorded for it, if any. Undoing the payment soft deletes it too. */
+    transactionId: uuid("transaction_id").references(() => financeTransactions.id),
+  },
+  (t) => [
+    uniqueIndex("finance_bill_payments_bill_period_uq").on(t.billId, t.period).where(activeOnly(t)),
+    check("finance_bill_payments_amount_positive", sql`${t.amount} > 0`),
+  ],
+);
+
+/**
+ * Expected monthly income: a salary, an allowance from one partner to the other, a regular bonus.
+ * Receiving it records the money: an income transaction, or (with fromAccountId) a transfer between the
+ * household's own accounts, which is what an allowance is.
+ */
+export const financeIncomePlans = pgTable(
+  "finance_income_plans",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    name: varchar("name", { length: 80 }).notNull(),
+    kind: incomeKind("kind").default("salary").notNull(),
+    receiverUserId: text("receiver_user_id").notNull(),
+    amount: money("amount").notNull(),
+    dayOfMonth: integer("day_of_month").notNull(),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on"),
+    /** Where the money lands. */
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => financeAccounts.id),
+    /** Set for an allowance: the money comes from another household account (recorded as a transfer). */
+    fromAccountId: uuid("from_account_id").references(() => financeAccounts.id),
+    /** Income category; required when there is no fromAccountId. */
+    categoryId: uuid("category_id").references(() => financeCategories.id),
+    /** Planned share to put into savings, 0-100. */
+    savePercent: integer("save_percent"),
+    /** Only the receiver sees it (a personal salary). */
+    isPrivate: boolean("is_private").default(false).notNull(),
+    note: text("note"),
+  },
+  (t) => [
+    index("finance_income_plans_household_idx").on(t.householdId),
+    check("finance_income_plans_amount_positive", sql`${t.amount} > 0`),
+    check("finance_income_plans_day_range", sql`${t.dayOfMonth} BETWEEN 1 AND 31`),
+    check("finance_income_plans_save_range", sql`${t.savePercent} IS NULL OR ${t.savePercent} BETWEEN 0 AND 100`),
+    check("finance_income_plans_source", sql`${t.fromAccountId} IS NOT NULL OR ${t.categoryId} IS NOT NULL`),
+  ],
+);
+
+export const financeIncomeReceipts = pgTable(
+  "finance_income_receipts",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    planId: uuid("plan_id")
+      .notNull()
+      .references(() => financeIncomePlans.id),
+    period: char("period", { length: 7 }).notNull(),
+    amount: money("amount").notNull(),
+    receivedOn: date("received_on").notNull(),
+    transactionId: uuid("transaction_id").references(() => financeTransactions.id),
+    transferId: uuid("transfer_id").references(() => financeTransfers.id),
+  },
+  (t) => [
+    uniqueIndex("finance_income_receipts_plan_period_uq").on(t.planId, t.period).where(activeOnly(t)),
+    check("finance_income_receipts_amount_positive", sql`${t.amount} > 0`),
+  ],
 );

@@ -28,3 +28,11 @@ test("toCents is exact (no float drift)", () => {
   assert.equal(toCents("-25000.50"), BigInt(-2500050));
   assert.equal(toCents("9999999999999.99"), BigInt("999999999999999"));
 });
+
+test("money sums are exact and round-trip through cents", async () => {
+  const { fromCents, sumMoney } = await import("./money-core.ts");
+  assert.equal(fromCents(BigInt(1250)), "12.50");
+  assert.equal(fromCents(BigInt(-5)), "-0.05");
+  assert.equal(sumMoney(["0.10", "0.20", null, "-0.05"]), "0.25");
+  assert.equal(sumMoney([]), "0.00");
+});

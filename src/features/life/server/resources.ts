@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, lt, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { householdMembers } from "@/db/schema";
 import { defineCrud } from "@/server/crud";
@@ -10,6 +10,17 @@ import {
   noteCreate, noteUpdate, taskCreate, taskQuery, taskUpdate,
 } from "../validation";
 
+/** A user id sent in a body must belong to a member of THIS household. */
+export async function assertMember(householdId: string, userId: unknown, field: string): Promise<void> {
+  if (typeof userId !== "string" || !userId) return;
+  const [member] = await db
+    .select({ u: householdMembers.userId })
+    .from(householdMembers)
+    .where(and(eq(householdMembers.householdId, householdId), eq(householdMembers.userId, userId)))
+    .limit(1);
+  if (!member) throw new ValidationError("Invalid reference", { [field]: ["Not a member of this household"] });
+}
+
 /** done/checked is a request-side boolean that becomes a timestamp + actor, so the history is kept. */
 const stamp = (flag: unknown, userId: string, at: string, by: string) =>
   flag === undefined ? {} : flag ? { [at]: new Date(), [by]: userId } : { [at]: null, [by]: null };
@@ -19,7 +30,7 @@ export const tasks = defineCrud({
   label: "Task",
   table: t,
   columns: () => ({
-    id: t.id, title: t.title, note: t.note, assignedTo: t.assignedTo, dueOn: t.dueOn,
+    id: t.id, title: t.title, note: t.note, assignedTo: t.assignedTo, priority: t.priority, dueOn: t.dueOn,
     done: sql<boolean>`${t.completedAt} is not null`, completedAt: t.completedAt, createdAt: t.createdAt,
   }),
   create: taskCreate,
@@ -29,19 +40,16 @@ export const tasks = defineCrud({
     and(
       q.done === undefined ? undefined : q.done === "true" ? isNotNull(t.completedAt) : isNull(t.completedAt),
       q.assignedTo ? eq(t.assignedTo, q.assignedTo) : undefined,
+      q.priority ? eq(t.priority, q.priority) : undefined,
+      q.dueBy ? lte(t.dueOn, q.dueBy) : undefined,
     ),
-  orderBy: () => [sql`${t.completedAt} is not null`, sql`${t.dueOn} asc nulls last`, desc(t.createdAt)],
-  check: async ({ householdId }, input) => {
-    const who = input.assignedTo as string | null | undefined;
-    if (!who) return;
-    const [member] = await db
-      .select({ u: householdMembers.userId })
-      .from(householdMembers)
-      .where(and(eq(householdMembers.householdId, householdId), eq(householdMembers.userId, who)))
-      .limit(1);
-    if (!member) throw new ValidationError("Invalid reference", { assignedTo: ["Not a member of this household"] });
-  },
+  orderBy: () => [
+    sql`${t.completedAt} is not null`, sql`${t.dueOn} asc nulls last`,
+    sql`array_position(array['high','medium','low'], ${t.priority}::text)`, desc(t.createdAt),
+  ],
+  check: ({ householdId }, input) => assertMember(householdId, input.assignedTo, "assignedTo"),
   toRow: ({ done, ...rest }, { userId }) => ({ ...rest, ...stamp(done, userId, "completedAt", "completedBy") }),
+  activity: { iconSlug: "list-checks", created: (r) => `New task: ${r.title}` },
 });
 
 export const buyItems = defineCrud({
@@ -70,13 +78,21 @@ export const events = defineCrud({
   table: e,
   columns: () => ({
     id: e.id, title: e.title, startsAt: e.startsAt, endsAt: e.endsAt, isAllDay: e.isAllDay,
-    category: e.category, location: e.location, note: e.note,
+    category: e.category, repeatsYearly: e.repeatsYearly, location: e.location, note: e.note,
   }),
   create: eventCreate,
   update: eventUpdate,
   query: eventQuery,
-  filter: (q) => and(q.from ? gte(e.startsAt, q.from) : undefined, q.to ? lt(e.startsAt, q.to) : undefined, q.category ? eq(e.category, q.category) : undefined),
+  // Yearly events are always listed (their next occurrence may fall in any range); the client places them.
+  filter: (q) =>
+    and(
+      q.from || q.to
+        ? sql`(${e.repeatsYearly} or (${and(q.from ? gte(e.startsAt, q.from) : undefined, q.to ? lt(e.startsAt, q.to) : undefined)}))`
+        : undefined,
+      q.category ? eq(e.category, q.category) : undefined,
+    ),
   orderBy: () => [asc(e.startsAt)],
+  activity: { iconSlug: "calendar-blank", created: (r) => `New event: ${r.title}` },
 });
 
 export const notes = defineCrud({
@@ -87,6 +103,7 @@ export const notes = defineCrud({
   create: noteCreate,
   update: noteUpdate,
   orderBy: () => [desc(n.isPinned), desc(n.updatedAt)],
+  activity: { iconSlug: "note-pencil", created: (r) => `New note: ${r.title}` },
 });
 
 export const memories = defineCrud({
@@ -94,11 +111,13 @@ export const memories = defineCrud({
   label: "Memory",
   table: m,
   columns: () => ({
-    id: m.id, title: m.title, caption: m.caption, occurredOn: m.occurredOn, locationName: m.locationName, coverUrl: m.coverUrl,
+    id: m.id, title: m.title, caption: m.caption, occurredOn: m.occurredOn, locationName: m.locationName,
+    iconSlug: m.iconSlug, coverUrl: m.coverUrl,
   }),
   create: memoryCreate,
   update: memoryUpdate,
   query: memoryQuery,
   paginate: true,
   orderBy: () => [desc(m.occurredOn), desc(m.createdAt)],
+  activity: { iconSlug: "heart", created: (r) => `New memory: ${r.title}` },
 });

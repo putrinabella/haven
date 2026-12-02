@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { householdMembers, households, profiles, userSettings } from "@/db/schema";
 import { NotFoundError } from "./errors";
@@ -44,4 +44,14 @@ export async function ensureSettings(userId: string) {
   await db.insert(userSettings).values({ userId }).onConflictDoNothing();
   const [s] = await db.select().from(userSettings).where(eq(userSettings.userId, userId)).limit(1);
   return s!;
+}
+
+/** Member user ids in a stable order (join date): chore turns rotate in this order. */
+export async function listMemberIds(householdId: string): Promise<string[]> {
+  const rows = await db
+    .select({ userId: householdMembers.userId })
+    .from(householdMembers)
+    .where(eq(householdMembers.householdId, householdId))
+    .orderBy(asc(householdMembers.joinedAt), asc(householdMembers.userId));
+  return rows.map((r) => r.userId);
 }

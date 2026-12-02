@@ -29,7 +29,7 @@ export const PATCH = defineRoute(
   { name: "finance.goals.update", auth: "household", params: idParam, body: goalUpdate },
   async ({ household, params, body }) => {
     await requireGoal(household.householdId, params.id);
-    if (body.accountId) await requireAccount(household.householdId, body.accountId, "accountId");
+    if (body.accountId) await requireAccount(household, body.accountId, "accountId");
     try {
       await db.update(g).set(body).where(and(forHousehold(g, household.householdId), eq(g.id, params.id)));
     } catch (e) {
