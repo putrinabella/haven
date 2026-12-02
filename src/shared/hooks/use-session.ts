@@ -44,12 +44,14 @@ export const useHouseholds = () =>
   });
 
 /** The bell badge and the reminders sheet share this query. */
-export function useReminders(enabled = true) {
+export function useReminders() {
   const { today, tz } = useToday();
+  // Reminders belong to a household: a brand-new account has none yet (the API answers 409).
+  const { data: households } = useHouseholds();
   return useQuery({
     queryKey: sessionKeys.reminders(today),
     queryFn: () => api.get<Reminder[]>("/reminders", { today, tz }),
-    enabled,
+    enabled: Boolean(households?.length),
   });
 }
 

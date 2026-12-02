@@ -127,7 +127,7 @@ plus `VAPID_SUBJECT` (mailto: contact) and `CRON_SECRET` (random, 16+ chars), th
 (`bun run db:migrate`). Each device turns push on in Settings > Notifikasi push. What gets sent:
 
 - a daily reminder digest from `GET /api/v1/push/dispatch` (bills, events, cycle, pantry, beauty, chores...),
-  at most once per device per local day. `vercel.json` runs it at 00:00 UTC (07:00 WIB); any scheduler works
+  at most once per device per local day. `vercel.json` runs it at 23:00 UTC (07:00 WITA, 06:00 WIB); any scheduler works
   with `Authorization: Bearer $CRON_SECRET`;
 - the cycle heads-up, instantly to the partner's devices.
 
