@@ -1,13 +1,14 @@
 "use client";
-import { HouseIcon, SignOutIcon } from "@phosphor-icons/react";
-import { useHouseholds, useMe } from "@/shared/hooks/use-session";
+import { SignOutIcon } from "@phosphor-icons/react";
+import { HouseholdSwitcher } from "@/features/household/components/HouseholdSwitcher";
+import { MembersCard } from "@/features/household/components/MembersCard";
+import { useMe } from "@/shared/hooks/use-session";
 import { useLogout } from "@/shared/hooks/use-logout";
 import { InstallCard } from "@/shared/pwa/InstallCard";
 import { NotificationsCard } from "@/shared/pwa/NotificationsCard";
 
 export function SettingsScreen() {
   const { data: me } = useMe();
-  const { data: households } = useHouseholds();
   const { logout } = useLogout();
   return (
     <div className="fade-in mx-auto max-w-2xl space-y-3">
@@ -15,20 +16,11 @@ export function SettingsScreen() {
       <InstallCard />
       <NotificationsCard />
 
+      <h3 className="pt-3 text-[15px] font-extrabold">Anggota</h3>
+      <MembersCard />
+
       <h3 className="pt-3 text-[15px] font-extrabold">Rumah tangga</h3>
-      <div className="hv-card divide-y divide-line">
-        {households?.map((h) => (
-          <div key={h.id} className="flex items-center gap-3 p-4">
-            <span className="grid h-10 w-10 flex-none place-items-center rounded-2xl bg-sage/50 text-forest">
-              <HouseIcon className="h-5 w-5" />
-            </span>
-            <span className="flex-1">
-              <b className="block text-sm">{h.name}</b>
-              <span className="text-xs text-slate capitalize">{h.role}</span>
-            </span>
-          </div>
-        ))}
-      </div>
+      <HouseholdSwitcher />
 
       <h3 className="pt-3 text-[15px] font-extrabold">Akun</h3>
       <div className="hv-card flex items-center gap-3 p-4">

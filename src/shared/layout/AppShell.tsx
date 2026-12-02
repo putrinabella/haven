@@ -25,7 +25,13 @@ import { SearchSheet } from "./SearchSheet";
  * Mobile first: phones get a sticky header and the five-tab bottom nav (like the prototype).
  * Tablet (md) gets an icon rail on the left, desktop (lg) a full sidebar listing every module.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  onboarding,
+}: {
+  children: ReactNode;
+  onboarding: ReactNode;
+}) {
   const pathname = usePathname();
   const [sheet, setSheet] = useState<"search" | "reminders" | null>(null);
 
@@ -44,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 120px)",
           }}
         >
-          <HouseholdGate>{children}</HouseholdGate>
+          <HouseholdGate onboarding={onboarding}>{children}</HouseholdGate>
         </main>
       </div>
       <BottomNav pathname={pathname} />

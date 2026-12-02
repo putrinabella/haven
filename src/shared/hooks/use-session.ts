@@ -12,6 +12,8 @@ export interface Household {
   id: string;
   name: string;
   role: "owner" | "admin" | "member";
+  /** The household the app is working on now. */
+  isActive: boolean;
 }
 export interface Reminder {
   kind: string;
@@ -54,6 +56,9 @@ export function useReminders() {
     enabled: Boolean(households?.length),
   });
 }
+
+export const activeHousehold = (list?: Household[]) =>
+  list?.find((h) => h.isActive) ?? list?.[0];
 
 /** First name for greetings ("Hai, Putri"). */
 export const firstName = (me?: Me | null) =>

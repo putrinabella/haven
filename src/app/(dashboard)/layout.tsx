@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { Onboarding } from "@/features/household/components/Onboarding";
 import { requirePageUser } from "@/server/auth";
 import { AppShell } from "@/shared/layout/AppShell";
 import { ShellSkeleton } from "@/shared/layout/HouseholdGate";
@@ -10,7 +11,7 @@ async function AuthGate({ children }: { children: React.ReactNode }) {
   await connection();
   await requirePageUser();
 
-  return <AppShell>{children}</AppShell>;
+  return <AppShell onboarding={<Onboarding />}>{children}</AppShell>;
 }
 
 export default function DashboardLayout({
