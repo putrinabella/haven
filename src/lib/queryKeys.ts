@@ -6,9 +6,9 @@ import { createQueryKeys } from "./queryKeyFactory";
  */
 export const queryKeys = {
   session: {
-    me: createQueryKeys("session", "me"),
-    households: createQueryKeys("households", "list"),
-    reminders: createQueryKeys("reminders", "list"),
+    me: createQueryKeys("me", "account"),
+    households: createQueryKeys("households", "mine"),
+    reminders: createQueryKeys("reminders", "due"),
   },
   home: {
     dashboard: createQueryKeys("home", "dashboard"),

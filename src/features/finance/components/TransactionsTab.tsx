@@ -1,12 +1,11 @@
 "use client";
 import { dateLocale, t } from "@/shared/i18n";
-import { useState } from "react";
 import {
   ArrowsLeftRightIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import { useEditor } from "@/shared/hooks/use-editor";
-import { useDebounce } from "@/shared/hooks/use-debounce";
+import { useDataFilters } from "@/shared/hooks/use-data-filters";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, QueryView, Segments } from "@/shared/ui/kit";
 import IconRenderer from "@/shared/components/IconRenderer";
@@ -58,10 +57,18 @@ function groupByDay<T extends { occurredAt: string }>(rows: T[]) {
 }
 
 export function TransactionsTab() {
-  const [filter, setFilter] = useState<Filter>("all");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const q = useDebounce(search, 300);
+  // Kept in the URL, so the filter, search and page survive a refresh or going back.
+  const {
+    page,
+    setPage,
+    filters,
+    searchTitle,
+    activeFilters,
+    handleFilterChange,
+    handleSearchChange,
+  } = useDataFilters({ kind: "all" }, { debounceDelay: 300 });
+  const filter = filters.kind as Filter;
+  const q = activeFilters.search;
   const lookups = useLookups();
   const txForm = useTransactionsForm();
   const txRemove = useTransactionsDelete();
@@ -111,10 +118,7 @@ export function TransactionsTab() {
       <div className="flex flex-wrap items-center gap-2">
         <Segments
           value={filter}
-          onChange={(v) => {
-            setFilter(v);
-            setPage(1);
-          }}
+          onChange={(v) => handleFilterChange("kind", v)}
           options={[
             ["all", "All"],
             ["income", "Income"],
@@ -128,11 +132,8 @@ export function TransactionsTab() {
             hideLabel
             type="search"
             icon={MagnifyingGlassIcon}
-            value={search}
-            onChange={(v) => {
-              setSearch(String(v ?? ""));
-              setPage(1);
-            }}
+            value={searchTitle}
+            onChange={(v) => handleSearchChange(String(v ?? ""))}
             placeholder="Search notes…"
             className="mb-3 min-w-[180px] flex-1"
           />
