@@ -573,7 +573,7 @@ function Periods({ subject }: { subject: boolean }) {
               onClick={() => ed.create()}
               className="text-xs font-bold text-forest"
             >
-              + Tambah
+              + {t("Add")}
             </button>
           ) : undefined
         }
@@ -682,7 +682,7 @@ function IntimacyLog() {
             onClick={() => ed.create()}
             className="text-xs font-bold text-forest"
           >
-            + Catat
+            + {t("Log")}
           </button>
         }
       />

@@ -468,7 +468,7 @@ function RecipeSheet({
               onClick={() => onEdit(r)}
               className="tap ml-auto inline-flex items-center gap-1 text-xs font-bold text-forest"
             >
-              <PencilSimpleIcon className="h-3.5 w-3.5" /> Ubah
+              <PencilSimpleIcon className="h-3.5 w-3.5" /> {t("Edit")}
             </button>
           </div>
           <p className="mb-2 mt-4 text-xs font-bold text-slate">
@@ -800,7 +800,11 @@ function PantryTab() {
                     <b className="text-gold-ink">
                       {t("{n} items", { n: d.summary.useSoon })}
                     </b>{" "}
-                    {t("need using soon.")}
+                    {t(
+                      d.summary.useSoon === 1
+                        ? "needs using soon."
+                        : "need using soon.",
+                    )}
                   </p>
                 )}
                 {d.summary.expired > 0 && (
@@ -808,7 +812,11 @@ function PantryTab() {
                     <b className="text-terra">
                       {t("{n} items", { n: d.summary.expired })}
                     </b>{" "}
-                    {t("have expired.")}
+                    {t(
+                      d.summary.expired === 1
+                        ? "has expired."
+                        : "have expired.",
+                    )}
                   </p>
                 )}
               </div>

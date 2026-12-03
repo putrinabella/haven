@@ -31,7 +31,12 @@ import {
   btn,
   tone,
 } from "@/shared/ui/kit";
-import { formatDay, formatMoney, relativeDays } from "@/shared/utils/format";
+import {
+  formatDay,
+  formatMoney,
+  formatMoneyShort,
+  relativeDays,
+} from "@/shared/utils/format";
 import {
   CATEGORIES,
   SERVICE_KINDS,
@@ -131,7 +136,7 @@ function AssetCard({ a, onOpen }: { a: Asset; onOpen: (id: string) => void }) {
           {svc !== null && svc <= 30 && (
             <Chip className={svc < 0 ? tone.bad : tone.warn}>
               {svc < 0
-                ? t("Service {n} d late", { n: -svc })
+                ? t("Service {n} days late", { n: -svc })
                 : t("Service {when}", {
                     when: relativeDays(svc).toLowerCase(),
                   })}
@@ -162,10 +167,18 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
             <div className="grid grid-cols-3 gap-2.5">
               {[
                 ["Assets", String(d.summary.count)],
-                ["Value", formatMoney(d.summary.totalValue)],
+                ["Value", formatMoneyShort(d.summary.totalValue)],
                 ["Needs service", String(d.summary.serviceDue)],
               ].map(([k, v]) => (
-                <div key={k} className="hv-card p-3">
+                <div
+                  key={k}
+                  className="hv-card p-3"
+                  title={
+                    k === "Value"
+                      ? formatMoney(d.summary.totalValue)
+                      : undefined
+                  }
+                >
                   <p className="text-[11px] font-bold text-slate">{t(k)}</p>
                   <p className="truncate text-sm font-extrabold">{v}</p>
                 </div>
@@ -246,7 +259,9 @@ function ServiceTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{a.name}</b>
                   <span className="text-xs text-slate">
-                    {t("Every {n} mo · last", { n: a.serviceIntervalMonths })}{" "}
+                    {t("Every {n} months · last", {
+                      n: a.serviceIntervalMonths,
+                    })}{" "}
                     {a.lastServicedOn
                       ? formatDay(a.lastServicedOn)
                       : t("never")}

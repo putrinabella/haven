@@ -1,4 +1,4 @@
-import { dateLocale, t } from "@/shared/i18n";
+import { dateLocale, getLang, t } from "@/shared/i18n";
 // Display helpers shared by every screen. Money is always "Rp 1.250.000"; dates follow the language.
 
 /** "Rp 1.250.000". Accepts the API's money strings ("1250000.00"). */
@@ -20,6 +20,22 @@ export function formatMoney(
   }
 }
 
+/** Short money for tight spots: "Rp 7,3 jt" (Indonesian) or "Rp 7.3M" (English). Show the full amount nearby or in a title. */
+export function formatMoneyShort(
+  amount: string | number | null | undefined,
+  currency = "IDR",
+): string {
+  const n = typeof amount === "string" ? Number(amount) : (amount ?? 0);
+  const v = Number.isFinite(n) ? n : 0;
+  if (Math.abs(v) < 100_000) return formatMoney(v, currency);
+  // en-US, not en-GB: "7.3M" rather than "7.3m".
+  const short = new Intl.NumberFormat(getLang() === "id" ? "id-ID" : "en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(v);
+  return currency === "IDR" ? `Rp ${short}` : `${currency} ${short}`;
+}
+
 const dayDate = (day: string) => new Date(`${day}T00:00:00`);
 
 /** "12 Des" (or "12 Des 2027" outside the current year). */
@@ -39,9 +55,19 @@ export function relativeDays(daysUntil: number | null | undefined): string {
   if (daysUntil === 0) return t("Today");
   if (daysUntil === 1) return t("Tomorrow");
   if (daysUntil === -1) return t("Yesterday");
-  return daysUntil > 0
-    ? t("in {n} days", { n: daysUntil })
-    : t("{n} days ago", { n: -daysUntil });
+  // Far dates read better in months or years: "in 15 months", "3 years ago", not "1000 days ago".
+  const abs = Math.abs(daysUntil);
+  const future = daysUntil > 0;
+  if (abs < 60)
+    return future
+      ? t("in {n} days", { n: abs })
+      : t("{n} days ago", { n: abs });
+  if (abs < 730) {
+    const n = Math.round(abs / 30.44);
+    return future ? t("in {n} months", { n }) : t("{n} months ago", { n });
+  }
+  const n = Math.round(abs / 365.25);
+  return future ? t("in {n} years", { n }) : t("{n} years ago", { n });
 }
 
 /** "Just now", "5 min ago", "3 h ago", "12 Dec". */

@@ -1,3 +1,4 @@
+import { EN_ONE, ID_ONE } from "./en-one";
 import { ID } from "./id";
 
 /*
@@ -30,13 +31,24 @@ export function t(
   en: string,
   vars?: Record<string, string | number | null | undefined>,
 ): string {
-  let s = current === "id" ? (ID[en] ?? en) : en;
+  const one = vars?.n === 1;
+  let s =
+    current === "id"
+      ? (one && ID_ONE[en]) || (ID[en] ?? en)
+      : (one && EN_ONE[en]) || en;
   if (vars)
     s = s.replace(/\{(\w+)\}/g, (m, k: string) =>
       k in vars ? String(vars[k] ?? "") : m,
     );
   return s;
 }
+
+/**
+ * Translates a word whose Indonesian depends on where it appears: tc("nav", "Home") is "Beranda" as a
+ * tab, while t("Home") stays "Rumah" (an event category). Looks up "context|English" first.
+ */
+export const tc = (context: string, en: string): string =>
+  current === "id" ? (ID[`${context}|${en}`] ?? t(en)) : en;
 
 /** Translates when given a string; anything else (a ReactNode, undefined) is returned as is. */
 export const tx = <T>(v: T): T => (typeof v === "string" ? (t(v) as T) : v);

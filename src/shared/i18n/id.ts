@@ -26,7 +26,7 @@ export const ID: Record<string, string> = {
   Acne: "Jerawat",
   Active: "Aktif",
   Activity: "Aktivitas",
-  Add: "Tambahkan",
+  Add: "Tambah",
   "Add a chore": "Tambah tugas rumah",
   "Add a place to try": "Tambah tempat incaran",
   "Add a pocket": "Tambah pocket",
@@ -263,7 +263,7 @@ export const ID: Record<string, string> = {
   "Every transaction, opens in Excel or Google Sheets":
     "Semua transaksi, buka di Excel atau Google Sheets",
   "every {n} days": "tiap {n} hari",
-  "Every {n} mo · last": "Tiap {n} bln · terakhir",
+  "Every {n} months · last": "Tiap {n} bulan · terakhir",
   everything: "semua",
   Everything: "Semua",
   "Exercise together": "Ajak olahraga bareng",
@@ -546,8 +546,6 @@ export const ID: Record<string, string> = {
   "Nothing on this day.": "Tidak ada apa-apa di hari ini.",
   "Notifications are blocked. Allow them in the browser settings, then reload.":
     "Notifikasi diblokir. Izinkan dari pengaturan browser, lalu muat ulang.",
-  "Notifications aren't set up on the server yet (VAPID keys missing).":
-    "Notifikasi belum disiapkan di server (kunci VAPID belum diisi).",
   "Notifications on": "Notifikasi aktif",
   "Notifications turned off on this device":
     "Notifikasi dimatikan di perangkat ini",
@@ -618,8 +616,6 @@ export const ID: Record<string, string> = {
   Personal: "Pribadi",
   Photo: "Foto",
   "Photo link (https)": "Link foto (https)",
-  "Photo upload isn't enabled on the server yet.":
-    "Upload foto belum diaktifkan di server.",
   "Pick a recipe or fill it from the pantry":
     "Pilih dari resep atau isi otomatis dari pantry",
   "Pin to top": "Sematkan di atas",
@@ -727,7 +723,7 @@ export const ID: Record<string, string> = {
   "Service history": "Riwayat servis",
   "Service logged": "Servis dicatat",
   "Service {date}": "Servis {date}",
-  "Service {n} d late": "Servis telat {n} hr",
+  "Service {n} days late": "Servis telat {n} hari",
   "Service {when}": "Servis {when}",
   "Service: {name}": "Servis {name}",
   "Set aside for savings (%)": "Sisihkan untuk tabungan (%)",
@@ -945,7 +941,6 @@ export const ID: Record<string, string> = {
   "{name} used up, added to the Buy List": "{name} habis, masuk Buy List",
   "{name}'s turn": "giliran {name}",
   "{n} active reminders": "{n} pengingat aktif",
-  "{n} d late": "Telat {n} hr",
   "{n} days": "{n} hari",
   "{n} days ago": "{n} hari lalu",
   "{n} days late": "Telat {n} hari",
@@ -989,4 +984,25 @@ export const ID: Record<string, string> = {
   "Platform / link": "Platform / tautan",
   Previous: "Sebelumnya",
   Next: "Berikutnya",
+  "needs using soon.": "perlu segera dipakai.",
+  "has expired.": "sudah kedaluwarsa.",
+  "{n} in use · {m} backups": "{n} dipakai · {m} cadangan",
+  "in {n} months": "{n} bulan lagi",
+  "{n} months ago": "{n} bulan lalu",
+  "in {n} years": "{n} tahun lagi",
+  "{n} years ago": "{n} tahun lalu",
+  "Notifications aren't available yet.": "Notifikasi belum tersedia.",
+  "Photo upload isn't available yet.": "Upload foto belum tersedia.",
+  "nav|Home": "Beranda",
+  "This part of Haven couldn't load. Your data is safe.":
+    "Bagian Haven ini gagal dimuat. Datamu aman.",
+  "Back to Home": "Kembali ke Beranda",
+  "{n} points": "{n} poin",
+  Restock: "Isi ulang",
+  "Top Up": "Tambah dana",
+  Email: "Email",
+  Password: "Kata sandi",
+  "Page not found": "Halaman tidak ditemukan",
+  "This page doesn't exist or was moved.":
+    "Halaman ini tidak ada atau sudah dipindah.",
 };

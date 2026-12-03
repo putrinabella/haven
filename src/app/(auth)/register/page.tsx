@@ -71,7 +71,7 @@ export default function RegisterPage() {
 
         <div>
           <label htmlFor="email" className="mb-1 block text-sm font-medium">
-            Email
+            {t("Email")}
           </label>
           <input
             id="email"
@@ -86,7 +86,7 @@ export default function RegisterPage() {
 
         <div>
           <label htmlFor="password" className="mb-1 block text-sm font-medium">
-            Password
+            {t("Password")}
           </label>
           <input
             id="password"

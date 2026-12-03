@@ -307,7 +307,7 @@ export function CalendarScreen() {
           </div>
           <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate">
             <span className="flex items-center gap-1">
-              <i className="h-2.5 w-2.5 rounded-full bg-blush" /> Haid
+              <i className="h-2.5 w-2.5 rounded-full bg-blush" /> {t("Period")}
             </span>
             <span className="flex items-center gap-1">
               <i
@@ -357,7 +357,7 @@ export function CalendarScreen() {
             onClick={() => setAdding(true)}
             className="tap inline-flex items-center gap-1 text-xs font-bold text-forest"
           >
-            <PlusIcon className="h-3.5 w-3.5" weight="bold" /> Acara
+            <PlusIcon className="h-3.5 w-3.5" weight="bold" /> {t("Event")}
           </button>
         </div>
         {selCycle?.phase && (

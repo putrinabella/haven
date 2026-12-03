@@ -1,5 +1,5 @@
 "use client";
-import { t } from "@/shared/i18n";
+import { t, tc } from "@/shared/i18n";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -188,7 +188,7 @@ function BottomNav({ pathname }: { pathname: string }) {
             >
               <Icon className="h-5 w-5" weight={on ? "fill" : "regular"} />
             </span>
-            <span className="text-[11px] font-bold">{t(label)}</span>
+            <span className="text-[11px] font-bold">{tc("nav", label)}</span>
           </Link>
         );
       })}
@@ -209,7 +209,7 @@ function SideNav({ pathname }: { pathname: string }) {
       }`}
     >
       <Icon className="h-5 w-5 flex-none" weight={on ? "fill" : "regular"} />
-      <span className="truncate">{t(label)}</span>
+      <span className="truncate">{tc("nav", label)}</span>
     </Link>
   );
   return (

@@ -7,8 +7,8 @@ import { usePush } from "./use-push";
 
 const COPY: Record<string, string> = {
   unsupported: "This browser doesn't support push notifications yet.",
-  "not-configured":
-    "Notifications aren't set up on the server yet (VAPID keys missing).",
+  // Developer detail (VAPID keys missing) stays out of the UI; see .env.example.
+  "not-configured": "Notifications aren't available yet.",
   "needs-install":
     "On iPhone/iPad, add Haven to the Home Screen first, then open it from the icon.",
   denied:

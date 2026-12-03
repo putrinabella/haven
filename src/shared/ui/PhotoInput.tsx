@@ -38,7 +38,7 @@ export function PhotoInput({
     } catch (e) {
       setError(
         e instanceof ApiError && e.code === "uploads_disabled"
-          ? t("Photo upload isn't enabled on the server yet.")
+          ? t("Photo upload isn't available yet.")
           : e instanceof ApiError && e.status === 422
             ? t("Only JPEG, PNG or WebP photos.")
             : t("Upload failed. Try again."),

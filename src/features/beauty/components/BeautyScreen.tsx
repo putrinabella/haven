@@ -167,10 +167,15 @@ function StockTab() {
                       <span className="text-xs font-bold text-slate">
                         {p.openedCount + p.backupCount > 0 ? (
                           <>
-                            {t("{n} in use · {m} backup", {
-                              n: p.openedCount,
-                              m: p.backupCount,
-                            })}
+                            {t(
+                              p.backupCount === 1
+                                ? "{n} in use · {m} backup"
+                                : "{n} in use · {m} backups",
+                              {
+                                n: p.openedCount,
+                                m: p.backupCount,
+                              },
+                            )}
                           </>
                         ) : (
                           t("Used up")
@@ -221,7 +226,7 @@ function StockTab() {
                           }
                           className="tap inline-flex h-9 items-center gap-1 rounded-full bg-sage/60 px-3.5 text-xs font-bold text-forest"
                         >
-                          <PackageIcon className="h-3.5 w-3.5" /> Restock
+                          <PackageIcon className="h-3.5 w-3.5" /> {t("Restock")}
                         </button>
                       </span>
                     </div>

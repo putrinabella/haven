@@ -64,7 +64,8 @@ export function SavingsTab() {
                       onClick={() => topUp.edit(g)}
                       className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3.5 py-2 text-xs font-bold text-white"
                     >
-                      <PlusIcon className="h-3.5 w-3.5" weight="bold" /> Top Up
+                      <PlusIcon className="h-3.5 w-3.5" weight="bold" />{" "}
+                      {t("Top Up")}
                     </button>
                   </div>
                 </div>

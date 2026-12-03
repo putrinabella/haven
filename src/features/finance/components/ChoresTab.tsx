@@ -50,10 +50,10 @@ export function ChoresTab() {
                 <>
                   <div className="mt-2 flex justify-between text-sm font-bold">
                     <span>
-                      {nameOf(a.userId)} · {a.points} {t("points")}
+                      {nameOf(a.userId)} · {t("{n} points", { n: a.points })}
                     </span>
                     <span>
-                      {c.points} {t("points")} · {nameOf(c.userId)}
+                      {t("{n} points", { n: c.points })} · {nameOf(c.userId)}
                     </span>
                   </div>
                   <Bar
@@ -106,7 +106,7 @@ export function ChoresTab() {
                   <Chip className={c.isDue ? tone.bad : tone.muted}>
                     {c.isDue
                       ? c.daysUntilDue < 0
-                        ? t("{n} d late", { n: -c.daysUntilDue })
+                        ? t("{n} days late", { n: -c.daysUntilDue })
                         : t("Today")
                       : relativeDays(c.daysUntilDue)}
                   </Chip>
@@ -140,8 +140,8 @@ export function ChoresTab() {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{h.choreName}</b>
                   <span className="text-xs text-slate">
-                    {h.doneByName ?? nameOf(h.doneBy)} · {formatDay(h.doneOn)} ·
-                    +{h.points} {t("points")}
+                    {h.doneByName ?? nameOf(h.doneBy)} · {formatDay(h.doneOn)} ·{" "}
+                    {t("+{n} points", { n: h.points })}
                   </span>
                 </span>
                 <button
