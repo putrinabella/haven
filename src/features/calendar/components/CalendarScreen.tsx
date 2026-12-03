@@ -241,12 +241,16 @@ export function CalendarScreen() {
                   key={day}
                   type="button"
                   onClick={() => setSelected(day)}
-                  className={`tap flex aspect-square flex-col lg:aspect-auto lg:h-14 items-center justify-center rounded-2xl text-sm font-bold ${day === today && !sel ? "ring-2 ring-forest" : ""} ${c?.isProjected && c.isPeriod && !sel ? "border border-dashed border-terra/60" : ""}`}
+                  className={`tap flex aspect-square flex-col lg:aspect-auto lg:h-14 items-center justify-center rounded-2xl text-sm font-bold ${day === today ? (sel ? "ring-2 ring-forest ring-offset-2 ring-offset-surf" : "ring-2 ring-forest") : ""} ${c?.isProjected && c.isPeriod && !sel ? "border border-dashed border-terra/60" : ""}`}
                   style={{
                     background: bg,
                     color: sel ? "var(--color-surf)" : undefined,
                   }}
-                  aria-label={day}
+                  aria-label={new Date(`${day}T00:00:00`).toLocaleDateString(
+                    dateLocale(),
+                    { weekday: "long", day: "numeric", month: "long" },
+                  )}
+                  aria-current={day === today ? "date" : undefined}
                   aria-pressed={sel}
                 >
                   {Number(day.slice(8))}
@@ -268,6 +272,10 @@ export function CalendarScreen() {
             <span className="flex items-center gap-1">
               <i className="h-3 w-3 rounded-full ring-2 ring-forest" />
               {t("Today")}
+            </span>
+            <span className="flex items-center gap-1">
+              <i className="h-3 w-3 rounded-full bg-forest" />
+              {t("Selected")}
             </span>
             <span className="flex items-center gap-1">
               <i className="h-3 w-3 rounded-full bg-blush" /> {t("Period")}

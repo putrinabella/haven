@@ -2,12 +2,16 @@ import type { Field } from "@/shared/ui/form";
 import type { Difficulty } from "../recipes/recipes.types";
 import { DIFFICULTY, KINDS, PANTRY_CATEGORIES } from "./options";
 
-const ratingOptions = [1, 2, 3, 4, 5].map((n) => ({
-  value: String(n),
-  label: "★".repeat(n),
-}));
+/** Labels for the two rating slots, e.g. ["Your rating", "Yoga's rating"] (see useRaterLabels). */
+export type RaterLabels = [first: string, second: string];
 
-export const logFields: Field[] = [
+/** Tap-to-rate stars for both partners; the slots keep their stored names (ratingHis / ratingHer). */
+const ratingFields = ([first, second]: RaterLabels): Field[] => [
+  { name: "ratingHis", label: first, type: "rating" },
+  { name: "ratingHer", label: second, type: "rating" },
+];
+
+export const logFields = (raters: RaterLabels): Field[] => [
   {
     name: "dishName",
     label: "Dish",
@@ -36,20 +40,7 @@ export const logFields: Field[] = [
     options: KINDS.map(([value, label]) => ({ value, label })),
   },
   { name: "price", label: "Price", type: "money", half: true },
-  {
-    name: "ratingHis",
-    label: "His rating",
-    type: "select",
-    options: ratingOptions,
-    half: true,
-  },
-  {
-    name: "ratingHer",
-    label: "Her rating",
-    type: "select",
-    options: ratingOptions,
-    half: true,
-  },
+  ...ratingFields(raters),
   {
     name: "tags",
     label: "Tags (separate with commas)",
@@ -74,23 +65,10 @@ export const placeFields: Field[] = [
   { name: "isFavorite", label: "Favourite", type: "toggle" },
 ];
 
-export const visitFields: Field[] = [
+export const visitFields = (raters: RaterLabels): Field[] => [
   { name: "dishName", label: "What did you order?", empty: "omit" },
   { name: "price", label: "Total price", type: "money" },
-  {
-    name: "ratingHis",
-    label: "His rating",
-    type: "select",
-    options: ratingOptions,
-    half: true,
-  },
-  {
-    name: "ratingHer",
-    label: "Her rating",
-    type: "select",
-    options: ratingOptions,
-    half: true,
-  },
+  ...ratingFields(raters),
   { name: "isFavorite", label: "Make it a favourite", type: "toggle" },
   { name: "note", label: "Note", type: "textarea" },
 ];

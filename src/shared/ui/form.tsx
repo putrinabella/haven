@@ -462,7 +462,12 @@ function FieldInput({
           onBusy={onBusy}
         />
       ) : f.type === "rating" ? (
-        <Stars value={Number(value) || 0} onChange={onChange} size="lg" />
+        <Stars
+          value={Number(value) || 0}
+          // Tapping the current rating again clears it.
+          onChange={(n) => onChange(n === Number(value) ? "" : n)}
+          size="lg"
+        />
       ) : f.type === "color" ? (
         <div role="radiogroup" className="flex flex-wrap gap-2">
           {COLORS.map((c) => (

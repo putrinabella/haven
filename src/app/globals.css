@@ -200,6 +200,19 @@ body {
   outline: none;
 }
 
+/*
+ * iPhone Safari zooms the whole page into any field with text under 16px when it gets focus, and
+ * stays zoomed. Touch screens get 16px fields instead (pinch-zoom stays allowed, unlike maximum-scale=1).
+ * Unlayered on purpose, so it wins over the text-sm utility on inputs.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

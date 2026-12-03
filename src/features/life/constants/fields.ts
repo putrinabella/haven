@@ -21,24 +21,23 @@ export const taskFields = (
     placeholder: "Pay the neighbourhood fee",
   },
   {
+    name: "assignedTo",
+    label: "For",
+    type: "chips",
+    // "" is "both of us" (sent as null).
+    options: [{ value: "", label: "Both of us" }, ...members],
+  },
+  {
     name: "priority",
     label: "Priority",
-    type: "select",
+    type: "chips",
     required: true,
-    half: true,
     options: (Object.keys(PRIORITY) as Priority[]).map((p) => ({
       value: p,
       label: PRIORITY[p][0],
     })),
   },
-  { name: "dueOn", label: "Due", type: "date", half: true },
-  {
-    name: "assignedTo",
-    label: "For",
-    type: "select",
-    options: members,
-    hint: "Leave empty for both of you.",
-  },
+  { name: "dueOn", label: "Due", type: "date" },
   { name: "note", label: "Note", type: "textarea" },
 ];
 

@@ -41,6 +41,7 @@ import {
 import { ingredientsText, numberify, parseIngredients } from "../utils/parse";
 import { useLogsAll } from "../logs/hooks/useLogsAll";
 import { useLogsDelete } from "../logs/hooks/useLogsDelete";
+import { useRaterLabels } from "../logs/hooks/useRaterLabels";
 import { useLogsForm } from "../logs/hooks/useLogsForm";
 import type { FoodLog } from "../logs/logs.types";
 import { useMealPlanAll } from "../meal-plan/hooks/useMealPlanAll";
@@ -98,6 +99,7 @@ function FoodLogTab() {
   const form = useLogsForm();
   const remove = useLogsDelete();
   const ed = useEditor<FoodLog>();
+  const raters = useRaterLabels();
   const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
   const submit = (v: Record<string, unknown>) => {
     const body = numberify(v, ["ratingHis", "ratingHer"]);
@@ -189,7 +191,7 @@ function FoodLogTab() {
         open={ed.open}
         onClose={ed.close}
         title={ed.item ? "Edit meal" : "Log a meal"}
-        fields={logFields}
+        fields={logFields(raters)}
         initial={ed.item ?? { eatenOn: today, kind: "meal", isFavorite: false }}
         onSubmit={submit}
         onDelete={ed.item ? remove(ed.item.id) : undefined}
@@ -208,6 +210,7 @@ function PlacesTab() {
   const saveVisit = usePlacesVisit();
   const ed = useEditor<Place>();
   const visit = useEditor<Place>();
+  const raters = useRaterLabels();
   const [showVisited, setShowVisited] = useState(false);
   return (
     <>
@@ -325,7 +328,7 @@ function PlacesTab() {
         open={visit.open}
         onClose={visit.close}
         title={t("Visit: {name}", { name: visit.item?.name ?? "" })}
-        fields={visitFields}
+        fields={visitFields(raters)}
         initial={{ isFavorite: visit.item?.isFavorite ?? false }}
         submitLabel="Save to the Food Log"
         onSubmit={(v) =>

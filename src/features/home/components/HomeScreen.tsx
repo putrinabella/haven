@@ -129,6 +129,7 @@ function MiniCard({
   title,
   sub,
   tone,
+  children,
 }: {
   href: string;
   icon: Icon;
@@ -138,6 +139,7 @@ function MiniCard({
   title: string;
   sub?: string;
   tone?: React.CSSProperties;
+  children?: React.ReactNode;
 }) {
   return (
     <Link
@@ -155,6 +157,7 @@ function MiniCard({
         {eyebrow && <p className="text-xs font-bold text-slate">{eyebrow}</p>}
         <b className="block truncate text-sm">{title}</b>
         {sub && <span className="text-xs text-slate">{sub}</span>}
+        {children}
       </span>
       <CaretRightIcon className="h-4 w-4 flex-none text-slate" />
     </Link>
@@ -191,8 +194,12 @@ function Hero({ data }: { data: HomeData }) {
       <div className="mt-4 flex justify-between text-xs font-semibold">
         <span>{t("Budget {month}", { month: monthName(data.today) })}</span>
         <span className="tabular-nums">
-          {formatMoney(budget.spent, budget.currency)} /{" "}
-          {formatMoney(budget.amount, budget.currency)}
+          {t("{amount} left", {
+            amount: formatMoney(
+              Math.max(0, Number(budget.left)),
+              budget.currency,
+            ),
+          })}
         </span>
       </div>
       <div
@@ -452,22 +459,37 @@ function BillsMini({ bills }: { bills: HomeData["bills"] }) {
   );
 }
 
+/** This month's income so far (the budget is already on the card above). */
 function MoneyMini({ data }: { data: HomeData }) {
-  const { money, budget } = data;
-  const left = Math.max(0, Number(budget.left));
+  const { money } = data;
+  const expected = Number(money.incomeExpected);
   return (
     <MiniCard
       href="/finance?tab=money"
       icon={WalletIcon}
       iconBg="rgba(199,214,189,.5)"
       iconFg="var(--color-forest)"
-      title={t("House fund and allowance")}
-      sub={t("{left} budget left · income {got} of {expected}", {
-        left: formatMoney(left, budget.currency),
-        got: formatMoney(money.incomeReceived, money.currency),
-        expected: formatMoney(money.incomeExpected, money.currency),
-      })}
-    />
+      eyebrow={t("Income this month")}
+      title={
+        expected > 0
+          ? t("{got} of {expected}", {
+              got: formatMoney(money.incomeReceived, money.currency),
+              expected: formatMoney(expected, money.currency),
+            })
+          : t("Set up salary and allowance")
+      }
+    >
+      {expected > 0 && (
+        <span className="bar mt-1.5 block" aria-hidden="true">
+          <i
+            style={{
+              width: `${percent(money.incomeReceived, expected)}%`,
+              background: "var(--color-forest)",
+            }}
+          />
+        </span>
+      )}
+    </MiniCard>
   );
 }
 

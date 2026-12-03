@@ -3,6 +3,15 @@
  * A missing key falls back to English. `{name}` placeholders must match the English key.
  */
 export const ID: Record<string, string> = {
+  "Your rating": "Nilaimu",
+  "{name}'s rating": "Nilai dari {name}",
+  "First rating": "Nilai pertama",
+  "Second rating": "Nilai kedua",
+  "{amount} left": "Sisa {amount}",
+  "Income this month": "Pemasukan bulan ini",
+  "{got} of {expected}": "{got} dari {expected}",
+  "Set up salary and allowance": "Atur gaji dan uang saku",
+  Selected: "Dipilih",
   "More details": "Detail lainnya",
   "Fewer details": "Sembunyikan detail",
   "Nothing to choose yet.": "Belum ada pilihan.",
@@ -60,8 +69,6 @@ export const ID: Record<string, string> = {
   "Add a pocket": "Tambah pocket",
   "Add a product": "Tambah produk",
   "Add a recipe": "Tambah resep",
-  "Add a recurring bill": "Tambah tagihan rutin",
-  "Add a recurring transaction": "Tambah transaksi rutin",
   "Add a salary / allowance": "Tambah gaji / uang saku",
   "Add a store": "Tambah toko",
   "Add a task": "Tambah tugas",
@@ -259,7 +266,6 @@ export const ID: Record<string, string> = {
   "Edit pocket": "Ubah pocket",
   "Edit product": "Ubah produk",
   "Edit recipe": "Ubah resep",
-  "Edit recurring transaction": "Ubah transaksi rutin",
   "Edit savings": "Ubah tabungan",
   "Edit store": "Ubah toko",
   "Edit task": "Ubah tugas",
@@ -345,16 +351,13 @@ export const ID: Record<string, string> = {
   "Help more around the house": "Bantu lebih banyak di rumah",
   "Her energy is rising": "Energinya sedang naik",
   "Her energy is starting to drop": "Energinya mulai turun",
-  "Her rating": "Rating dia (cewek)",
   "Hi, {name}": "Hai, {name}",
   Hide: "Sembunyikan",
   High: "Tinggi",
-  "His rating": "Rating dia (cowok)",
   History: "Riwayat",
   "Hold off on heavy topics": "Jangan bahas topik berat dulu",
   Home: "Rumah",
   "Home-cooked": "Masak sendiri",
-  "House fund and allowance": "Dana rumah dan uang saku",
   "House money and allowance": "Uang rumah dan uang saku",
   Household: "Rumah tangga",
   "Household budget {month}": "Budget rumah tangga {month}",
@@ -402,7 +405,6 @@ export const ID: Record<string, string> = {
   Language: "Bahasa",
   Large: "Besar",
   Later: "Nanti",
-  "Leave empty for both of you.": "Kosongkan untuk berdua.",
   left: "tersisa",
   "left of {budget}": "sisa dari {budget}",
   "Let her rest longer": "Biarkan dia istirahat lebih lama",
@@ -484,9 +486,7 @@ export const ID: Record<string, string> = {
   "New pocket": "Pocket baru",
   "New product": "Produk baru",
   "New recipe": "Resep baru",
-  "New recurring bill": "Tagihan rutin baru",
   "New recurring income": "Pemasukan rutin baru",
-  "New recurring transaction": "Transaksi rutin baru",
   "New savings": "Tabungan baru",
   "New store": "Toko baru",
   "New task": "Tugas baru",
@@ -540,8 +540,6 @@ export const ID: Record<string, string> = {
     "Belum ada resep. Tambahkan dulu di tab Recipes.",
   "No recipes yet. Save your go-to home recipes.":
     "Belum ada resep. Simpan resep andalan di rumah.",
-  "No recurring bills yet. Electricity, Wi-Fi, instalments, subscriptions…":
-    "Belum ada tagihan rutin. Listrik, Wi-Fi, cicilan, langganan…",
   "No recurring income yet. Record salaries and allowances to know when money comes in.":
     "Belum ada pemasukan rutin. Catat gaji dan uang saku supaya tahu kapan uang masuk.",
   "No reminders. All good.": "Belum ada pengingat. Semua aman.",
@@ -551,15 +549,11 @@ export const ID: Record<string, string> = {
   "No spending this month yet.": "Belum ada pengeluaran bulan ini.",
   "No stores yet. Save your usual stores to restock easily.":
     "Belum ada toko. Simpan toko langganan biar gampang restock.",
-  "No tasks. Add one with the button above.":
-    "Tidak ada tugas. Tambah lewat tombol di atas.",
   "No transactions yet. Tap “Record a transaction” to start.":
     "Belum ada transaksi. Tekan “Catat transaksi” untuk mulai.",
   "No transfers between accounts yet.": "Belum ada transfer antar akun.",
   "No warranty": "Tanpa garansi",
   None: "Tidak ada",
-  "None yet. For example: rent on the 1st, Netflix on the 15th.":
-    "Belum ada. Contoh: sewa rumah tiap tanggal 1, Netflix tiap tanggal 15.",
   "Not a Haven label": "Bukan label Haven",
   "Not now": "Nanti saja",
   "Not recorded": "Tidak dicatat",
@@ -690,10 +684,7 @@ export const ID: Record<string, string> = {
   Recipes: "Resep",
   "Record a transaction": "Catat transaksi",
   "Record the cost as an expense": "Catat biaya sebagai pengeluaran",
-  "Recorded automatically as a transaction on its day each month. Delete that transaction to skip a month; it won't be recorded again.":
-    "Dicatat otomatis sebagai transaksi di tanggalnya setiap bulan. Hapus transaksinya kalau bulan itu dilewati; tidak akan dicatat ulang.",
   Recurring: "Rutin",
-  "Recurring bills": "Tagihan rutin",
   "Recurring income": "Pemasukan rutin",
   Reference: "Referensi",
   Register: "Daftar",
@@ -707,7 +698,6 @@ export const ID: Record<string, string> = {
   "Reminders ({count})": "Pengingat ({count})",
   "Remove dish": "Hapus menu",
   "Remove photo": "Hapus foto",
-  "Rent, Netflix, Salary": "Sewa rumah, Netflix, Gaji",
   Repair: "Perbaikan",
   "Repeat the password": "Ulangi password",
   "Repeats every year (birthdays, anniversaries)":
@@ -872,7 +862,6 @@ export const ID: Record<string, string> = {
   "Try again": "Coba lagi",
   "Trying to conceive": "Program hamil",
   Turn: "Giliran",
-  "Turns and load": "Giliran dan beban",
   Type: "Jenis",
   "Type at least 2 letters.": "Ketik minimal 2 huruf.",
   Undo: "Batal",
@@ -954,8 +943,6 @@ export const ID: Record<string, string> = {
   "{1}: your turn": "{1}: giliranmu",
   "{1}: {2}% of budget used": "{1}: {2}% budget terpakai",
   "{amount} still unpaid": "Sisa {amount} belum dibayar",
-  "{left} budget left · income {got} of {expected}":
-    "Sisa anggaran {left} · pemasukan {got} dari {expected}",
   "{name} expires": "{name} kedaluwarsa",
   "{name} past its use-by": "{name} lewat masa pakai",
   "{name} phase": "Fase {name}",
@@ -1026,9 +1013,7 @@ export const ID: Record<string, string> = {
   "This page doesn't exist or was moved.":
     "Halaman ini tidak ada atau sudah dipindah.",
   "Pockets & Savings": "Pocket & tabungan",
-  "Bills & Recurring": "Tagihan & rutin",
   "Savings goals": "Target tabungan",
-  "Recurring transactions": "Transaksi rutin",
   "Stop tracking?": "Berhenti mencatat?",
   "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.":
     "Ini menghapus profil siklus beserta semua catatan haid, catatan harian dan momen intim untuk kalian berdua. Tidak bisa dibatalkan.",
