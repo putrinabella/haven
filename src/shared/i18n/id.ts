@@ -1009,9 +1009,14 @@ export const ID: Record<string, string> = {
   "Savings goals": "Target tabungan",
   "Recurring transactions": "Transaksi rutin",
   "Stop tracking?": "Berhenti mencatat?",
-  "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.": "Ini menghapus profil siklus beserta semua catatan haid, catatan harian dan momen intim untuk kalian berdua. Tidak bisa dibatalkan.",
+  "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.":
+    "Ini menghapus profil siklus beserta semua catatan haid, catatan harian dan momen intim untuk kalian berdua. Tidak bisa dibatalkan.",
   "Keep tracking": "Tetap mencatat",
   "Stop and delete everything": "Berhenti dan hapus semua",
   "More actions": "Aksi lainnya",
   "Open a backup": "Buka cadangan",
+  "Expected period": "Perkiraan haid",
+  "Dots on the calendar · tap to hide or show":
+    "Titik di kalender · ketuk untuk sembunyikan/tampilkan",
+  "Your shared home, money and memories.": "Rumah, uang, dan kenangan bersama.",
 };

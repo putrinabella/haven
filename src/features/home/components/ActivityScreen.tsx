@@ -26,7 +26,7 @@ export function ActivityScreen() {
   const today = dayOf(new Date().toISOString());
 
   return (
-    <div className="fade-in mx-auto max-w-2xl">
+    <div className="fade-in">
       {days.map(([d, items]) => (
         <section key={d} className="mb-4">
           <h3 className="mb-2 text-xs font-bold tracking-wide text-slate uppercase">

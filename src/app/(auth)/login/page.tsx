@@ -1,6 +1,7 @@
 "use client";
 
 import { t } from "@/shared/i18n";
+import { btn } from "@/shared/ui/kit";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -41,12 +42,17 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <h1 className="mb-6 text-2xl font-bold">{t("Sign in to Haven")}</h1>
+    <>
+      <h1 className="mb-5 text-lg font-extrabold text-ink">
+        {t("Sign in to Haven")}
+      </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="email" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="email"
+            className="mb-1.5 block text-xs font-bold text-slate"
+          >
             {t("Email")}
           </label>
           <input
@@ -56,12 +62,15 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="name@email.com"
-            className="w-full rounded border px-3 py-2"
+            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
           />
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1 block text-sm font-medium">
+          <label
+            htmlFor="password"
+            className="mb-1.5 block text-xs font-bold text-slate"
+          >
             {t("Password")}
           </label>
           <input
@@ -71,12 +80,15 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="w-full rounded border px-3 py-2"
+            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
           />
         </div>
 
         {errorMsg && (
-          <p className="rounded bg-red-50 p-2 text-sm text-red-600">
+          <p
+            role="alert"
+            className="rounded-2xl bg-blush px-3 py-2 text-sm font-semibold text-terra"
+          >
             {errorMsg}
           </p>
         )}
@@ -84,18 +96,21 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+          className={`${btn.primary} mt-2 w-full py-3`}
         >
           {loading ? t("Processing…") : t("Sign in")}
         </button>
       </form>
 
-      <p className="mt-4 text-center text-sm">
+      <p className="mt-5 text-center text-sm text-slate">
         {t("No account yet?")}{" "}
-        <Link href="/register" className="underline">
+        <Link
+          href="/register"
+          className="font-bold text-forest underline-offset-2 hover:underline"
+        >
           {t("Register here")}
         </Link>
       </p>
-    </main>
+    </>
   );
 }

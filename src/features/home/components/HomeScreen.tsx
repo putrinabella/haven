@@ -57,7 +57,6 @@ export function HomeScreen() {
         <Safe>
           <Hero data={data} />
         </Safe>
-        <InstallCard compact />
         <Shortcuts />
         <Safe>
           <CycleMini cycle={data.cycle} />
@@ -71,6 +70,8 @@ export function HomeScreen() {
         <Safe>
           <MoneyMini data={data} />
         </Safe>
+        {/* Below the daily cards: useful once, not every morning. */}
+        <InstallCard compact />
       </div>
       <div>
         <Section
