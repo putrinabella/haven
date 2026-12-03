@@ -29,13 +29,14 @@ import {
   percent,
   relativeDays,
 } from "@/shared/utils/format";
-import { useRecurringRun } from "@/features/finance/api";
-import { useHome, type HomeData } from "../api";
+import { useRecurringRun } from "@/features/finance/recurring/hooks/useRecurringRun";
+import { useDashboardAll } from "../dashboard/hooks/useDashboardAll";
+import type { HomeData } from "../dashboard/dashboard.types";
 import { TaskSnapshot } from "./TaskSnapshot";
 import { IndicatorError } from "@/shared/components/IndicatorError";
 
 export function HomeScreen() {
-  const { data, isLoading, isError, refetch } = useHome();
+  const { data, isLoading, isError, refetch } = useDashboardAll();
   useRecurringRun();
   if (isLoading) return <ShellSkeleton />;
   if (isError || !data)

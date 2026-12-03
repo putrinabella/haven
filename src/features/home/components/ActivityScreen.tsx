@@ -4,14 +4,15 @@ import ActionButton from "@/shared/components/ActionButton";
 import { IndicatorError } from "@/shared/components/IndicatorError";
 import { Empty, Loading } from "@/shared/ui/kit";
 import { formatDay } from "@/shared/utils/format";
-import { useActivity, type ActivityEntry } from "../api";
+import { useActivityList } from "../activity/hooks/useActivityList";
+import type { ActivityEntry } from "../activity/activity.types";
 import { ActivityList } from "./ActivityList";
 
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
 
 /** Everything the household did, newest first, grouped by day, with "load more". */
 export function ActivityScreen() {
-  const q = useActivity();
+  const q = useActivityList();
   if (q.isPending) return <Loading rows={5} />;
   if (q.isError) return <IndicatorError onRetry={() => void q.refetch()} />;
 

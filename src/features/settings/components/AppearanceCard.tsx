@@ -1,10 +1,8 @@
 "use client";
 import { CheckIcon } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
 import { LANGS, t, type Lang } from "@/shared/i18n";
 import { setLanguage, useLanguage } from "@/shared/i18n/LanguageProvider";
 import { useToast } from "@/shared/layout/Toast";
-import { api } from "@/shared/service/api";
 import {
   ACCENTS,
   applyLook,
@@ -13,14 +11,13 @@ import {
   type Look,
 } from "@/shared/theme/look";
 import { QueryView, Segments } from "@/shared/ui/kit";
-import { useSettings, type Settings } from "../api";
-
-const KEY = ["settings", "prefs"];
+import { usePreferencesAll } from "../preferences/hooks/usePreferencesAll";
+import { usePreferencesForm } from "../preferences/hooks/usePreferencesForm";
 
 /** Language, light/dark/auto, accent colour and style pack. Saved to the account. */
 export function AppearanceCard() {
-  const settings = useSettings();
-  const qc = useQueryClient();
+  const settings = usePreferencesAll();
+  const save = usePreferencesForm();
   const toast = useToast();
   const lang = useLanguage();
 
@@ -28,27 +25,21 @@ export function AppearanceCard() {
   async function changeLanguage(language: Lang) {
     const prev = lang;
     setLanguage(language);
-    const cached = qc.getQueryData<Settings>(KEY);
-    if (cached) qc.setQueryData(KEY, { ...cached, language });
     try {
-      await api.send("PATCH", "/me/settings", { language });
+      await save({ language });
     } catch {
       setLanguage(prev);
-      if (cached) qc.setQueryData(KEY, cached);
       toast("Couldn't save the language");
     }
   }
 
   async function change(patch: Partial<Look>) {
-    const prev = qc.getQueryData<Settings>(KEY);
+    const prev = settings.data;
     if (!prev) return;
-    const next = { ...prev, ...patch };
-    qc.setQueryData(KEY, next); // LookSync re-applies at once
-    applyLook(next);
+    applyLook({ ...prev, ...patch });
     try {
-      await api.send("PATCH", "/me/settings", patch);
+      await save(patch); // LookSync re-applies from the cache at once
     } catch {
-      qc.setQueryData(KEY, prev);
       applyLook(prev);
       toast("Couldn't save the appearance");
     }

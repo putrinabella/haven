@@ -5,7 +5,7 @@ import {
   ArrowUpRightIcon,
   PlusIcon,
 } from "@phosphor-icons/react";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import {
@@ -19,20 +19,26 @@ import {
   tone,
 } from "@/shared/ui/kit";
 import { formatMoney, monthName, percent } from "@/shared/utils/format";
+import { useAccountsAll } from "../accounts/hooks/useAccountsAll";
+import { useAccountsDelete } from "../accounts/hooks/useAccountsDelete";
+import { useAccountsForm } from "../accounts/hooks/useAccountsForm";
+import type { Account } from "../accounts/accounts.types";
+import { useCategoriesAll } from "../categories/hooks/useCategoriesAll";
+import { useCategoriesDelete } from "../categories/hooks/useCategoriesDelete";
+import { useCategoriesForm } from "../categories/hooks/useCategoriesForm";
+import type { Category } from "../categories/categories.types";
+import { ACCOUNT_TYPES } from "../constants/options";
+import { usePocketsAll } from "../pockets/hooks/usePocketsAll";
+import { usePocketsDelete } from "../pockets/hooks/usePocketsDelete";
+import { usePocketsForm } from "../pockets/hooks/usePocketsForm";
+import type { Pocket } from "../pockets/pockets.types";
+import { useSummaryAll } from "../summary/hooks/useSummaryAll";
+import type { Budget, Summary } from "../summary/summary.types";
 import {
-  ACCOUNT_TYPES,
-  useAccounts,
-  useCategories,
-  useFinanceCrud,
-  usePockets,
-  useSummary,
-  type Account,
-  type Budget,
-  type Category,
-  type Pocket,
-  type Summary,
-} from "../api";
-import { accountFields, categoryFields, pocketFields } from "./forms";
+  accountFields,
+  categoryFields,
+  pocketFields,
+} from "../constants/fields";
 
 const PALETTE = [
   "#3F6B47",
@@ -47,7 +53,7 @@ const PALETTE = [
 
 export function OverviewTab() {
   const { today } = useToday();
-  const summary = useSummary(today.slice(0, 7));
+  const summary = useSummaryAll(today.slice(0, 7));
   return (
     <QueryView query={summary} rows={3}>
       {(s) => (
@@ -187,8 +193,9 @@ function Donut({ items }: { items: Summary["expenseByCategory"] }) {
 }
 
 function Accounts() {
-  const accounts = useAccounts();
-  const crud = useFinanceCrud("/finance/accounts");
+  const accounts = useAccountsAll();
+  const form = useAccountsForm();
+  const remove = useAccountsDelete();
   const ed = useEditor<Account>();
   const typeLabel = (t: string) =>
     ACCOUNT_TYPES.find((x) => x.value === t)?.label ?? t;
@@ -248,8 +255,8 @@ function Accounts() {
         title={ed.item ? "Edit account" : "New account"}
         fields={accountFields}
         initial={ed.item ?? { type: "bank", isPrivate: false }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -295,8 +302,9 @@ function Budgets({ budgets }: { budgets: Budget[] }) {
 }
 
 function Categories() {
-  const categories = useCategories();
-  const crud = useFinanceCrud("/finance/categories");
+  const categories = useCategoriesAll();
+  const form = useCategoriesForm();
+  const remove = useCategoriesDelete();
   const ed = useEditor<Category>();
   // Type is fixed once created; income categories have no budget.
   const fields = ed.item
@@ -361,8 +369,8 @@ function Categories() {
         title={ed.item ? "Edit category" : "New category"}
         fields={fields}
         initial={ed.item ?? { type: "expense" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -370,9 +378,10 @@ function Categories() {
 
 export function PocketsTab() {
   const { today } = useToday();
-  const summary = useSummary(today.slice(0, 7));
-  const pockets = usePockets();
-  const crud = useFinanceCrud("/finance/pockets");
+  const summary = useSummaryAll(today.slice(0, 7));
+  const pockets = usePocketsAll();
+  const form = usePocketsForm();
+  const remove = usePocketsDelete();
   const ed = useEditor<Pocket>();
   return (
     <>
@@ -449,8 +458,8 @@ export function PocketsTab() {
         title={ed.item ? "Edit pocket" : "New pocket"}
         fields={pocketFields}
         initial={ed.item ?? { isPrivate: false }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );

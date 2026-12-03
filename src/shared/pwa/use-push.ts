@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/shared/service/api";
+import { pushService } from "@/shared/service/push.service";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
@@ -72,7 +72,7 @@ export function usePush() {
         endpoint: string;
         keys: { p256dh: string; auth: string };
       };
-      await api.send("POST", "/push/subscriptions", {
+      await pushService.subscribe({
         endpoint: json.endpoint,
         keys: json.keys,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -90,9 +90,7 @@ export function usePush() {
       const reg = await navigator.serviceWorker.getRegistration("/");
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
-        await api
-          .send("DELETE", "/push/subscriptions", { endpoint: sub.endpoint })
-          .catch(() => undefined);
+        await pushService.unsubscribe(sub.endpoint).catch(() => undefined);
         await sub.unsubscribe();
       }
       setState("off");
@@ -101,10 +99,7 @@ export function usePush() {
     }
   }, []);
 
-  const test = useCallback(
-    () => api.send<{ sent: number }>("POST", "/push/test"),
-    [],
-  );
+  const test = useCallback(() => pushService.test(), []);
 
   return { state, busy, enable, disable, test };
 }

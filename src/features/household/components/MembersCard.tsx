@@ -15,13 +15,11 @@ import {
 import { useToast } from "@/shared/layout/Toast";
 import { ApiError } from "@/shared/service/apiFetch";
 import { formatDay } from "@/shared/utils/format";
-import {
-  inviteLink,
-  useCreateInvite,
-  useInvites,
-  useMembers,
-  useRevokeInvite,
-} from "../api";
+import { useInvitesAll } from "../invites/hooks/useInvitesAll";
+import { useInvitesDelete } from "../invites/hooks/useInvitesDelete";
+import { useInvitesForm } from "../invites/hooks/useInvitesForm";
+import { useMembersAll } from "../members/hooks/useMembersAll";
+import { inviteLink } from "../utils/invite";
 import ActionButton from "@/shared/components/ActionButton";
 
 const ROLE: Record<string, string> = {
@@ -37,10 +35,10 @@ export function MembersCard() {
   const { data: households } = useHouseholds();
   const house = activeHousehold(households);
   const canInvite = house?.role === "owner" || house?.role === "admin";
-  const { data: members } = useMembers(house?.id);
-  const { data: invites } = useInvites(house?.id, canInvite);
-  const create = useCreateInvite(house?.id);
-  const revoke = useRevokeInvite(house?.id);
+  const { data: members } = useMembersAll(house?.id);
+  const { data: invites } = useInvitesAll(house?.id, canInvite);
+  const create = useInvitesForm(house?.id);
+  const revoke = useInvitesDelete(house?.id);
   const [link, setLink] = useState<string | null>(null);
   const pending = invites?.filter((i) => i.state === "pending") ?? [];
 

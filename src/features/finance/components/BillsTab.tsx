@@ -1,8 +1,8 @@
 "use client";
 import { t } from "@/shared/i18n";
 import { ArrowCounterClockwiseIcon, CheckIcon } from "@phosphor-icons/react";
-import { useMemberOptions } from "@/features/household/api";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView } from "@/shared/ui/kit";
@@ -12,17 +12,26 @@ import {
   monthName,
   relativeDays,
 } from "@/shared/utils/format";
-import { DUE_TONE, useBills, useFinanceCrud, type Bill } from "../api";
-import { billFields, billPayFields } from "./forms";
+import { useBillsAll } from "../bills/hooks/useBillsAll";
+import { useBillsDelete } from "../bills/hooks/useBillsDelete";
+import { useBillsForm } from "../bills/hooks/useBillsForm";
+import { useBillsPay } from "../bills/hooks/useBillsPay";
+import { useBillsUndoPay } from "../bills/hooks/useBillsUndoPay";
+import type { Bill } from "../bills/bills.types";
+import { DUE_TONE } from "../constants/options";
+import { billFields, billPayFields } from "../constants/fields";
 import { useLookups } from "./FinanceScreen";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function BillsTab() {
   const { today, tz } = useToday();
-  const bills = useBills();
+  const bills = useBillsAll();
   const lookups = useLookups();
   const { nameOf } = useMemberOptions();
-  const crud = useFinanceCrud("/finance/bills");
+  const form = useBillsForm();
+  const remove = useBillsDelete();
+  const payBill = useBillsPay();
+  const undoPay = useBillsUndoPay();
   const ed = useEditor<Bill>();
   const pay = useEditor<Bill>();
 
@@ -117,12 +126,7 @@ export function BillsTab() {
                           size="sm"
                           icon={ArrowCounterClockwiseIcon}
                           onClick={() =>
-                            crud.action(
-                              "DELETE",
-                              `/${b.id}/payments/${paid.id}`,
-                              undefined,
-                              "Payment cancelled",
-                            )
+                            undoPay({ id: b.id, paymentId: paid.id })
                           }
                         >
                           {t("Undo payment")}
@@ -159,9 +163,9 @@ export function BillsTab() {
         }
         onSubmit={(v) => {
           const body = { ...v, dayOfMonth: Number(v.dayOfMonth) };
-          return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+          return form.save(ed.item?.id, body);
         }}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
       <FormSheet
         open={pay.open}
@@ -177,12 +181,10 @@ export function BillsTab() {
         }}
         submitLabel="Mark as paid"
         onSubmit={(v) =>
-          crud.action(
-            "POST",
-            `/${pay.item!.id}/pay`,
-            { ...v, today, tz, period: pay.item!.nextDue?.period },
-            "Bill paid",
-          )
+          payBill({
+            id: pay.item!.id,
+            body: { ...v, today, tz, period: pay.item!.nextDue?.period },
+          })
         }
       />
     </>

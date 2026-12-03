@@ -4,7 +4,8 @@ import { useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMe } from "@/shared/hooks/use-session";
 import { FormSheet, type Field } from "@/shared/ui/form";
-import { useMeCrud, useProfile } from "../api";
+import { useProfileAll } from "../profile/hooks/useProfileAll";
+import { useProfileForm } from "../profile/hooks/useProfileForm";
 
 const fields: Field[] = [
   {
@@ -24,8 +25,8 @@ const fields: Field[] = [
 /** Your name and photo as the household sees them (members, activity, chores). */
 export function ProfileCard() {
   const { data: me } = useMe();
-  const profile = useProfile();
-  const crud = useMeCrud();
+  const profile = useProfileAll();
+  const save = useProfileForm();
   const [open, setOpen] = useState(false);
   const p = profile.data;
   const name = p?.displayName || me?.name || t("No name");
@@ -65,8 +66,8 @@ export function ProfileCard() {
           avatarUrl: p?.avatarUrl ?? "",
         }}
         onSubmit={(v) =>
-          crud.action("PATCH", "/profile", {
-            displayName: v.displayName,
+          save({
+            displayName: (v.displayName as string | null) || null,
             avatarUrl: (v.avatarUrl as string | null) || null,
           })
         }

@@ -3,54 +3,17 @@ import { dateLocale, t } from "@/shared/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
-import { eventFields, useLifeCrud } from "@/features/life/api";
-import { PHASES, type Phase } from "@/features/cycle/api";
-import { useApi } from "@/shared/hooks/use-resource";
+import { eventFields } from "@/features/life/constants/fields";
+import { useEventsForm } from "@/features/life/events/hooks/useEventsForm";
+import { PHASES } from "@/features/cycle/constants/copy";
+import { useCalendarItemsAll } from "../items/hooks/useCalendarItemsAll";
+import type { CalendarItem as Item, Layer } from "../items/items.types";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import { Chip, QueryView } from "@/shared/ui/kit";
 import { formatMoney } from "@/shared/utils/format";
 
 /* One month of everything dated across modules (GET /api/v1/calendar), with layer filters. */
-
-type Layer =
-  | "events"
-  | "memories"
-  | "food"
-  | "meals"
-  | "pantry"
-  | "beauty"
-  | "bills"
-  | "income"
-  | "money"
-  | "goals"
-  | "tasks"
-  | "chores"
-  | "assets"
-  | "cycle"
-  | "intimacy";
-
-interface Item {
-  date: string;
-  layer: Layer;
-  type: string;
-  id: string | null;
-  title: string;
-  amount?: string;
-  total?: string;
-  currency?: string;
-  count?: number;
-  paid?: boolean;
-  received?: boolean;
-  done?: boolean;
-  yearsSince?: number | null;
-  /* cycle days */
-  cycleDay?: number;
-  phase?: Phase;
-  isPeriod?: boolean;
-  isFertile?: boolean;
-  isProjected?: boolean;
-}
 
 /** Filter groups shown as chips (like the prototype), each covering one or more API layers. */
 const GROUPS: { key: string; label: string; color: string; layers: Layer[] }[] =
@@ -179,19 +142,14 @@ export function CalendarScreen() {
   const [selected, setSelected] = useState(today);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [adding, setAdding] = useState(false);
-  const events = useLifeCrud("/life/events");
+  const events = useEventsForm();
 
   const base = new Date(`${today}T00:00:00`);
   const first = new Date(base.getFullYear(), base.getMonth() + offset, 1);
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0);
   const from = ymd(first);
   const to = ymd(last);
-  const cal = useApi<{ items: Item[] }>(
-    ["calendar"],
-    "/calendar",
-    { from, to, today, tz },
-    { keepPrevious: true },
-  );
+  const cal = useCalendarItemsAll({ from, to, today, tz });
 
   const lead = (first.getDay() + 6) % 7; // Monday first
   const cells = [
@@ -458,15 +416,13 @@ export function CalendarScreen() {
         initial={{ date: selected, category: "other", repeatsYearly: false }}
         onSubmit={(v) => {
           const { date, time, ...rest } = v;
-          return events
-            .create({
-              ...rest,
-              startsAt: new Date(
-                `${date}T${(time as string) || "00:00"}`,
-              ).toISOString(),
-              isAllDay: !time,
-            })
-            .then(() => events.refresh());
+          return events.create({
+            ...rest,
+            startsAt: new Date(
+              `${date}T${(time as string) || "00:00"}`,
+            ).toISOString(),
+            isAllDay: !time,
+          });
         }}
       />
     </div>

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
 import { formatDay } from "@/shared/utils/format";
-import { useCompleteTask, type HomeData } from "../api";
+import { useDashboardCompleteTask } from "../dashboard/hooks/useDashboardCompleteTask";
+import type { HomeData } from "../dashboard/dashboard.types";
 
 const PRIORITY: Record<string, string> = {
   high: "bg-blush text-terra",
@@ -18,7 +19,7 @@ const PRIORITY_LABEL: Record<string, string> = {
 };
 
 export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
-  const complete = useCompleteTask();
+  const complete = useDashboardCompleteTask();
   const toast = useToast();
   if (!tasks.length)
     return (

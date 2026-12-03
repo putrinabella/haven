@@ -1,62 +1,50 @@
-import { buildQueryString } from "./queryBuilder";
-import { ApiError, apiFetch } from "./apiFetch";
-import type { ApiResponse, PaginatedMeta, PaginatedParams, PaginatedResponse } from "../types/common";
+import { ApiError } from "./apiFetch";
+import { resourceClient, type WriteMethod } from "./resourceClient";
+import type { Paginated, PaginatedParams } from "../types/common";
 
 /**
- * Typed browser client for a standard REST resource under /api/v1:
- *   GET /x?page&size&search  GET /x/{id}  POST /x  PATCH /x/{id}  DELETE /x/{id}
- * Plain fetches, no Next data-cache options: the data is per user/household, so caching belongs
- * to TanStack Query on the client, never to a shared server-side fetch cache.
+ * Typed client for one REST resource under /api/v1:
+ *   GET /x  GET /x?page&size  GET /x/{id}  POST /x  PATCH /x/{id}  DELETE /x/{id}
+ * plus `get` / `action` for its sub-routes (GET /x/history, POST /x/{id}/pay ...).
+ *
+ *   export const billsService = {
+ *     ...createCrudService<Bill, BillInput>("/finance/bills"),
+ *     pay: (id: string, body: PayInput) => billsService.action("POST", `/${id}/payments`, body),
+ *   };
+ *
+ * No Next fetch cache here: the data is per household, so caching belongs to TanStack Query.
  */
-export function createCrudService<T>(basePath: string) {
-  const itemPath = (id: string) => `${basePath}/${encodeURIComponent(id)}`;
+export function createCrudService<T, Input = Partial<T>>(basePath: string) {
+  const item = (id: string) => `/${encodeURIComponent(id)}`;
+  const get = <R>(sub = "", params?: Record<string, unknown>) =>
+    resourceClient.get<R>(`${basePath}${sub}`, params);
+  const action = <R = unknown>(method: WriteMethod, sub = "", body?: unknown) =>
+    resourceClient.send<R>(method, `${basePath}${sub}`, body);
 
   return {
-    async getPaginated(params: PaginatedParams = { page: 1, size: 15 }): Promise<PaginatedResponse<T>> {
-      const json = await apiFetch<ApiResponse<{ items: T[]; meta: PaginatedMeta }>>(
-        `${basePath}${buildQueryString(params)}`,
-      );
-      const { items, meta } = json.data;
-      const from = items.length ? (meta.page - 1) * meta.size + 1 : 0;
-      return {
-        items,
-        total: meta.total,
-        current_page: meta.page,
-        last_page: meta.totalPages,
-        per_page: meta.size,
-        from,
-        to: items.length ? from + items.length - 1 : 0,
-      };
-    },
-
-    async getAll(params: PaginatedParams = {}): Promise<T[]> {
-      const json = await apiFetch<ApiResponse<T[]>>(`${basePath}${buildQueryString(params)}`);
-      return json.data;
-    },
-
-    /** null ONLY for 404; auth, validation and server errors still throw so they are not mistaken for "missing". */
-    async getDetail(id: string): Promise<T | null> {
+    basePath,
+    /** The whole collection (or whatever object the endpoint returns, via `R`). */
+    getAll: <R = T[]>(params?: Record<string, unknown>) => get<R>("", params),
+    getPaginated: (params: PaginatedParams = { page: 1, size: 20 }) =>
+      get<Paginated<T>>("", params),
+    /** null only for 404; auth, validation and server errors still throw. */
+    async getDetail<R = T>(id: string): Promise<R | null> {
       try {
-        const json = await apiFetch<ApiResponse<T>>(itemPath(id));
-        return json.data ?? null;
+        return await get<R>(item(id));
       } catch (e) {
         if (e instanceof ApiError && e.status === 404) return null;
         throw e;
       }
     },
-
-    async create(payload: Partial<T>): Promise<T> {
-      const json = await apiFetch<ApiResponse<T>>(basePath, { method: "POST", body: JSON.stringify(payload) });
-      return json.data;
-    },
-
-    async update(id: string, payload: Partial<T>): Promise<T> {
-      const json = await apiFetch<ApiResponse<T>>(itemPath(id), { method: "PATCH", body: JSON.stringify(payload) });
-      return json.data;
-    },
-
-    async delete(id: string): Promise<void> {
-      await apiFetch(itemPath(id), { method: "DELETE" });
-    },
+    create: <R = T>(body: Input) => action<R>("POST", "", body),
+    update: <R = T>(id: string, body: Partial<Input>) =>
+      action<R>("PATCH", item(id), body),
+    delete: (id: string) => action<void>("DELETE", item(id)),
+    get,
+    action,
   };
 }
+
+export type CrudService<T, Input = Partial<T>> = ReturnType<
+  typeof createCrudService<T, Input>
+>;

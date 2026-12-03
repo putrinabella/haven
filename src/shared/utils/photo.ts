@@ -1,5 +1,5 @@
 "use client";
-import { ApiError } from "@/shared/service/apiFetch";
+import { uploadService } from "@/shared/service/upload.service";
 
 export type UploadKind =
   "avatars" | "receipts" | "assets" | "recipes" | "food" | "memories";
@@ -41,24 +41,5 @@ export async function uploadPhoto(
   file: File,
   kind: UploadKind,
 ): Promise<string> {
-  const body = new FormData();
-  body.append("file", await shrinkPhoto(file), "photo.jpg");
-  const res = await fetch(`/api/v1/uploads?kind=${kind}`, {
-    method: "POST",
-    body,
-  });
-  const json = (await res.json().catch(() => null)) as {
-    data?: { url: string };
-    meta?: { message?: string; errorCode?: string };
-  } | null;
-  if (!res.ok || !json?.data?.url) {
-    throw new ApiError(
-      json?.meta?.message || `Upload failed (${res.status})`,
-      res.status,
-      {
-        code: json?.meta?.errorCode,
-      },
-    );
-  }
-  return json.data.url;
+  return uploadService.upload(await shrinkPhoto(file), kind);
 }

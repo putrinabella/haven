@@ -6,7 +6,7 @@ import {
   PackageIcon,
   StorefrontIcon,
 } from "@phosphor-icons/react";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { ActionMenu } from "@/shared/ui/ActionMenu";
@@ -14,24 +14,27 @@ import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, optionsOf } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
-import {
-  CATEGORIES,
-  PRIORITY,
-  STORE_KINDS,
-  productFields,
-  storeFields,
-  useBeautyCrud,
-  useCategories,
-  useOpenedUnits,
-  useProducts,
-  useStores,
-  useWishlist,
-  wishFields,
-  type BeautyCategory,
-  type Product,
-  type Store,
-  type WishItem,
-} from "../api";
+import { useCategoriesAll } from "../categories/hooks/useCategoriesAll";
+import type { BeautyCategory } from "../categories/categories.types";
+import { CATEGORIES, PRIORITY, STORE_KINDS } from "../constants/options";
+import { productFields, storeFields, wishFields } from "../constants/fields";
+import { useProductsAll } from "../products/hooks/useProductsAll";
+import { useProductsDelete } from "../products/hooks/useProductsDelete";
+import { useProductsForm } from "../products/hooks/useProductsForm";
+import { useProductsOpenBackup } from "../products/hooks/useProductsOpenBackup";
+import { useProductsRestock } from "../products/hooks/useProductsRestock";
+import type { Product } from "../products/products.types";
+import { useStoresAll } from "../stores/hooks/useStoresAll";
+import { useStoresDelete } from "../stores/hooks/useStoresDelete";
+import { useStoresForm } from "../stores/hooks/useStoresForm";
+import type { Store } from "../stores/stores.types";
+import { useUnitsAll } from "../units/hooks/useUnitsAll";
+import { useUnitsFinish } from "../units/hooks/useUnitsFinish";
+import { useWishlistAll } from "../wishlist/hooks/useWishlistAll";
+import { useWishlistDelete } from "../wishlist/hooks/useWishlistDelete";
+import { useWishlistForm } from "../wishlist/hooks/useWishlistForm";
+import { useWishlistPurchase } from "../wishlist/hooks/useWishlistPurchase";
+import type { WishItem } from "../wishlist/wishlist.types";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function BeautyScreen() {
@@ -63,11 +66,14 @@ const daysUntil = (today: string, day: string) =>
 
 function StockTab() {
   const { today } = useToday();
-  const products = useProducts();
-  const opened = useOpenedUnits();
-  const stores = useStores();
-  const crud = useBeautyCrud("/beauty/products");
-  const units = useBeautyCrud("/beauty/units");
+  const products = useProductsAll();
+  const opened = useUnitsAll("opened");
+  const stores = useStoresAll();
+  const form = useProductsForm();
+  const remove = useProductsDelete();
+  const restockProduct = useProductsRestock();
+  const openBackupOf = useProductsOpenBackup();
+  const finishUnit = useUnitsFinish();
   const ed = useEditor<Product>();
   const [cat, setCat] = useCategoryFilter();
   const storeOptions = optionsOf(stores.data);
@@ -192,32 +198,15 @@ function StockTab() {
                           const restock = {
                             label: "Restock",
                             onClick: () =>
-                              crud.action(
-                                "POST",
-                                `/${p.id}/refill`,
-                                { status: "backup", purchaseDate: today },
-                                t("{name} restocked", { name: p.name }),
-                              ),
+                              restockProduct({ product: p, today }),
                           };
                           const usedUp = unit && {
                             label: "Used up",
-                            onClick: () =>
-                              units.action(
-                                "PATCH",
-                                `/${unit.id}`,
-                                { status: "finished" },
-                                "Marked as used up",
-                              ),
+                            onClick: () => finishUnit(unit.id),
                           };
                           const openBackup = p.backupCount > 0 && {
                             label: "Open a backup",
-                            onClick: () =>
-                              crud.action(
-                                "POST",
-                                `/${p.id}/use`,
-                                { openedDate: today },
-                                "Backup opened",
-                              ),
+                            onClick: () => openBackupOf({ id: p.id, today }),
                           };
                           const main = p.isLowStock
                             ? restock
@@ -271,9 +260,9 @@ function StockTab() {
             defaultPaoMonths:
               v.defaultPaoMonths === null ? null : Number(v.defaultPaoMonths),
           };
-          return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+          return form.save(ed.item?.id, body);
         }}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -282,7 +271,7 @@ function StockTab() {
 /* ---------- Categories ---------- */
 
 function CategoriesTab() {
-  const cats = useCategories();
+  const cats = useCategoriesAll();
   const [, setTab] = useSubTab("/beauty");
   const [, setCat] = useCategoryFilter();
   return (
@@ -323,8 +312,9 @@ function CategoriesTab() {
 /* ---------- Stores ---------- */
 
 function StoresTab() {
-  const stores = useStores();
-  const crud = useBeautyCrud("/beauty/stores");
+  const stores = useStoresAll();
+  const form = useStoresForm();
+  const remove = useStoresDelete();
   const ed = useEditor<Store>();
   const kindLabel = (k: string) =>
     STORE_KINDS.find((x) => x.value === k)?.label ?? k;
@@ -378,8 +368,8 @@ function StoresTab() {
         title={ed.item ? "Edit store" : "New store"}
         fields={storeFields}
         initial={ed.item ?? { kind: "marketplace" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -388,9 +378,11 @@ function StoresTab() {
 /* ---------- Wishlist ---------- */
 
 function WishlistTab() {
-  const wish = useWishlist();
-  const stores = useStores();
-  const crud = useBeautyCrud("/beauty/wishlist");
+  const wish = useWishlistAll();
+  const stores = useStoresAll();
+  const form = useWishlistForm();
+  const remove = useWishlistDelete();
+  const purchase = useWishlistPurchase();
   const ed = useEditor<WishItem>();
   const storeName = (id: string | null) =>
     stores.data?.find((s) => s.id === id)?.name;
@@ -436,14 +428,7 @@ function WishlistTab() {
                     </b>
                     <button
                       type="button"
-                      onClick={() =>
-                        crud.action(
-                          "POST",
-                          `/${w.id}/move-to-shelf`,
-                          { status: "backup" },
-                          "Moved to Stock",
-                        )
-                      }
+                      onClick={() => purchase(w.id)}
                       className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3 py-2 text-xs font-bold text-white"
                     >
                       {t("Bought")} <ArrowRightIcon className="h-3 w-3" />
@@ -461,8 +446,8 @@ function WishlistTab() {
         title={ed.item ? "Edit wishlist item" : "New wishlist item"}
         fields={wishFields(optionsOf(stores.data))}
         initial={ed.item ?? { category: "serum", priority: "want" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );

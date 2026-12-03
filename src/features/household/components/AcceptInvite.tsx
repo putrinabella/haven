@@ -3,11 +3,11 @@ import { t } from "@/shared/i18n";
 import { useRouter } from "next/navigation";
 import { HeartIcon } from "@phosphor-icons/react";
 import { ApiError } from "@/shared/service/apiFetch";
-import { useAcceptInvite } from "../api";
+import { useInvitesAccept } from "../invites/hooks/useInvitesAccept";
 
 export function AcceptInvite({ token, name }: { token: string; name: string }) {
   const router = useRouter();
-  const accept = useAcceptInvite();
+  const accept = useInvitesAccept();
   const error =
     accept.error instanceof ApiError && accept.error.status === 404
       ? t(

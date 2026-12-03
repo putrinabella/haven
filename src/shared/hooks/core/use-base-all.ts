@@ -1,46 +1,37 @@
 "use client";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { handleApiError } from "@/shared/utils/error-handler";
-import { useEffect } from "react";
-import { useQuery, type UseQueryOptions } from "@tanstack/react-query";
-
-interface UseBaseAllProps<T, TParams = unknown, TError = Error> {
+export interface UseBaseAllProps<T> {
   queryKey: readonly unknown[];
-
-  fetcher: (params?: TParams) => Promise<T[]>;
-  params?: TParams;
+  fetcher: () => Promise<T>;
   enabled?: boolean;
-  options?: Omit<UseQueryOptions<T[], TError>, "queryKey" | "queryFn">;
+  /** Keep showing the previous result while new params load (filters, month switch). */
+  keepPrevious?: boolean;
+  /** Poll every N ms while the page is visible, and refetch when it comes back into view. */
+  live?: number;
+  staleTime?: number;
 }
 
-export function useBaseAll<T, TParams = unknown, TError = Error>({
+/**
+ * Reads one endpoint: a collection, a summary object, anything. Returns the TanStack query, so
+ * screens get data / isLoading / isError / refetch and can pass it straight to <QueryView>.
+ * Errors are shown in place by QueryView, never as a popup.
+ */
+export function useBaseAll<T>({
   queryKey,
   fetcher,
-  params,
   enabled = true,
-  options,
-}: UseBaseAllProps<T, TParams, TError>) {
-  const query = useQuery({
+  keepPrevious = false,
+  live,
+  staleTime,
+}: UseBaseAllProps<T>) {
+  return useQuery({
     queryKey,
-
-    queryFn: () => fetcher(params),
+    queryFn: fetcher,
     enabled,
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false,
-    ...options,
+    staleTime: live ? 0 : staleTime,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
+    refetchInterval: live,
+    refetchOnWindowFocus: live ? true : undefined,
   });
-
-  // Side effects belong in an effect, not in render (render can run many times).
-  useEffect(() => {
-    if (query.error) handleApiError(query.error);
-  }, [query.error]);
-
-  return {
-    data: query.data ?? [],
-    isLoading: query.isLoading,
-    isFetching: query.isFetching,
-    isError: query.isError,
-    error: query.error,
-    refetch: query.refetch,
-  };
 }

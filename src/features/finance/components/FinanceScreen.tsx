@@ -2,16 +2,14 @@
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { t } from "@/shared/i18n";
-import { useMemberOptions } from "@/features/household/api";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
-import {
-  useAccounts,
-  useCategories,
-  usePockets,
-  useRecurringRun,
-} from "../api";
-import type { Lookups } from "./forms";
+import { useAccountsAll } from "../accounts/hooks/useAccountsAll";
+import { useCategoriesAll } from "../categories/hooks/useCategoriesAll";
+import { usePocketsAll } from "../pockets/hooks/usePocketsAll";
+import { useRecurringRun } from "../recurring/hooks/useRecurringRun";
+import type { Lookups } from "../constants/fields";
 import { BillsTab } from "./BillsTab";
 import { MoneyTab } from "./MoneyTab";
 import { OverviewTab, PocketsTab } from "./OverviewTab";
@@ -21,9 +19,9 @@ import { TransactionsTab } from "./TransactionsTab";
 
 /** Accounts, pockets, categories and members: the option lists most finance sheets need. */
 export function useLookups(): Lookups {
-  const { data: accounts = [] } = useAccounts();
-  const { data: pockets = [] } = usePockets();
-  const { data: categories = [] } = useCategories();
+  const { data: accounts = [] } = useAccountsAll();
+  const { data: pockets = [] } = usePocketsAll();
+  const { data: categories = [] } = useCategoriesAll();
   const { options: members } = useMemberOptions();
   return { accounts, pockets, categories, members };
 }

@@ -1,7 +1,9 @@
 "use client";
 import { useEffect } from "react";
 import { setLanguage, useLanguage } from "@/shared/i18n/LanguageProvider";
-import { useApi } from "@/shared/hooks/use-resource";
+import { queryKeys } from "@/lib/queryKeys";
+import { useBaseAll } from "@/shared/hooks/core/use-base-all";
+import { sessionService } from "@/shared/service/session.service";
 import { applyLook, DEFAULT_LOOK, type Look } from "./look";
 
 /**
@@ -9,10 +11,11 @@ import { applyLook, DEFAULT_LOOK, type Look } from "./look";
  * "Otomatis" in step with the OS switching between light and dark.
  */
 export function LookSync() {
-  const { data } = useApi<Look & { language?: "en" | "id" }>(
-    ["settings", "prefs"],
-    "/me/settings",
-  );
+  // Same key as the Settings screen, so a change there re-applies here at once.
+  const { data } = useBaseAll({
+    queryKey: queryKeys.settings.preferences.all,
+    fetcher: sessionService.look,
+  });
   const lang = useLanguage();
   const savedLang = data?.language;
 

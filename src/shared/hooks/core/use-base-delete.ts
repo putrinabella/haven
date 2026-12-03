@@ -1,89 +1,49 @@
 "use client";
+import { useToast } from "@/shared/layout/Toast";
+import { restoreService } from "@/shared/service/restore.service";
+import { isUndoable } from "@/shared/utils/undo";
+import { useBaseAction } from "./use-base-action";
 
-import { useMemo } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
-import { handleApiError } from "@/shared/utils/error-handler";
-import { CrudMessages, defaultCrudMessages } from "@/shared/utils/crudMessages";
-import { showAlert } from "@/shared/components/Swal";
+/** A delete for <FormSheet onDelete>; `undoable` deletes skip its "are you sure?" step. */
+export type DeleteFn = (() => Promise<unknown>) & { undoable?: boolean };
 
-interface UseBaseDeleteProps {
-  mutationFn: (id: string) => Promise<void>;
-  invalidateQueryKey?: readonly unknown[];
-  entityName?: string;
-  redirectTo?: string;
-  onSuccess?: () => void | Promise<void>;
-  messages?: CrudMessages;
-}
-
+/**
+ * Deletes one row of a resource. Resources the server can restore (see utils/undo.ts) delete at once
+ * and the toast offers "Undo" for a few seconds; the others ask first (FormSheet does that).
+ *
+ *   const remove = useBillsDelete();
+ *   <FormSheet onDelete={ed.item ? remove(ed.item.id) : undefined} ... />
+ */
 export function useBaseDelete({
-  mutationFn,
-  invalidateQueryKey,
-  entityName = "data",
-  redirectTo,
-  onSuccess,
-  messages,
-}: UseBaseDeleteProps) {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  const msg = useMemo(
-    () => ({
-      ...defaultCrudMessages(entityName),
-      ...messages,
-    }),
-    [entityName, messages],
-  );
-
-  const mutation = useMutation({
-    mutationFn,
-    onSuccess: async () => {
-      if (invalidateQueryKey) {
-        await queryClient.invalidateQueries({
-          queryKey: invalidateQueryKey,
-          exact: false,
-        });
-      }
-
-      if (onSuccess) {
-        await onSuccess();
-      }
-
-      if (redirectTo) {
-        router.push(redirectTo);
-      }
-
-      await showAlert({
-        title: msg.successTitle,
-        text: msg.deleteSuccess,
-        icon: "success",
-        timer: 1000,
-        showConfirmButton: false,
-      });
-    },
-    onError: (err) => {
-      handleApiError(err, msg.deleteError);
-    },
+  service,
+  refresh = [],
+}: {
+  service: { basePath: string; delete: (id: string) => Promise<unknown> };
+  refresh?: readonly string[];
+}) {
+  const toast = useToast();
+  const undoable = isUndoable(service.basePath);
+  const del = useBaseAction({
+    mutationFn: (id: string) => service.delete(id),
+    refresh,
+    message: undoable ? null : "Deleted",
+  });
+  const restore = useBaseAction({
+    mutationFn: (id: string) => restoreService.restore(service.basePath, id),
+    refresh,
+    message: "Restored",
   });
 
-  const handleDelete = async (id: string) => {
-    const result = await showAlert({
-      title: msg.deleteConfirmTitle,
-      text: msg.deleteConfirmText,
-      icon: "warning",
-      showCancelButton: true,
-      showConfirmButton: true,
-      confirmButtonText: "Delete",
-      cancelButtonText: "Cancel",
-      danger: true,
-    });
-    if (!result) return;
-
-    mutation.mutate(id);
-  };
-
-  return {
-    loading: mutation.isPending,
-    handleDelete,
-  };
+  return (id: string): DeleteFn =>
+    Object.assign(
+      async () => {
+        await del(id);
+        if (undoable)
+          toast("Deleted", {
+            label: "Undo",
+            onClick: () => void restore(id),
+          });
+      },
+      { undoable },
+    );
 }

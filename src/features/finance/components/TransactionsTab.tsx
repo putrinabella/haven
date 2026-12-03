@@ -5,20 +5,22 @@ import {
   ArrowsLeftRightIcon,
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
-import { useApi, useEditor } from "@/shared/hooks/use-resource";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useDebounce } from "@/shared/hooks/use-debounce";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, QueryView, Segments } from "@/shared/ui/kit";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { formatMoney } from "@/shared/utils/format";
-import {
-  useFinanceCrud,
-  useTransactions,
-  type Paged,
-  type Transaction,
-  type Transfer,
-} from "../api";
-import { transactionFields, transferFields } from "./forms";
+import type { PaginatedMeta } from "@/shared/types/common";
+import { useTransactionsDelete } from "../transactions/hooks/useTransactionsDelete";
+import { useTransactionsForm } from "../transactions/hooks/useTransactionsForm";
+import { useTransactionsList } from "../transactions/hooks/useTransactionsList";
+import type { Transaction } from "../transactions/transactions.types";
+import { useTransfersDelete } from "../transfers/hooks/useTransfersDelete";
+import { useTransfersForm } from "../transfers/hooks/useTransfersForm";
+import { useTransfersList } from "../transfers/hooks/useTransfersList";
+import type { Transfer } from "../transfers/transfers.types";
+import { transactionFields, transferFields } from "../constants/fields";
 import { useLookups } from "./FinanceScreen";
 import Pagination from "@/shared/components/Pagination";
 import FormInput from "@/shared/components/FormInput";
@@ -61,8 +63,10 @@ export function TransactionsTab() {
   const [page, setPage] = useState(1);
   const q = useDebounce(search, 300);
   const lookups = useLookups();
-  const tx = useFinanceCrud("/finance/transactions");
-  const tr = useFinanceCrud("/finance/transfers");
+  const txForm = useTransactionsForm();
+  const txRemove = useTransactionsDelete();
+  const trForm = useTransfersForm();
+  const trRemove = useTransfersDelete();
   const txEd = useEditor<Transaction>();
   const trEd = useEditor<Transfer>();
 
@@ -72,22 +76,14 @@ export function TransactionsTab() {
     ...(q ? { search: q } : {}),
     ...(filter === "income" || filter === "expense" ? { type: filter } : {}),
   };
-  const list = useTransactions(params);
-  const transfers = useApi<Paged<Transfer>>(
-    ["finance", "transfers"],
-    "/finance/transfers",
-    { page, size: 30 },
-    {
-      enabled: filter === "transfer",
-      keepPrevious: true,
-    },
-  );
+  const list = useTransactionsList(params);
+  const transfers = useTransfersList({ page, size: 30 }, filter === "transfer");
 
   const nameOf = (rows: { id: string; name: string }[], id: string | null) =>
     rows.find((r) => r.id === id)?.name ?? "";
   const cat = (id: string) => lookups.categories.find((c) => c.id === id);
 
-  const pager = (meta?: Paged<unknown>["meta"]) =>
+  const pager = (meta?: PaginatedMeta) =>
     meta && (
       <Pagination
         page={meta.page}
@@ -290,9 +286,9 @@ export function TransactionsTab() {
             v.type === "income"
               ? { ...v, pocketId: null, scope: "household" }
               : v;
-          return txEd.item ? tx.update(txEd.item.id)(body) : tx.create(body);
+          return txForm.save(txEd.item?.id, body);
         }}
-        onDelete={txEd.item ? tx.remove(txEd.item.id) : undefined}
+        onDelete={txEd.item ? txRemove(txEd.item.id) : undefined}
       />
       <FormSheet
         open={trEd.open}
@@ -300,8 +296,8 @@ export function TransactionsTab() {
         title={trEd.item ? "Edit transfer" : "Transfer between accounts"}
         fields={transferFields(lookups)}
         initial={trEd.item ?? {}}
-        onSubmit={trEd.item ? tr.update(trEd.item.id) : tr.create}
-        onDelete={trEd.item ? tr.remove(trEd.item.id) : undefined}
+        onSubmit={trEd.item ? trForm.update(trEd.item.id) : trForm.create}
+        onDelete={trEd.item ? trRemove(trEd.item.id) : undefined}
       />
     </>
   );

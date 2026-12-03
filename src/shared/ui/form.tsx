@@ -7,7 +7,7 @@ import FormInput, {
   type FormInputType,
 } from "@/shared/components/FormInput";
 import IconRenderer from "@/shared/components/IconRenderer";
-import type { DeleteFn } from "@/shared/hooks/use-resource";
+import type { DeleteFn } from "@/shared/hooks/core/use-base-delete";
 import { Sheet } from "@/shared/layout/Sheet";
 import { ApiError } from "@/shared/service/apiFetch";
 import type { UploadKind } from "@/shared/utils/photo";

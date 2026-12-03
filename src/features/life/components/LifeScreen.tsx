@@ -2,8 +2,8 @@
 import { t } from "@/shared/i18n";
 import { useState } from "react";
 import { MapPinIcon, PushPinIcon, TrashIcon } from "@phosphor-icons/react";
-import { useMemberOptions } from "@/features/household/api";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
@@ -18,29 +18,42 @@ import {
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, formatMoney, relativeDays } from "@/shared/utils/format";
+import { useBuyItemsAll } from "../buy-items/hooks/useBuyItemsAll";
+import { useBuyItemsClear } from "../buy-items/hooks/useBuyItemsClear";
+import { useBuyItemsDelete } from "../buy-items/hooks/useBuyItemsDelete";
+import { useBuyItemsForm } from "../buy-items/hooks/useBuyItemsForm";
+import { useBuyItemsToggle } from "../buy-items/hooks/useBuyItemsToggle";
+import type { BuyItem } from "../buy-items/buy-items.types";
 import {
-  BUY_CATEGORIES,
-  EVENT_CATEGORIES,
-  NOTE_TONES,
-  PRIORITY,
   buyFields,
   eventFields,
   memoryFields,
   noteFields,
   taskFields,
-  useBuyItems,
-  useEvents,
-  useLifeCrud,
-  useMemories,
-  useNotes,
-  useOptimisticToggle,
-  useTasks,
-  type BuyItem,
-  type LifeEvent,
-  type Memory,
-  type Note,
-  type Task,
-} from "../api";
+} from "../constants/fields";
+import {
+  BUY_CATEGORIES,
+  EVENT_CATEGORIES,
+  NOTE_TONES,
+  PRIORITY,
+} from "../constants/options";
+import { useEventsAll } from "../events/hooks/useEventsAll";
+import { useEventsDelete } from "../events/hooks/useEventsDelete";
+import { useEventsForm } from "../events/hooks/useEventsForm";
+import type { LifeEvent } from "../events/events.types";
+import { useMemoriesAll } from "../memories/hooks/useMemoriesAll";
+import { useMemoriesDelete } from "../memories/hooks/useMemoriesDelete";
+import { useMemoriesForm } from "../memories/hooks/useMemoriesForm";
+import type { Memory } from "../memories/memories.types";
+import { useNotesAll } from "../notes/hooks/useNotesAll";
+import { useNotesDelete } from "../notes/hooks/useNotesDelete";
+import { useNotesForm } from "../notes/hooks/useNotesForm";
+import type { Note } from "../notes/notes.types";
+import { useTasksAll } from "../tasks/hooks/useTasksAll";
+import { useTasksDelete } from "../tasks/hooks/useTasksDelete";
+import { useTasksForm } from "../tasks/hooks/useTasksForm";
+import { useTasksToggle } from "../tasks/hooks/useTasksToggle";
+import type { Task } from "../tasks/tasks.types";
 import { ChoresTab } from "./ChoresTab";
 import ActionButton from "@/shared/components/ActionButton";
 
@@ -86,10 +99,11 @@ function MemoryText({ m }: { m: Memory }) {
 
 function Todos() {
   const { today } = useToday();
-  const tasks = useTasks();
+  const tasks = useTasksAll();
   const { options, nameOf, me } = useMemberOptions();
-  const crud = useLifeCrud("/life/tasks");
-  const toggle = useOptimisticToggle<Task>(["life", "tasks"], "/life/tasks");
+  const form = useTasksForm();
+  const remove = useTasksDelete();
+  const toggle = useTasksToggle();
   const ed = useEditor<Task>();
   const [showDone, setShowDone] = useState(false);
 
@@ -197,8 +211,8 @@ function Todos() {
         title={ed.item ? "Edit task" : "New task"}
         fields={taskFields(options)}
         initial={ed.item ?? { priority: "medium" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -207,13 +221,12 @@ function Todos() {
 /* ---------- Buy list ---------- */
 
 function BuyList() {
-  const items = useBuyItems();
+  const items = useBuyItemsAll();
   const { me } = useMemberOptions();
-  const crud = useLifeCrud("/life/buy-items");
-  const toggle = useOptimisticToggle<BuyItem>(
-    ["life", "buy"],
-    "/life/buy-items",
-  );
+  const form = useBuyItemsForm();
+  const remove = useBuyItemsDelete();
+  const clear = useBuyItemsClear();
+  const toggle = useBuyItemsToggle();
   const ed = useEditor<BuyItem>();
 
   return (
@@ -302,16 +315,7 @@ function BuyList() {
                     action={
                       <button
                         type="button"
-                        onClick={async () => {
-                          for (const b of done)
-                            await crud.action(
-                              "DELETE",
-                              `/${b.id}`,
-                              undefined,
-                              null,
-                            );
-                          crud.refresh();
-                        }}
+                        onClick={() => void clear(done.map((b) => b.id))}
                         className="inline-flex items-center gap-1 text-xs font-bold text-terra"
                       >
                         <TrashIcon className="h-3.5 w-3.5" /> {t("Clear")}
@@ -333,8 +337,8 @@ function BuyList() {
         title={ed.item ? "Edit item" : "Add an item"}
         fields={buyFields}
         initial={ed.item ?? { category: "groceries" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -361,8 +365,9 @@ export function nextOccurrence(e: LifeEvent, today: string): string {
 
 function Events() {
   const { today } = useToday();
-  const events = useEvents();
-  const crud = useLifeCrud("/life/events");
+  const events = useEventsAll();
+  const form = useEventsForm();
+  const remove = useEventsDelete();
   const ed = useEditor<LifeEvent>();
   const [past, setPast] = useState(false);
 
@@ -471,9 +476,9 @@ function Events() {
             : { date: today, category: "other", repeatsYearly: false }
         }
         onSubmit={(v) =>
-          ed.item ? crud.update(ed.item.id)(toBody(v)) : crud.create(toBody(v))
+          ed.item ? form.update(ed.item.id)(toBody(v)) : form.create(toBody(v))
         }
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -482,8 +487,9 @@ function Events() {
 /* ---------- Notes ---------- */
 
 function Notes() {
-  const notes = useNotes();
-  const crud = useLifeCrud("/life/notes");
+  const notes = useNotesAll();
+  const form = useNotesForm();
+  const remove = useNotesDelete();
   const ed = useEditor<Note>();
   return (
     <>
@@ -523,8 +529,8 @@ function Notes() {
         title={ed.item ? "Edit note" : "New note"}
         fields={noteFields}
         initial={ed.item ?? { tone: "sage", isPinned: false }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -535,8 +541,9 @@ function Notes() {
 function Memories() {
   const { today } = useToday();
   const [size, setSize] = useState(20);
-  const memories = useMemories(size);
-  const crud = useLifeCrud("/life/memories");
+  const memories = useMemoriesAll(size);
+  const form = useMemoriesForm();
+  const remove = useMemoriesDelete();
   const ed = useEditor<Memory>();
   return (
     <>
@@ -608,8 +615,8 @@ function Memories() {
         title={ed.item ? "Edit memory" : "New memory"}
         fields={memoryFields}
         initial={ed.item ?? { occurredOn: today }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );

@@ -1,27 +1,19 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { useBaseAll } from "./use-base-all";
 
-interface UseBaseDetailProps<T> {
-  id?: string;
-  queryKey: readonly unknown[];
-  fetcher: (id: string) => Promise<T | null>; 
-}
-
+/** One row by id; waits until there is an id. `data` is null when the row does not exist. */
 export function useBaseDetail<T>({
   id,
   queryKey,
   fetcher,
-}: UseBaseDetailProps<T>) {
-  const query = useQuery({
+}: {
+  id?: string | null;
+  queryKey: readonly unknown[];
+  fetcher: (id: string) => Promise<T | null>;
+}) {
+  return useBaseAll({
     queryKey,
-    queryFn: () => fetcher(id as string),
-    enabled: !!id,
+    fetcher: () => fetcher(id as string),
+    enabled: Boolean(id),
   });
-
-  return {
-    data: (query.data ?? null) as T | null,
-    loading: query.isLoading,
-    error: query.isError,
-    refetch: query.refetch,
-  };
 }
