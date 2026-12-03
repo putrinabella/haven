@@ -42,7 +42,7 @@ src/
   app/            Routes only. (auth) = public login/register, (dashboard) = server-guarded.
   db/             Drizzle schema, client (server-only), migrations.
   lib/            Cross-cutting infra: auth client/server, query provider, query keys, url-state.
-  server/         Server-only code: env, auth helpers (getUser/requireUser), defineRoute (auth + rate limit + zod + safe errors).
+  server/         Server-only code: env, auth helpers (getUser/requirePageUser), defineRoute (auth + rate limit + zod + safe errors).
   shared/         UI components, generic hooks (use-base-*), services, utils, types. Must stay feature-agnostic.
   features/       One folder per module: <resource>/{service, types, hooks}, components, constants, server, schema.
 ```
@@ -51,7 +51,7 @@ Rules of thumb:
 - Authorization is enforced on the server: pages via `requirePageUser()` (see `(dashboard)/layout.tsx`),
   API routes via `defineRoute` (`src/server/route.ts`). Never trust client checks.
 - Layout guards do not re-run on every client-side navigation, so they are a UX gate, not the security boundary.
-  Every data read/write must independently verify the user (`defineRoute` / `requireUser()`) and scope queries by household.
+  Every data read/write must independently verify the user (`defineRoute` / `requirePageUser()`) and scope queries by household.
 - Everything under `src/server` and `src/db/index.ts` imports `server-only`; client code cannot import it.
 - `shared/` never imports from `features/` (ESLint-enforced). Features pass behavior in through props.
 - Validate every external input with zod; return generic errors to clients and log details server-side.

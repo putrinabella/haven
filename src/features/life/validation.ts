@@ -187,10 +187,6 @@ export const memoryQuery = z.object({
   search: searchField,
 });
 
-export const toggleCheckBody = z.object({
-  checked: z.boolean().optional(),
-});
-
 /* ---- chores ---- */
 
 export const choreCreate = z.object({

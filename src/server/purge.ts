@@ -58,9 +58,7 @@ type SoftDeletableTable = PgTable & {
 
 /**
  * Every household-owned table with soft delete registers here, CHILDREN BEFORE PARENTS
- * (a table that has a foreign key to another comes first). Example once a feature exists:
- *   import { items } from "@/features/items/schema";
- *   { name: "items", table: items },
+ * (a table that has a foreign key to another comes first), e.g. { name: "assets", table: assets }.
  */
 export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
   // assets reference finance transactions, so they go first

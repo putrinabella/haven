@@ -38,9 +38,3 @@ export interface PaginatedParams {
   dir?: "asc" | "desc";
   [key: string]: unknown;
 }
-export interface PageSearchProps {
-  searchParams: Promise<PaginatedParams>;
-}
-export interface DynamicPageProps<T = Record<string, string>> {
-  params: Promise<T>;
-}

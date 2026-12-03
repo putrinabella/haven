@@ -144,7 +144,7 @@ All lists accept the household header/cookie, are capped at 500 rows or paginate
 | | `life/events` (`?from&to`), `life/notes`, `life/memories` | `repeatsYearly` events (anniversaries, birthdays) are expanded per occurrence by the calendar |
 | | `life/chores` (+ `/{id}/done`, `/history`, `/completions/{id}`, `/balance?from&to`) | due every N days; done rotates the turn to the next member; balance = points per member |
 | Assets | `assets` (`?today&category&q`), `/{id}`, `/by-code/{code}`, `/{id}/services`, `/{id}/services/{serviceId}` | label code HAV-0001 never reused; warranty and next service derived; purchase and services can record a Finance expense in the same batch |
-| Cycle | `cycle/profile`, `/today`, `/predictions`, `/periods`, `/logs/{date}`, `/intimacy`, `/care/{item}`, `/heads-up` | see below |
+| Cycle | `cycle/profile`, `/today`, `/periods`, `/logs/{date}`, `/intimacy`, `/care/{item}`, `/heads-up` | see below |
 
 **Cycle privacy.** One tracked member per household (the "subject"). Only the subject writes periods, logs and
 settings. Other members see what `partnerAccess` allows: `guide_only` = today's phase, next period, partner guide

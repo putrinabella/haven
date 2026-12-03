@@ -9,4 +9,3 @@ function hasCode(error: unknown, code: string): boolean {
 }
 /** unique_violation: e.g. a duplicate name caught by a partial unique index (race-proof, unlike a pre-check). */
 export const isUniqueViolation = (e: unknown) => hasCode(e, "23505");
-export const isCheckViolation = (e: unknown) => hasCode(e, "23514");

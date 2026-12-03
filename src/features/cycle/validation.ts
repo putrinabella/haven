@@ -25,7 +25,6 @@ export const profilePut = z.object({
 });
 
 export const todayOnly = z.object({ today: dateOnly });
-export const predictionRange = dayRange(120);
 export const range = dayRange(366);
 
 export const periodCreate = z
@@ -47,7 +46,6 @@ export const intimacyCreate = z.object({
   protection: z.enum(["not_recorded", "protected", "unprotected"]).default("not_recorded"),
   note: z.string().trim().max(300).nullable().optional(),
 });
-export const intimacyParams = z.object({ id });
 
 export const careParam = z.object({ item: z.enum(CARE_ITEMS) });
 export const carePut = z.object({ cycleKey: dateOnly, checked: z.boolean() });

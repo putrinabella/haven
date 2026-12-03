@@ -116,9 +116,8 @@ const API = [
     ["PUT","/cycle/profile","Start tracking (caller becomes the tracked member) or change settings: cycle length, partner access, first period.","Cycle onboarding, Cycle settings",""],
     ["DELETE","/cycle/profile","Stop tracking and remove all cycle data.","Cycle settings",""],
   ]],
-  ["Today and predictions", [
+  ["Today and care", [
     ["GET","/cycle/today","Header card: today's phase, next period, partner-guide key and this cycle's care checklist; today's log for the tracked member.","Cycle tab header, Home cycle card","?today"],
-    ["GET","/cycle/predictions","Predicted periods and (full access only) fertile windows in a range.","Cycle calendar strip","?from&to&today"],
     ["PUT","/cycle/care/{item}","Tick or untick one partner care-checklist item for this cycle. Any member.","Cycle tab \"Partner guide\" checklist",""],
     ["POST","/cycle/heads-up","Tracked member sends the partner a gentle \"period in N days\" note (once per period).","Cycle tab heads-up button",""],
   ]],
