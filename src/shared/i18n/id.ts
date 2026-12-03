@@ -130,7 +130,6 @@ export const ID: Record<string, string> = {
   Clear: "Bersihkan",
   Close: "Tutup",
   Colour: "Warna",
-  "Coming soon": "Segera hadir",
   Completed: "Selesai",
   "Compliment her": "Puji dia",
   "Confident and social. Energy at its peak.":
@@ -592,7 +591,6 @@ export const ID: Record<string, string> = {
   "Partner activity": "Aktivitas pasangan",
   "Past ({n})": "Sudah lewat ({n})",
   "Past its use-by since {date}": "Lewat masa pakai sejak {date}",
-  "Paste a photo link from Google Photos, etc.":
     "Tempel link foto dari Google Photos, dll.",
   Pattern: "Pola",
   Paused: "Jeda",
@@ -614,7 +612,6 @@ export const ID: Record<string, string> = {
   "Period: gentle mode": "Haid: mode lembut",
   Personal: "Pribadi",
   Photo: "Foto",
-  "Photo link (https)": "Link foto (https)",
   "Pick a recipe or fill it from the pantry":
     "Pilih dari resep atau isi otomatis dari pantry",
   "Pin to top": "Sematkan di atas",
@@ -971,10 +968,8 @@ export const ID: Record<string, string> = {
   "🥺 Sensitive": "🥺 Sensitif",
   "Budget {month}": "Budget {month}",
   Both: "Keduanya",
-  "Oops! Something went wrong": "Ups! Ada yang salah",
   "Target {amount}": "Target {amount}",
   "Top up {name}": "Isi {name}",
-  "Type to search": "Ketik untuk mencari",
   "Scan label": "Pindai label",
   Mood: "Suasana hati",
   "Official store online": "Toko resmi online",
