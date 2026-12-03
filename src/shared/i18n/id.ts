@@ -186,7 +186,6 @@ export const ID: Record<string, string> = {
   "Day of the month": "Tanggal tiap bulan",
   "days to go": "hari lagi",
   Delete: "Hapus",
-  "Delete for sure?": "Yakin hapus?",
   Deleted: "Dihapus",
   "Design style": "Gaya desain",
   Difficulty: "Tingkat",
@@ -1034,4 +1033,18 @@ export const ID: Record<string, string> = {
   "No categories here yet.": "Belum ada kategori di sini.",
   OK: "OK",
   "No entries on this date.": "Tidak ada catatan di tanggal ini.",
+  Copied: "Tersalin",
+  "Copy by hand": "Salin manual",
+  Copy: "Salin",
+  "Type here…": "Ketik di sini…",
+  "Delete this?": "Hapus ini?",
+  "It's gone for good; this can't be undone.":
+    "Akan terhapus permanen dan tidak bisa dibatalkan.",
+  "Undo this chore?": "Batalkan tugas ini?",
+  "Invite link ready": "Link undangan siap",
+  "Cancel this invite?": "Batalkan undangan ini?",
+  "Its link stops working. You can make a new one any time.":
+    "Link-nya tidak bisa dipakai lagi. Kamu bisa membuat yang baru kapan saja.",
+  "Cancel invite": "Batalkan undangan",
+  "Keep it": "Biarkan",
 };

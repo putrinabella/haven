@@ -1,4 +1,5 @@
 "use client";
+import { confirmAlert } from "@/shared/utils/showAlert";
 import { t } from "@/shared/i18n";
 import {
   ArrowCounterClockwiseIcon,
@@ -145,14 +146,17 @@ export function ChoresTab() {
                 <button
                   type="button"
                   aria-label={t("Undo: {name}", { name: h.choreName })}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm(
-                        t(
+                      await confirmAlert({
+                        icon: "question",
+                        title: t("Undo this chore?"),
+                        text: t(
                           "Undo “{name}” ({date})? Its points are removed too.",
                           { name: h.choreName, date: formatDay(h.doneOn) },
                         ),
-                      )
+                        confirmButtonText: "Undo",
+                      })
                     )
                       void undoDone(h.id);
                   }}

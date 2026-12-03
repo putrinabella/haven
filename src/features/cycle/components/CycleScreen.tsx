@@ -1,4 +1,5 @@
 "use client";
+import { confirmAlert } from "@/shared/utils/showAlert";
 import { t } from "@/shared/i18n";
 import { useState } from "react";
 import {
@@ -12,7 +13,6 @@ import {
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
-import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, type Field } from "@/shared/ui/form";
@@ -797,7 +797,20 @@ function RemindersTab({ data }: { data: TodayData }) {
   const save = useProfileForm();
   const stop = useProfileStop();
   const [edit, setEdit] = useState(false);
-  const [confirmStop, setConfirmStop] = useState(false);
+  const confirmStop = async () => {
+    if (
+      await confirmAlert({
+        title: t("Stop tracking?"),
+        text: t(
+          "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.",
+        ),
+        confirmButtonText: "Stop and delete everything",
+        confirmButtonColor: "error",
+        cancelButtonText: "Keep tracking",
+      })
+    )
+      await stop();
+  };
   const subject = data.profile.role === "subject";
   const diff = (day: string) =>
     Math.round(
@@ -875,33 +888,11 @@ function RemindersTab({ data }: { data: TodayData }) {
           </div>
           <button
             type="button"
-            onClick={() => setConfirmStop(true)}
+            onClick={confirmStop}
             className="tap mx-auto mt-6 block text-xs font-bold text-terra underline underline-offset-2"
           >
             {t("Stop tracking")}
           </button>
-          <Sheet
-            open={confirmStop}
-            onClose={() => setConfirmStop(false)}
-            title="Stop tracking?"
-          >
-            <p className="text-sm text-slate">
-              {t(
-                "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.",
-              )}
-            </p>
-            <div className="mt-5 flex flex-col gap-2">
-              <ActionButton onClick={() => setConfirmStop(false)}>
-                {t("Keep tracking")}
-              </ActionButton>
-              <ActionButton
-                variant="danger"
-                onClick={() => stop().then(() => setConfirmStop(false))}
-              >
-                {t("Stop and delete everything")}
-              </ActionButton>
-            </div>
-          </Sheet>
           <FormSheet
             open={edit}
             onClose={() => setEdit(false)}

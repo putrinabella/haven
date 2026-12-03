@@ -1,4 +1,5 @@
 "use client";
+import { confirmAlert } from "@/shared/utils/showAlert";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
 import ActionButton from "@/shared/components/ActionButton";
@@ -224,7 +225,6 @@ function FormBody({
   );
   const [busy, setBusy] = useState<"save" | "delete" | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [confirm, setConfirm] = useState(false);
   /** Photos still uploading: saving now would drop them. */
   const [uploading, setUploading] = useState(0);
   const set = (name: string, v: unknown) =>
@@ -247,7 +247,17 @@ function FormBody({
 
   const remove = async () => {
     if (!onDelete) return;
-    if (!confirm && !onDelete.undoable) return setConfirm(true);
+    // Deletes that can be undone happen at once (the toast offers Undo); the rest ask first.
+    if (
+      !onDelete.undoable &&
+      !(await confirmAlert({
+        title: t("Delete this?"),
+        text: t("It's gone for good; this can't be undone."),
+        confirmButtonText: "Delete",
+        confirmButtonColor: "error",
+      }))
+    )
+      return;
     setBusy("delete");
     setError(null);
     try {
@@ -255,7 +265,6 @@ function FormBody({
       onClose();
     } catch (err) {
       setError(err);
-      setConfirm(false);
     } finally {
       setBusy(null);
     }
@@ -291,7 +300,7 @@ function FormBody({
             loading={busy === "delete"}
             disabled={busy === "save"}
           >
-            {confirm ? t("Delete for sure?") : t("Delete")}
+            {t("Delete")}
           </ActionButton>
         )}
         <ActionButton

@@ -1,4 +1,5 @@
 "use client";
+import { confirmAlert, showAlert } from "@/shared/utils/showAlert";
 import { t } from "@/shared/i18n";
 import { useState } from "react";
 import {
@@ -45,7 +46,23 @@ export function MembersCard() {
   async function makeInvite() {
     try {
       const { token } = await create.mutateAsync();
-      setLink(inviteLink(token));
+      const url = inviteLink(token);
+      setLink(url);
+      const canShare = "share" in navigator;
+      void showAlert({
+        icon: "success",
+        title: t("Invite link ready"),
+        text: t("Send this link to your partner (valid 7 days, single use):"),
+        copyableText: url,
+        copyLabel: "Copy link",
+        confirmButtonText: "Done",
+        confirmButtonColor: canShare ? "neutral" : "primary",
+        ...(canShare && {
+          extraButtonText: "Share",
+          extraButtonColor: "primary" as const,
+          extraButtonOnClick: () => void share(url),
+        }),
+      });
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "Couldn't create an invite");
     }
@@ -61,13 +78,13 @@ export function MembersCard() {
     }
   }
 
-  async function share() {
-    if (!link) return;
+  async function share(url = link) {
+    if (!url) return;
     try {
       await navigator.share({
         title: t("Haven invite"),
         text: t("Join the {name} household on Haven:", { name: house?.name }),
-        url: link,
+        url,
       });
     } catch {
       /* closed the share sheet */
@@ -126,7 +143,7 @@ export function MembersCard() {
                   <ActionButton
                     variant="ghost"
                     icon={ShareNetworkIcon}
-                    onClick={share}
+                    onClick={() => void share()}
                     className="flex-1"
                   >
                     {t("Share")}
@@ -166,11 +183,22 @@ export function MembersCard() {
                   </span>
                   <button
                     type="button"
-                    onClick={() =>
-                      revoke.mutate(i.id, {
-                        onSuccess: () => toast("Invite cancelled"),
-                      })
-                    }
+                    onClick={async () => {
+                      if (
+                        await confirmAlert({
+                          title: t("Cancel this invite?"),
+                          text: t(
+                            "Its link stops working. You can make a new one any time.",
+                          ),
+                          confirmButtonText: "Cancel invite",
+                          confirmButtonColor: "error",
+                          cancelButtonText: "Keep it",
+                        })
+                      )
+                        revoke.mutate(i.id, {
+                          onSuccess: () => toast("Invite cancelled"),
+                        });
+                    }}
                     className="tap flex items-center gap-1 rounded-full border border-line bg-surf px-2.5 py-1 font-bold text-terra"
                   >
                     <XIcon className="h-3 w-3" /> {t("Cancel")}

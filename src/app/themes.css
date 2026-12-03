@@ -388,3 +388,69 @@ html[data-style="swiss"] :is(input, select, textarea):not([type="checkbox"]) {
 html[data-style="swiss"] .bar {
   height: 6px;
 }
+
+/* ---- Alerts (showAlert / Swal) per style pack; the panel is an .hv-card, so it is restyled above ---- */
+html[data-style="brutal"] .hv-alert-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+html[data-style="brutal"] .hv-alert {
+  box-shadow: 8px 8px 0 var(--color-ink) !important;
+}
+html[data-style="brutal"] .hv-alert-icon {
+  border: 2.5px solid var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+html[data-style="brutal"] .hv-alert-actions > * {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html[data-style="glass"] .hv-alert-overlay {
+  background-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+html[data-style="glass"] .hv-alert {
+  background: color-mix(in srgb, var(--color-surf) 70%, transparent) !important;
+  border-radius: 30px;
+}
+html[data-style="glass"] .hv-alert-icon {
+  background: color-mix(in srgb, var(--color-surf) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--color-surf) 85%, transparent);
+}
+
+/* Swiss reads left to right: left-aligned text, small square icon, buttons to the right. */
+html[data-style="swiss"] .hv-alert-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--color-ivory) 78%, transparent);
+}
+html[data-style="swiss"] .hv-alert-head {
+  align-items: flex-start;
+  text-align: left;
+}
+html[data-style="swiss"] .hv-alert-head h2 {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-size: 1.35rem;
+}
+html[data-style="swiss"] .hv-alert-icon {
+  height: 2.25rem;
+  width: 2.25rem;
+  background: var(--color-ink) !important;
+  color: var(--color-ivory) !important;
+}
+html[data-style="swiss"] .hv-alert-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-ink);
+  padding-top: 1rem;
+}
+html[data-style="swiss"] .hv-alert-actions > * {
+  flex: 0 0 auto;
+  min-width: 0;
+  border: 1px solid var(--color-ink) !important;
+}
