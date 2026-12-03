@@ -5,11 +5,13 @@ export type UploadKind =
   "avatars" | "receipts" | "assets" | "recipes" | "food" | "memories";
 
 const MAX_SIDE = 1600;
-const QUALITY = 0.82;
+// High, because the server re-encodes to WebP; this only has to survive the upload.
+const QUALITY = 0.9;
 
 /**
- * Shrinks a camera photo (often 4-12 MB) to a JPEG of at most 1600 px a side, usually 200-400 KB, so it
+ * Shrinks a camera photo (often 4-12 MB) to a JPEG of at most 1600 px a side, usually 300-600 KB, so it
  * uploads quickly on mobile data and stays under the server's limit. Orientation from EXIF is applied.
+ * The server then stores it as WebP (see src/server/image-core.ts).
  */
 export async function shrinkPhoto(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file, {

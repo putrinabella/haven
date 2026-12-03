@@ -1,5 +1,6 @@
 import { put } from "@vercel/blob";
 import { AppError, PayloadTooLargeError, ValidationError } from "@/server/errors";
+import { toWebp } from "@/server/image-core";
 import { defineRoute } from "@/server/route";
 import {
   BLOB_ROOT,
@@ -38,14 +39,17 @@ export const POST = defineRoute(
     if (file.size > MAX_UPLOAD_BYTES) throw new PayloadTooLargeError();
 
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const image = sniffImage(bytes);
-    if (!image) throw new ValidationError("Invalid upload", { file: ["Only JPEG, PNG or WebP photos"] });
+    if (!sniffImage(bytes)) throw new ValidationError("Invalid upload", { file: ["Only JPEG, PNG or WebP photos"] });
 
-    const key = photoKey(kind, { householdId: household.householdId, userId: user.id }, crypto.randomUUID(), image.ext);
-    await put(BLOB_ROOT + key, Buffer.from(bytes), {
+    // Every photo is stored as WebP (smaller than JPEG at the same quality), upright, with EXIF/GPS removed.
+    const webp = await toWebp(bytes);
+    if (!webp) throw new ValidationError("Invalid upload", { file: ["This photo could not be read"] });
+
+    const key = photoKey(kind, { householdId: household.householdId, userId: user.id }, crypto.randomUUID(), "webp");
+    await put(BLOB_ROOT + key, webp, {
       access: "private",
       addRandomSuffix: false,
-      contentType: image.type,
+      contentType: "image/webp",
     });
     return { url: FILES_PATH + key };
   },
