@@ -1,7 +1,13 @@
 "use client";
 import { confirmAlert } from "@/shared/utils/showAlert";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { TrashIcon } from "@phosphor-icons/react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { CaretDownIcon, TrashIcon } from "@phosphor-icons/react";
 import ActionButton from "@/shared/components/ActionButton";
 import FormInput, {
   FormField,
@@ -36,6 +42,7 @@ export type Field = {
     | "datetime"
     | "time"
     | "select"
+    | "chips"
     | "toggle"
     | "icon"
     | "color"
@@ -59,6 +66,12 @@ export type Field = {
   icons?: string[];
   /** Blob folder for type "photo". */
   upload?: UploadKind;
+  /** Focus this input when the sheet opens (the one thing most people fill first). */
+  autoFocus?: boolean;
+  /** Tucked under "More details": optional extras most entries never need. */
+  more?: boolean;
+  /** Fields to clear when this one changes (e.g. the category when switching Expense/Income). */
+  resets?: string[];
 };
 
 export type Values = Record<string, unknown>;
@@ -227,9 +240,53 @@ function FormBody({
   const [error, setError] = useState<unknown>(null);
   /** Photos still uploading: saving now would drop them. */
   const [uploading, setUploading] = useState(0);
-  const set = (name: string, v: unknown) =>
-    setValues((s) => ({ ...s, [name]: v }));
+  const set = (f: Field, v: unknown) =>
+    setValues((s) => ({
+      ...s,
+      ...Object.fromEntries((f.resets ?? []).map((n) => [n, ""])),
+      [f.name]: v,
+    }));
   const errs = fieldErrorsOf(error);
+  const shown = fields.filter((f) => !f.when || f.when(values));
+  const extras = shown.filter((f) => f.more);
+  // Open from the start when editing a saved row that already has extras filled in (not for defaults).
+  const [showMore, setShowMore] = useState(() => {
+    const row = initial as Values | undefined;
+    return (
+      !!row?.id &&
+      fields.some(
+        (f) =>
+          f.more &&
+          f.type !== "toggle" &&
+          row[f.name] != null &&
+          row[f.name] !== "",
+      )
+    );
+  });
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusName = fields.find((f) => f.autoFocus)?.name;
+  // <dialog> focuses its close button when it opens (after this effect), so wait a frame.
+  useEffect(() => {
+    if (!focusName) return;
+    const id = requestAnimationFrame(() =>
+      formRef.current
+        ?.querySelector<HTMLElement>(`[name="${focusName}"]`)
+        ?.focus(),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [focusName]);
+  const moreOpen = showMore || extras.some((f) => errs[f.name]);
+  const input = (f: Field) => (
+    <FieldInput
+      key={f.name}
+      field={f}
+      values={values}
+      value={values[f.name]}
+      error={errs[f.name]}
+      onChange={(v) => set(f, v)}
+      onBusy={(b) => setUploading((n) => n + (b ? 1 : -1))}
+    />
+  );
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -271,20 +328,27 @@ function FormBody({
   };
 
   return (
-    <form onSubmit={submit} className="grid grid-cols-2 gap-x-3 gap-y-3">
-      {fields
-        .filter((f) => !f.when || f.when(values))
-        .map((f) => (
-          <FieldInput
-            key={f.name}
-            field={f}
-            values={values}
-            value={values[f.name]}
-            error={errs[f.name]}
-            onChange={(v) => set(f.name, v)}
-            onBusy={(b) => setUploading((n) => n + (b ? 1 : -1))}
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      className="grid grid-cols-2 gap-x-3 gap-y-3"
+    >
+      {shown.filter((f) => !f.more).map(input)}
+      {extras.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={moreOpen}
+          onClick={() => setShowMore((o) => !o)}
+          className="tap col-span-2 flex items-center gap-1.5 justify-self-start py-1 text-sm font-bold text-forest"
+        >
+          <CaretDownIcon
+            className={`h-4 w-4 transition-transform ${moreOpen ? "rotate-180" : ""}`}
+            weight="bold"
           />
-        ))}
+          {t(moreOpen ? "Fewer details" : "More details")}
+        </button>
+      )}
+      {moreOpen && extras.map(input)}
       {footer && <div className="col-span-2">{footer(values)}</div>}
       {error !== null && (
         <p className="col-span-2 text-sm font-semibold text-terra">
@@ -365,6 +429,7 @@ function FieldInput({
         error={error}
         min={f.min}
         max={f.max}
+        name={f.name}
         options={
           typeof f.options === "function" ? f.options(values) : f.options
         }
@@ -379,7 +444,16 @@ function FieldInput({
       helpText={f.hint}
       error={error}
     >
-      {f.type === "photo" ? (
+      {f.type === "chips" ? (
+        <Chips
+          options={
+            typeof f.options === "function" ? f.options(values) : f.options
+          }
+          value={str}
+          required={f.required}
+          onChange={onChange}
+        />
+      ) : f.type === "photo" ? (
         <PhotoInput
           value={str}
           onChange={onChange}
@@ -422,6 +496,41 @@ function FieldInput({
         </div>
       )}
     </FormField>
+  );
+}
+
+/** One choice from a short list, as tappable chips (no dropdown to open). */
+function Chips({
+  options = [],
+  value,
+  required,
+  onChange,
+}: {
+  options?: Option[];
+  value: string;
+  required?: boolean;
+  onChange: (v: unknown) => void;
+}) {
+  if (!options.length)
+    return <p className="text-sm text-slate">{t("Nothing to choose yet.")}</p>;
+  return (
+    <div role="radiogroup" className="flex flex-wrap gap-2">
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(on && !required ? "" : o.value)}
+            className={`tap rounded-full border px-4 py-2 text-sm font-bold ${on ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
+          >
+            {t(o.label)}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 

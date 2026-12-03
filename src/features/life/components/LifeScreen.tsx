@@ -10,6 +10,7 @@ import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet } from "@/shared/ui/form";
 import {
   AddBar,
+  QuickAdd,
   Check,
   Chip,
   IconTile,
@@ -109,8 +110,16 @@ function Todos() {
 
   return (
     <>
-      <AddBar label="Add a task" onClick={() => ed.create()} />
-      <QueryView query={tasks} empty="No tasks. Add one with the button above.">
+      <QuickAdd
+        label="Add a task"
+        placeholder="Add a task, then press Enter"
+        onAdd={(title) => form.create({ title, priority: "medium" })}
+        onDetails={(title) => ed.create(title ? { title } : undefined)}
+      />
+      <QueryView
+        query={tasks}
+        empty="No tasks yet. Type one above and press Enter."
+      >
         {(rows) => {
           const open = rows.filter((task) => !task.completedAt);
           const done = rows.filter((task) => task.completedAt);
@@ -210,7 +219,7 @@ function Todos() {
         onClose={ed.close}
         title={ed.item ? "Edit task" : "New task"}
         fields={taskFields(options)}
-        initial={ed.item ?? { priority: "medium" }}
+        initial={ed.item ?? { priority: "medium", ...ed.preset }}
         onSubmit={ed.item ? form.update(ed.item.id) : form.create}
         onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
@@ -231,7 +240,12 @@ function BuyList() {
 
   return (
     <>
-      <AddBar label="Add to the buy list" onClick={() => ed.create()} />
+      <QuickAdd
+        label="Add to the buy list"
+        placeholder="Add an item, then press Enter"
+        onAdd={(name) => form.create({ name, category: "groceries" })}
+        onDetails={(name) => ed.create(name ? { name } : undefined)}
+      />
       <QueryView
         query={items}
         empty="The buy list is empty. Add things you need to buy."
@@ -336,7 +350,7 @@ function BuyList() {
         onClose={ed.close}
         title={ed.item ? "Edit item" : "Add an item"}
         fields={buyFields}
-        initial={ed.item ?? { category: "groceries" }}
+        initial={ed.item ?? { category: "groceries", ...ed.preset }}
         onSubmit={ed.item ? form.update(ed.item.id) : form.create}
         onDelete={ed.item ? remove(ed.item.id) : undefined}
       />

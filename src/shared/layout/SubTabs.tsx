@@ -1,6 +1,7 @@
 "use client";
 import { t } from "@/shared/i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { parseAsString, useQueryState } from "nuqs";
 import { SUB_TABS, TAB_ALIASES } from "./nav";
 
@@ -21,12 +22,39 @@ export function SubTabs({ section }: { section: string }) {
   const tabs = SUB_TABS[section] ?? [];
   const [tab, setTab] = useSubTab(section);
   const row = useRef<HTMLDivElement>(null);
+  // Which sides have more tabs hidden off screen: shown as a fade with an arrow.
+  const [more, setMore] = useState({ left: false, right: false });
+
+  const measure = () => {
+    const el = row.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setMore((m) =>
+      m.left === left && m.right === right ? m : { left, right },
+    );
+  };
 
   useEffect(() => {
     row.current
       ?.querySelector('[aria-selected="true"]')
       ?.scrollIntoView({ inline: "center", block: "nearest" });
+    measure();
   }, [tab]);
+
+  useEffect(() => {
+    const el = row.current;
+    if (!el) return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const nudge = (dir: 1 | -1) =>
+    row.current?.scrollBy({
+      left: dir * row.current.clientWidth * 0.6,
+      behavior: "smooth",
+    });
 
   if (!tabs.length) return null;
   return (
@@ -38,6 +66,7 @@ export function SubTabs({ section }: { section: string }) {
       <div
         ref={row}
         role="tablist"
+        onScroll={measure}
         className="hs flex gap-2 border-b border-line/60 px-5 py-2 md:px-8"
       >
         {tabs.map(([value, label]) => {
@@ -56,6 +85,30 @@ export function SubTabs({ section }: { section: string }) {
           );
         })}
       </div>
+      {more.left && <Hint side="left" onClick={() => nudge(-1)} />}
+      {more.right && <Hint side="right" onClick={() => nudge(1)} />}
     </div>
+  );
+}
+
+/** Fade over the row's edge with an arrow: "there are more tabs this way". */
+function Hint({
+  side,
+  onClick,
+}: {
+  side: "left" | "right";
+  onClick: () => void;
+}) {
+  const Icon = side === "left" ? CaretLeftIcon : CaretRightIcon;
+  return (
+    <button
+      type="button"
+      tabIndex={-1}
+      aria-hidden="true"
+      onClick={onClick}
+      className={`absolute inset-y-0 flex w-12 items-center from-ivory via-ivory/90 to-transparent text-slate ${side === "left" ? "left-0 justify-start bg-linear-to-r pl-1.5" : "right-0 justify-end bg-linear-to-l pr-1.5"}`}
+    >
+      <Icon className="h-4 w-4" weight="bold" />
+    </button>
   );
 }

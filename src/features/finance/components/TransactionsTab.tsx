@@ -20,6 +20,7 @@ import { useTransfersForm } from "../transfers/hooks/useTransfersForm";
 import { useTransfersList } from "../transfers/hooks/useTransfersList";
 import type { Transfer } from "../transfers/transfers.types";
 import { transactionFields, transferFields } from "../constants/fields";
+import { lastAccount, rememberAccount } from "../utils/lastAccount";
 import { useLookups } from "./FinanceScreen";
 import Pagination from "@/shared/components/Pagination";
 import FormInput from "@/shared/components/FormInput";
@@ -279,7 +280,11 @@ export function TransactionsTab() {
           txEd.item ?? {
             type: "expense",
             scope: "household",
-            accountId: lookups.accounts.find((a) => !a.isArchived)?.id,
+            accountId: (() => {
+              const live = lookups.accounts.filter((a) => !a.isArchived);
+              const last = lastAccount();
+              return (live.find((a) => a.id === last) ?? live[0])?.id;
+            })(),
           }
         }
         onSubmit={(v) => {
@@ -287,6 +292,7 @@ export function TransactionsTab() {
             v.type === "income"
               ? { ...v, pocketId: null, scope: "household" }
               : v;
+          if (!txEd.item) rememberAccount(v.accountId);
           return txForm.save(txEd.item?.id, body);
         }}
         onDelete={txEd.item ? txRemove(txEd.item.id) : undefined}

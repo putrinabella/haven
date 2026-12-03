@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CARE_ITEMS } from "./cycle-core";
-import { dateOnly, dayRange, id, nonEmpty } from "../../server/validation";
+import { dateOnly, dayRange, nonEmpty } from "../../server/validation";
 
 export const SYMPTOMS = [
   "cramps", "bloating", "headache", "acne", "back_pain", "tender_breasts", "fatigue", "cravings", "nausea", "insomnia",

@@ -69,7 +69,7 @@ export function FinanceScreen() {
         {tab === "bills" && (
           <>
             <BillsTab />
-            <Part title="Recurring transactions">
+            <Part title="Automatic entries">
               <RecurringTab />
             </Part>
           </>

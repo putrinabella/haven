@@ -1,7 +1,13 @@
 "use client";
 import { t, tx } from "@/shared/i18n";
-import type { ReactNode } from "react";
-import { CheckIcon, PlusIcon, StarIcon } from "@phosphor-icons/react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  CheckIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  StarIcon,
+} from "@phosphor-icons/react";
+import { inputClass } from "@/shared/components/FormInput";
 import ActionButton from "@/shared/components/ActionButton";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { IndicatorEmpty } from "@/shared/components/IndicatorEmptyData";
@@ -134,6 +140,84 @@ export function AddBar({
       </ActionButton>
       {children}
     </div>
+  );
+}
+
+/**
+ * Type and press Enter to add: the fast path for lists (to-do, buy list). The sliders button opens the
+ * full form, carrying over what was typed, for extras like a due date or price.
+ */
+export function QuickAdd({
+  label,
+  placeholder,
+  onAdd,
+  onDetails,
+}: {
+  /** Accessible name of the input, e.g. "Add a task". */
+  label: string;
+  placeholder: string;
+  /** Saves the typed text; reject to keep the text so nothing is lost. */
+  onAdd: (text: string) => Promise<unknown>;
+  onDetails: (text: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onAdd(value);
+      setText("");
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+      // Stay in the box so several items can be added in a row.
+      input.current?.focus();
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mb-3">
+      <div className="flex gap-2">
+        <input
+          ref={input}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-label={t(label)}
+          placeholder={t(placeholder)}
+          enterKeyHint="done"
+          maxLength={200}
+          className={`${inputClass} min-w-0 flex-1 py-3 text-base`}
+        />
+        <ActionButton
+          type="submit"
+          icon={PlusIcon}
+          size="lg"
+          loading={busy}
+          disabled={!text.trim()}
+          aria-label={t(label)}
+        />
+        <ActionButton
+          variant="ghost"
+          size="lg"
+          icon={SlidersHorizontalIcon}
+          onClick={() => onDetails(text.trim())}
+          aria-label={t("Add with details")}
+        />
+      </div>
+      {failed && (
+        <p role="alert" className="mt-1.5 text-sm font-semibold text-terra">
+          {t("Couldn't save. Try again.")}
+        </p>
+      )}
+    </form>
   );
 }
 

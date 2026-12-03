@@ -3,8 +3,36 @@
  * A missing key falls back to English. `{name}` placeholders must match the English key.
  */
 export const ID: Record<string, string> = {
+  "More details": "Detail lainnya",
+  "Fewer details": "Sembunyikan detail",
+  "Nothing to choose yet.": "Belum ada pilihan.",
+  "Add with details": "Tambah dengan detail",
+  "Add a task, then press Enter": "Tulis tugas, lalu tekan Enter",
+  "Add an item, then press Enter": "Tulis barang, lalu tekan Enter",
+  "No tasks yet. Type one above and press Enter.":
+    "Belum ada tugas. Tulis di atas lalu tekan Enter.",
+  "A reminder every month. Tap Mark as paid when it's done; nothing is recorded until you do.":
+    "Pengingat tiap bulan. Ketuk Tandai lunas setelah dibayar; belum ada yang dicatat sebelum itu.",
+  "Add a bill": "Tambah tagihan",
+  "New bill": "Tagihan baru",
+  "No bills yet. Electricity, Wi-Fi, instalments, subscriptions…":
+    "Belum ada tagihan. Listrik, Wi-Fi, cicilan, langganan…",
+  "Recorded for you on its day each month, no tapping needed. Good for salary or a fixed transfer. Delete that month's transaction to skip it.":
+    "Dicatat otomatis di harinya tiap bulan, tanpa perlu diketuk. Cocok untuk gaji atau transfer tetap. Hapus transaksi bulan itu untuk melewatinya.",
+  "Add an automatic entry": "Tambah catatan otomatis",
+  "Automatic entries": "Catatan otomatis",
+  "Edit automatic entry": "Ubah catatan otomatis",
+  "New automatic entry": "Catatan otomatis baru",
+  "None yet. For example: salary on the 25th, an auto-debit on the 1st.":
+    "Belum ada. Contoh: gaji tiap tanggal 25, autodebet tiap tanggal 1.",
+  "Salary, auto-debit savings": "Gaji, autodebet tabungan",
+  "Bills & Automatic": "Tagihan & Otomatis",
+  "Bills to pay": "Tagihan",
+  "Whose turn, kept fair": "Giliran siapa, tetap adil",
   " #{n}": " ke-{n}",
   "+{n} points": "+{n} poin",
+  "{n} active accounts": "{n} akun aktif",
+  "Income {month}": "Pemasukan {month}",
   "1 bunch": "1 ikat",
   "29 to 31 fall on the last day of shorter months.":
     "29 sampai 31 jatuh di hari terakhir bulan yang lebih pendek.",

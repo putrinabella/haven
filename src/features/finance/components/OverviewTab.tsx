@@ -67,7 +67,7 @@ export function OverviewTab() {
                   weight="bold"
                 />
                 <p className="mt-2 text-xs font-semibold text-slate">
-                  Pemasukan {monthName(today)}
+                  {t("Income {month}", { month: monthName(today) })}
                 </p>
                 <p className="text-lg font-extrabold">
                   {formatMoney(s.totals.income)}
@@ -131,7 +131,7 @@ function NetBalance({ summary }: { summary: Summary }) {
         <p className="mt-1 text-3xl font-extrabold">{formatMoney(0)}</p>
       )}
       <p className="mt-2 text-xs text-white/70">
-        {summary.accounts.length} akun aktif
+        {t("{n} active accounts", { n: summary.accounts.length })}
       </p>
     </div>
   );

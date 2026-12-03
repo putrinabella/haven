@@ -37,11 +37,16 @@ export function BillsTab() {
 
   return (
     <>
-      <AddBar label="Add a recurring bill" onClick={() => ed.create()} />
+      <p className="mb-3 text-sm text-slate">
+        {t(
+          "A reminder every month. Tap Mark as paid when it's done; nothing is recorded until you do.",
+        )}
+      </p>
+      <AddBar label="Add a bill" onClick={() => ed.create()} />
       <QueryView
         query={bills}
         isEmpty={(d) => !d.bills.length}
-        empty="No recurring bills yet. Electricity, Wi-Fi, instalments, subscriptions…"
+        empty="No bills yet. Electricity, Wi-Fi, instalments, subscriptions…"
       >
         {(d) => (
           <>
@@ -156,7 +161,7 @@ export function BillsTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Edit bill" : "New recurring bill"}
+        title={ed.item ? "Edit bill" : "New bill"}
         fields={billFields(lookups)}
         initial={
           ed.item ?? { startsOn: today, dayOfMonth: Number(today.slice(8, 10)) }

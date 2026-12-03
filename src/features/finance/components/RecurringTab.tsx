@@ -28,13 +28,13 @@ export function RecurringTab() {
     <>
       <p className="mb-3 text-sm text-slate">
         {t(
-          "Recorded automatically as a transaction on its day each month. Delete that transaction to skip a month; it won't be recorded again.",
+          "Recorded for you on its day each month, no tapping needed. Good for salary or a fixed transfer. Delete that month's transaction to skip it.",
         )}
       </p>
-      <AddBar label="Add a recurring transaction" onClick={() => ed.create()} />
+      <AddBar label="Add an automatic entry" onClick={() => ed.create()} />
       <QueryView
         query={rows}
-        empty="None yet. For example: rent on the 1st, Netflix on the 15th."
+        empty="None yet. For example: salary on the 25th, an auto-debit on the 1st."
       >
         {(list) => (
           <div className="hv-card divide-y divide-line">
@@ -74,9 +74,7 @@ export function RecurringTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={
-          ed.item ? "Edit recurring transaction" : "New recurring transaction"
-        }
+        title={ed.item ? "Edit automatic entry" : "New automatic entry"}
         fields={recurringFields(l)}
         initial={
           ed.item ?? {

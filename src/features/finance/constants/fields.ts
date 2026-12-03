@@ -90,20 +90,28 @@ export const transactionFields = (l: Lookups): Field[] => [
   {
     name: "type",
     label: "Type",
-    type: "select",
+    type: "chips",
     required: true,
-    half: true,
     options: [
       { value: "expense", label: "Expense" },
       { value: "income", label: "Income" },
     ],
+    resets: ["categoryId"],
   },
   {
     name: "amount",
     label: "Amount",
     type: "money",
     required: true,
-    half: true,
+    autoFocus: true,
+  },
+  {
+    name: "categoryId",
+    label: "Category",
+    type: "chips",
+    required: true,
+    options: (v: Values) =>
+      catsOf(l, v.type === "income" ? "income" : "expense"),
   },
   {
     name: "accountId",
@@ -112,39 +120,40 @@ export const transactionFields = (l: Lookups): Field[] => [
     required: true,
     options: liveAccounts(l),
   },
-  {
-    name: "categoryId",
-    label: "Category",
-    type: "select",
-    required: true,
-    options: (v: Values) =>
-      catsOf(l, v.type === "income" ? "income" : "expense"),
-  },
+  { name: "description", label: "Note", placeholder: "Weekly groceries" },
   {
     name: "pocketId",
     label: "Pocket",
     type: "select",
     options: opt(l.pockets),
     when: (v) => v.type !== "income",
+    more: true,
   },
   {
     name: "scope",
     label: "For",
-    type: "select",
+    type: "chips",
     required: true,
     options: [
       { value: "household", label: "Household" },
       { value: "personal", label: "Personal" },
     ],
     when: (v) => v.type !== "income",
+    more: true,
   },
-  { name: "description", label: "Note", placeholder: "Weekly groceries" },
-  { name: "occurredAt", label: "Time", type: "datetime", empty: "omit" },
+  {
+    name: "occurredAt",
+    label: "Time",
+    type: "datetime",
+    empty: "omit",
+    more: true,
+  },
   {
     name: "receiptUrl",
     label: "Receipt photo",
     type: "photo",
     upload: "receipts",
+    more: true,
   },
 ];
 
@@ -383,11 +392,11 @@ export const recurringFields = (l: Lookups): Field[] => [
     name: "name",
     label: "Name",
     required: true,
-    placeholder: "Rent, Netflix, Salary",
+    placeholder: "Salary, auto-debit savings",
   },
-  ...transactionFields(l).filter(
-    (f) => f.name !== "occurredAt" && f.name !== "description",
-  ),
+  ...transactionFields(l)
+    .filter((f) => f.name !== "occurredAt" && f.name !== "description")
+    .map((f) => ({ ...f, autoFocus: false })),
   {
     name: "dayOfMonth",
     label: "Day of the month",

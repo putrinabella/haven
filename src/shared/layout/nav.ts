@@ -87,7 +87,7 @@ export const SUB_TABS: Record<string, [value: string, label: string][]> = {
     ["overview", "Overview"],
     ["tx", "Transactions"],
     ["pockets", "Pockets & Savings"],
-    ["bills", "Bills & Recurring"],
+    ["bills", "Bills & Automatic"],
     ["money", "Our Money"],
   ],
   "/beauty": [
