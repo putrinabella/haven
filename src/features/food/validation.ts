@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   dateOnly,
   dayRange,
-  httpsUrl,
+  photoRef,
   id,
   nonEmpty,
   nonNegativeMoney,
@@ -48,7 +48,7 @@ export const logCreate = z.object({
   ratingHer: rating.nullable().optional(),
   isFavorite: z.boolean().default(false),
   tags: tags.default([]),
-  photoUrl: httpsUrl.nullable().optional(),
+  photoUrl: photoRef.nullable().optional(),
   note: text(2000).nullable().optional(),
 });
 
@@ -64,7 +64,7 @@ export const logUpdate = nonEmpty({
   ratingHer: rating.nullable(),
   isFavorite: z.boolean(),
   tags,
-  photoUrl: httpsUrl.nullable(),
+  photoUrl: photoRef.nullable(),
   note: text(2000).nullable(),
 });
 
@@ -131,7 +131,7 @@ export const recipeCreate = z.object({
   prepMinutes: z.number().int().min(0).max(1440).nullable().optional(),
   difficulty: difficulty.default("easy"),
   instructions: text(10_000).nullable().optional(),
-  photoUrl: httpsUrl.nullable().optional(),
+  photoUrl: photoRef.nullable().optional(),
   ingredients: z.array(ingredient).max(100).default([]),
 });
 
@@ -140,7 +140,7 @@ export const recipeUpdate = nonEmpty({
   prepMinutes: z.number().int().min(0).max(1440).nullable(),
   difficulty,
   instructions: text(10_000).nullable(),
-  photoUrl: httpsUrl.nullable(),
+  photoUrl: photoRef.nullable(),
   ingredients: z.array(ingredient).max(100),
 });
 

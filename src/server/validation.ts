@@ -1,5 +1,6 @@
 // Shared zod building blocks for request bodies and queries (money, ids, dates, paging).
 import { z } from "zod";
+import { PHOTO_REF_RE } from "./upload-core";
 import { diffDays, isValidDay } from "./date-core";
 import {
   isHexColor,
@@ -91,6 +92,8 @@ export const id = z.uuid();
 export const idParam = z.object({ id });
 /** An https URL (rendered in <img> / <a> for other household members). */
 export const httpsUrl = z.url({ protocol: /^https$/ }).max(2048);
+/** A photo field: one of our private photo paths (`/api/v1/files/…`), or an https link pasted earlier. */
+export const photoRef = z.union([z.string().regex(PHOTO_REF_RE).max(300), httpsUrl]);
 
 /** Partial object that must contain at least one field (PATCH bodies). */
 export const nonEmpty = <T extends z.ZodRawShape>(shape: T) =>

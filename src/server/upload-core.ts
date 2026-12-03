@@ -20,3 +20,35 @@ export function sniffImage(b: Uint8Array): { ext: keyof typeof TYPES; type: stri
   if (b.length >= 12 && ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return { ext: "webp", type: TYPES.webp };
   return null;
 }
+
+/**
+ * Photos are private. A stored photo is referenced by an app path, `/api/v1/files/<key>`, which only
+ * serves it to people allowed to see it:
+ * - `h/<householdId>/<kind>/<uuid>.<ext>`: household photos, for members of that household.
+ * - `u/<userId>/avatars/<uuid>.<ext>`: avatars, for the user and anyone sharing a household with them.
+ * The blob itself lives at `haven/<key>` in the store.
+ */
+export const FILES_PATH = "/api/v1/files/";
+export const BLOB_ROOT = "haven/";
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const OWNER = "[A-Za-z0-9_-]{1,64}";
+const HOUSEHOLD_KINDS = UPLOAD_KINDS.filter((k) => k !== "avatars").join("|");
+const KEY = `(?:h/(${OWNER})/(?:${HOUSEHOLD_KINDS})|u/(${OWNER})/avatars)/${UUID}\\.(?:jpeg|png|webp)`;
+const KEY_RE = new RegExp(`^${KEY}$`);
+
+/** A photo field value: one of our private photo paths. */
+export const PHOTO_REF_RE = new RegExp(`^${FILES_PATH.replace(/\//g, "\\/")}${KEY}$`);
+
+export type PhotoOwner = { scope: "household"; id: string } | { scope: "user"; id: string };
+
+export function photoKey(kind: UploadKind, owner: { householdId: string; userId: string }, name: string, ext: string) {
+  return kind === "avatars" ? `u/${owner.userId}/avatars/${name}.${ext}` : `h/${owner.householdId}/${kind}/${name}.${ext}`;
+}
+
+/** Who may see the photo with this key, or null when the key is not one we create. */
+export function parsePhotoKey(key: string): PhotoOwner | null {
+  const m = KEY_RE.exec(key);
+  if (!m) return null;
+  return m[1] ? { scope: "household", id: m[1] } : { scope: "user", id: m[2]! };
+}

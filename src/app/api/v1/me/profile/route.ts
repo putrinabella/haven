@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { profiles } from "@/db/schema";
 import { ensureProfile } from "@/server/households";
 import { defineRoute } from "@/server/route";
+import { photoRef } from "@/server/validation";
 import { eq } from "drizzle-orm";
 
 const toDto = (p: typeof profiles.$inferSelect) => ({
@@ -18,7 +19,7 @@ const patch = z
   .object({
     displayName: z.string().trim().min(1).max(120),
     // https only: the URL is rendered in <img> for other household members.
-    avatarUrl: z.url({ protocol: /^https$/ }).max(2048).nullable(),
+    avatarUrl: photoRef.nullable(),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Send at least one field");

@@ -1,18 +1,29 @@
 import { put } from "@vercel/blob";
 import { AppError, PayloadTooLargeError, ValidationError } from "@/server/errors";
 import { defineRoute } from "@/server/route";
-import { MAX_UPLOAD_BYTES, sniffImage, UPLOAD_KINDS, type UploadKind } from "@/server/upload-core";
+import {
+  BLOB_ROOT,
+  FILES_PATH,
+  MAX_UPLOAD_BYTES,
+  photoKey,
+  sniffImage,
+  UPLOAD_KINDS,
+  type UploadKind,
+} from "@/server/upload-core";
+
+/** True when a Blob store is connected: a store id (Vercel OIDC sign-in) or a read-write token. */
+const blobConfigured = () => Boolean(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 
 /**
- * Stores one photo (multipart field `file`, `kind` in the query) in Vercel Blob and returns its URL,
- * which the client then saves on the row (avatarUrl, photoUrl, receiptUrl). The name is a random UUID,
- * so a URL cannot be guessed from another one.
+ * Stores one photo (multipart field `file`, `kind` in the query) privately in Vercel Blob and returns
+ * the app path that serves it (`/api/v1/files/…`), which the client saves on the row (avatarUrl,
+ * photoUrl, receiptUrl). Only household members can open it; see the files route.
  */
 export const POST = defineRoute(
   { name: "uploads", auth: "household", rateLimit: { limit: 30, windowSeconds: 300 } },
-  async ({ request }) => {
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
-      throw new AppError(503, "uploads_disabled", "Photo upload is not set up (BLOB_READ_WRITE_TOKEN is missing)");
+  async ({ request, user, household }) => {
+    if (!blobConfigured()) {
+      throw new AppError(503, "uploads_disabled", "Photo upload is not set up (no Vercel Blob store connected)");
     }
     const kind = new URL(request.url).searchParams.get("kind") as UploadKind | null;
     if (!kind || !UPLOAD_KINDS.includes(kind)) {
@@ -30,12 +41,12 @@ export const POST = defineRoute(
     const image = sniffImage(bytes);
     if (!image) throw new ValidationError("Invalid upload", { file: ["Only JPEG, PNG or WebP photos"] });
 
-    const blob = await put(`haven/${kind}/${crypto.randomUUID()}.${image.ext}`, Buffer.from(bytes), {
-      access: "public",
+    const key = photoKey(kind, { householdId: household.householdId, userId: user.id }, crypto.randomUUID(), image.ext);
+    await put(BLOB_ROOT + key, Buffer.from(bytes), {
+      access: "private",
       addRandomSuffix: false,
       contentType: image.type,
-      cacheControlMaxAge: 60 * 60 * 24 * 365,
     });
-    return { url: blob.url };
+    return { url: FILES_PATH + key };
   },
 );

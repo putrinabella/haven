@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { expenseTarget } from "../finance/validation";
-import { dateOnly, httpsUrl, id, nonEmpty, nonNegativeMoney, todayQuery } from "../../server/validation";
+import { dateOnly, photoRef, id, nonEmpty, nonNegativeMoney, todayQuery } from "../../server/validation";
 
 const category = z.enum(["electronics", "kitchen", "gadget", "furniture", "vehicle", "other"]);
 const kind = z.enum(["routine", "repair", "part_replacement", "cleaning", "other"]);
@@ -19,7 +19,7 @@ const assetFields = {
   serialNumber: text(80).nullable(),
   serviceIntervalMonths: months(120).nullable(),
   note: z.string().trim().max(2000).nullable(),
-  photoUrl: httpsUrl.nullable(),
+  photoUrl: photoRef.nullable(),
 };
 
 export const assetCreate = z

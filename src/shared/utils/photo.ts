@@ -34,7 +34,7 @@ export async function shrinkPhoto(file: File): Promise<Blob> {
   return blob ?? file;
 }
 
-/** Shrinks and uploads a photo; returns its public URL to store on the row. */
+/** Shrinks and uploads a photo; returns the private app path (`/api/v1/files/…`) to store on the row. */
 export async function uploadPhoto(
   file: File,
   kind: UploadKind,

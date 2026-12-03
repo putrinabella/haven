@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   dateOnly,
-  httpsUrl,
+  photoRef,
   iconSlug,
   id,
   isoDate,
@@ -170,7 +170,7 @@ export const memoryCreate = z.object({
   occurredOn: dateOnly,
   locationName: text(160).nullable().optional(),
   iconSlug: iconSlug.nullable().optional(),
-  coverUrl: httpsUrl.nullable().optional(),
+  coverUrl: photoRef.nullable().optional(),
 });
 
 export const memoryUpdate = nonEmpty({
@@ -179,7 +179,7 @@ export const memoryUpdate = nonEmpty({
   occurredOn: dateOnly,
   locationName: text(160).nullable(),
   iconSlug: iconSlug.nullable(),
-  coverUrl: httpsUrl.nullable(),
+  coverUrl: photoRef.nullable(),
 });
 
 export const memoryQuery = z.object({

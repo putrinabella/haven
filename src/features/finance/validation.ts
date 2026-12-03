@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   color,
   dateOnly,
-  httpsUrl,
+  photoRef,
   iconSlug,
   id,
   idParam,
@@ -143,7 +143,7 @@ export const transactionCreate = z.object({
   scope: scope.default("household"),
   description: note.nullable().optional(),
   occurredAt: isoDate.optional(),
-  receiptUrl: httpsUrl.nullable().optional(),
+  receiptUrl: photoRef.nullable().optional(),
 });
 
 export const transactionUpdate = nonEmpty({
@@ -156,7 +156,7 @@ export const transactionUpdate = nonEmpty({
   scope,
   description: note.nullable(),
   occurredAt: isoDate,
-  receiptUrl: httpsUrl.nullable(),
+  receiptUrl: photoRef.nullable(),
 });
 
 export const transactionQuery = z.object({
