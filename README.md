@@ -41,19 +41,19 @@ password, S3 keys, realtime secret) and, if the repo is or becomes public, rewri
 src/
   app/            Routes only. (auth) = public login/register, (dashboard) = server-guarded.
   db/             Drizzle schema, client (server-only), migrations.
-  lib/            Cross-cutting infra: auth client/server, query provider, url-state, validation, error handler.
-  server/         Server-only code: env, auth helpers (getUser/requireUser), defineAction (auth + zod + safe errors).
-  shared/         UI components, generic hooks (useBase*), service helpers, utils, types. Must stay feature-agnostic.
-  features/       (create per feature) components, actions, queries, schema for one domain.
+  lib/            Cross-cutting infra: auth client/server, query provider, query keys, url-state.
+  server/         Server-only code: env, auth helpers (getUser/requireUser), defineRoute (auth + rate limit + zod + safe errors).
+  shared/         UI components, generic hooks (use-base-*), services, utils, types. Must stay feature-agnostic.
+  features/       One folder per module: <resource>/{service, types, hooks}, components, constants, server, schema.
 ```
 
 Rules of thumb:
 - Authorization is enforced on the server: pages via `requirePageUser()` (see `(dashboard)/layout.tsx`),
-  mutations via `defineAction` / `requireUser()`. Never trust client checks.
+  API routes via `defineRoute` (`src/server/route.ts`). Never trust client checks.
 - Layout guards do not re-run on every client-side navigation, so they are a UX gate, not the security boundary.
-  Every data read/write must independently verify the user (`requireUser()` / `defineAction`) and scope queries by user id.
+  Every data read/write must independently verify the user (`defineRoute` / `requireUser()`) and scope queries by household.
 - Everything under `src/server` and `src/db/index.ts` imports `server-only`; client code cannot import it.
-- `shared/` never imports from `features/`. Features pass behavior in (e.g. `UniversalCalendar`'s `renderItem`).
+- `shared/` never imports from `features/` (ESLint-enforced). Features pass behavior in through props.
 - Validate every external input with zod; return generic errors to clients and log details server-side.
 
 ## Database notes
@@ -74,8 +74,9 @@ Migration `0002_feature_modules` creates all feature tables. Run it on a fresh d
 ## Security & rollout
 See [docs/security.md](docs/security.md): credential rotation checklist, CSP design/rollout, rate-limiting details.
 
-Server Actions must be exported via `defineAction({ name, input, rateLimit? }, handler)` (auth -> rate limit ->
-validation). Rate limiting needs migration `0001_rate_limits` applied (`bun run db:migrate`).
+There are no Server Actions: every write is a REST route wrapped in `defineRoute` (auth -> rate limit -> validation),
+and `src/server/action-guard.test.ts` fails if a `"use server"` file appears. Rate limiting needs migration
+`0001_rate_limits` applied (`bun run db:migrate`).
 
 After the first `bun install`, run `bun run db:generate`: it must report no schema changes. If it generates anything,
 delete `src/db/migrations/0001_*` and `meta/0001_snapshot.json`, remove the 0001 entry from `meta/_journal.json`,
@@ -85,9 +86,7 @@ and re-run it so drizzle-kit produces the canonical files.
 Filters live in the URL, not component state, so opening a detail page and coming back keeps them.
 - `useDataFilters(initial, { searchKey })` (`src/shared/hooks/use-data-filters.ts`): search (debounced), page and custom
   string filters. Defaults are dropped from the URL; Back leaves the list rather than undoing filters.
-- List page: `const toDetail = useReturnToHref();` then `<Link href={toDetail(`/items/${id}`)}>`.
-- Detail page: `const back = useBackToList("/items");` for the "Back to list" button (`returnTo` is validated as a
-  same-origin relative path, so it cannot be used as an open redirect). The browser Back button needs no helper.
+- Used by Finance → Transactions (`?kind=income&search=…&page=2`).
 - Components that read search params must sit inside a `<Suspense>` boundary (required by `cacheComponents`).
 - Include the filter values in the TanStack Query `queryKey`, or the cache can return data for a different filter.
 
@@ -97,7 +96,6 @@ Not built yet: forgot/reset password and email verification screens.
 
 ## Known gaps (intentional, tracked)
 - `script-src` CSP is Report-Only until verified in a browser.
-- `DockNavbar` links to /food, /finance, /beauty modules that do not exist yet.
 - Optional hardening: `proxy.ts` with `auth.middleware({ loginUrl: "/login", publicRoutes: ["/login", "/register"] })`
   for early redirects (documented API; not added because it could not be run here). The layout guard stays the source of truth.
 

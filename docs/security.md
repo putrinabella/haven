@@ -40,8 +40,8 @@ Promote to enforced:
 
 ## 3. Rate limiting
 
-Server Actions: Postgres-backed fixed window (`src/server/rate-limit.ts`, table `rate_limits`), enforced inside
-`defineAction` (default 60 req/min per user per action). `src/server/action-guard.test.ts` fails if any `"use server"`
-export bypasses `defineAction`.
+API routes: Postgres-backed fixed window (`src/server/rate-limit.ts`, table `rate_limits`), enforced inside
+`defineRoute` (`src/server/route.ts`). Haven has no Server Actions; `src/server/action-guard.test.ts` fails if a
+`"use server"` module is added, since its exports would be POST endpoints outside `defineRoute`.
 Auth endpoints (`/api/auth/*`) are handled by Neon Auth; its rate-limit behavior is **not documented** on the
 Next.js reference page, so confirm with Neon (or add an edge/WAF rule) before relying on it.

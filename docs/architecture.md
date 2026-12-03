@@ -9,7 +9,7 @@ modules; run `bun run check` and `bun run build` before relying on it (see "Veri
 | --- | --- | --- |
 | Pages / UI | `src/app`, `src/features/*`, `src/shared/*` | May not import `@/db` or `@/server` from `src/shared` (ESLint-enforced). |
 | API (REST) | `src/app/api/v1/**/route.ts` | Every handler is wrapped in `defineRoute`. |
-| Server actions | `"use server"` files | Every export is `defineAction` / `defineHouseholdAction` (guard test enforces it). |
+| Server actions | none | Not used: writes go through REST routes. A guard test fails if a `"use server"` file appears. |
 | Server core | `src/server/*` | auth, tenancy, rate limit, soft delete, purge. `server-only`. |
 | Database | `src/db/*`, `src/features/*/schema.ts` | Drizzle schema; migrations in `src/db/migrations/`. |
 

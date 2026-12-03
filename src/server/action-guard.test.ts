@@ -4,38 +4,30 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
- * Returns the exports of a "use server" module that do NOT go through defineAction.
- * Anything exported from such a module is a public POST endpoint, so it must be wrapped
- * (auth + rate limit + validation) or it can be invoked directly without those checks.
+ * Haven has no Server Actions: every write is a REST route wrapped in defineRoute (auth, household,
+ * rate limit, zod validation). Each export of a "use server" module would be a public POST endpoint
+ * that skips all of that, so this test fails as soon as one appears.
  */
-export function findUnguardedExports(source: string): string[] {
+export function isServerActionModule(source: string): boolean {
   const code = source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
-  if (!/^\s*["']use server["']/.test(code)) return [];
-  const offenders: string[] = [];
-  for (const m of code.matchAll(/^export\s+(?!type\b|interface\b)(.*)$/gm)) {
-    if (!/^const\s+\w+\s*=\s*define(?:Household)?Action\s*\(/.test(m[1])) offenders.push(m[0].trim());
-  }
-  return offenders;
+  return /^\s*["']use server["']/.test(code);
 }
 
-test("detector flags unwrapped exports and accepts defineAction ones", () => {
-  const ok = `"use server";\nexport const a = defineAction({ name: "a", input: s }, async () => 1);\nexport type T = 1;`;
-  assert.deepEqual(findUnguardedExports(ok), []);
-  assert.deepEqual(findUnguardedExports(`"use server";\nexport const h = defineHouseholdAction({ name: "h", input: s }, async () => 1);`), []);
-  assert.equal(findUnguardedExports(`"use server";\nexport async function bad() {}`).length, 1);
-  assert.equal(findUnguardedExports(`"use server";\nexport const b = async () => 1;`).length, 1);
-  assert.equal(findUnguardedExports(`"use server";\nexport default async function () {}`).length, 1);
-  assert.deepEqual(findUnguardedExports(`export async function fine() {}`), []); // not a "use server" file
+test("detector spots a use server module and ignores comments", () => {
+  assert.equal(isServerActionModule(`"use server";\nexport async function a() {}`), true);
+  assert.equal(isServerActionModule(`'use server'\nexport const b = 1;`), true);
+  assert.equal(isServerActionModule(`// "use server"\nexport const c = 1;`), false);
+  assert.equal(isServerActionModule(`export async function fine() {}`), false);
 });
 
-test('every "use server" module in src/ exports only defineAction-wrapped actions', () => {
+test('no "use server" modules in src/ (use a REST route with defineRoute instead)', () => {
   const offenders: string[] = [];
   const walk = (dir: string) => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, e.name);
       if (e.isDirectory()) walk(p);
       else if (/\.(ts|tsx)$/.test(e.name) && !e.name.endsWith(".test.ts")) {
-        for (const o of findUnguardedExports(readFileSync(p, "utf8"))) offenders.push(`${p}: ${o}`);
+        if (isServerActionModule(readFileSync(p, "utf8"))) offenders.push(p);
       }
     }
   };
