@@ -6,6 +6,7 @@ import { useMemberOptions } from "@/features/household/api";
 import { useEditor } from "@/shared/hooks/use-resource";
 import { useToday } from "@/shared/hooks/use-today";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet } from "@/shared/ui/form";
 import {
   AddBar,
@@ -41,17 +42,21 @@ import {
   type Note,
   type Task,
 } from "../api";
+import { ChoresTab } from "./ChoresTab";
 
 export function LifeScreen() {
   const [tab] = useSubTab("/life");
   return (
     <div className="fade-in">
       <SubTabs section="/life" />
-      {tab === "todo" && <Todos />}
-      {tab === "buy" && <BuyList />}
-      {tab === "events" && <Events />}
-      {tab === "notes" && <Notes />}
-      {tab === "mem" && <Memories />}
+      <TabBoundary key={tab}>
+        {tab === "todo" && <Todos />}
+        {tab === "chores" && <ChoresTab />}
+        {tab === "buy" && <BuyList />}
+        {tab === "events" && <Events />}
+        {tab === "notes" && <Notes />}
+        {tab === "mem" && <Memories />}
+      </TabBoundary>
     </div>
   );
 }
@@ -62,6 +67,20 @@ const daysBetween = (from: string, to: string) =>
       new Date(`${from}T00:00:00`).getTime()) /
       864e5,
   );
+
+function MemoryText({ m }: { m: Memory }) {
+  return (
+    <>
+      <b className="block text-sm">{m.title}</b>
+      {m.locationName && (
+        <span className="mt-1 flex items-center gap-1 text-xs font-bold text-forest">
+          <MapPinIcon className="h-3 w-3" /> {m.locationName}
+        </span>
+      )}
+      {m.caption && <span className="mt-1 block text-sm">{m.caption}</span>}
+    </>
+  );
+}
 
 /* ---------- To-do ---------- */
 
@@ -542,32 +561,29 @@ function Memories() {
                     className="tap hv-card mt-1.5 block w-full p-3 text-left md:max-w-xl"
                   >
                     {m.coverUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- uploaded photo or an external URL
-                      <img
-                        src={m.coverUrl}
-                        alt=""
-                        className="h-40 w-full rounded-2xl object-cover"
-                        loading="lazy"
-                      />
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photo or an external URL */}
+                        <img
+                          src={m.coverUrl}
+                          alt=""
+                          className="mb-2.5 h-40 w-full rounded-2xl object-cover"
+                          loading="lazy"
+                        />
+                        <MemoryText m={m} />
+                      </>
                     ) : (
-                      <span className="grid h-24 place-items-center rounded-2xl bg-butter/70">
+                      // No photo: a compact row instead of an empty photo-sized box.
+                      <span className="flex items-start gap-3">
                         <IconTile
                           slug={m.iconSlug}
                           fallback="heart"
-                          bg="transparent"
+                          bg="var(--color-butter)"
                           fg="var(--color-gold-ink)"
-                          size="lg"
                         />
+                        <span className="min-w-0 flex-1">
+                          <MemoryText m={m} />
+                        </span>
                       </span>
-                    )}
-                    <b className="mt-2.5 block text-sm">{m.title}</b>
-                    {m.locationName && (
-                      <span className="mt-1 flex items-center gap-1 text-xs font-bold text-forest">
-                        <MapPinIcon className="h-3 w-3" /> {m.locationName}
-                      </span>
-                    )}
-                    {m.caption && (
-                      <span className="mt-1 block text-sm">{m.caption}</span>
                     )}
                   </button>
                 </div>

@@ -19,12 +19,10 @@ export function ActivityList({ items }: { items: ActivityEntry[] }) {
           <span className="min-w-0 flex-1 text-sm font-medium">
             {a.title}
             {a.actorName && (
-              <span className="block text-[11px] text-slate">
-                {a.actorName}
-              </span>
+              <span className="block text-xs text-slate">{a.actorName}</span>
             )}
           </span>
-          <span className="flex-none text-[11px] text-slate">
+          <span className="flex-none text-xs text-slate">
             {timeAgo(a.createdAt)}
           </span>
         </div>

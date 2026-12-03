@@ -287,19 +287,19 @@ function FormBody({
                 onBusy={(b) => setUploading((n) => n + (b ? 1 : -1))}
               />
               {f.type === "money" && values[f.name] !== "" && (
-                <span className="mt-1 block text-[11px] text-slate">
+                <span className="mt-1 block text-xs text-slate">
                   {formatMoney(String(values[f.name]))}
                 </span>
               )}
               {f.hint && (
-                <span className="mt-1 block text-[11px] text-slate">
+                <span className="mt-1 block text-xs text-slate">
                   {t(f.hint)}
                 </span>
               )}
               {errs[f.name]?.map((m) => (
                 <span
                   key={m}
-                  className="mt-1 block text-[11px] font-semibold text-terra"
+                  className="mt-1 block text-xs font-semibold text-terra"
                 >
                   {m}
                 </span>

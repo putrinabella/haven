@@ -9,6 +9,8 @@ import {
 import { useEditor } from "@/shared/hooks/use-resource";
 import { useToday } from "@/shared/hooks/use-today";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
+import { ActionMenu } from "@/shared/ui/ActionMenu";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, optionsOf } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
@@ -36,10 +38,12 @@ export function BeautyScreen() {
   return (
     <div className="fade-in">
       <SubTabs section="/beauty" />
-      {tab === "stock" && <StockTab />}
-      {tab === "cats" && <CategoriesTab />}
-      {tab === "stores" && <StoresTab />}
-      {tab === "wish" && <WishlistTab />}
+      <TabBoundary key={tab}>
+        {tab === "stock" && <StockTab />}
+        {tab === "cats" && <CategoriesTab />}
+        {tab === "stores" && <StoresTab />}
+        {tab === "wish" && <WishlistTab />}
+      </TabBoundary>
     </div>
   );
 }
@@ -145,7 +149,7 @@ function StockTab() {
                               : undefined
                           }
                         />
-                        <p className="mt-1.5 text-[11px] text-slate">
+                        <p className="mt-1.5 text-xs text-slate">
                           {pao
                             ? left! < 0
                               ? t("Past its use-by since {date}", {
@@ -181,53 +185,64 @@ function StockTab() {
                           t("Used up")
                         )}
                       </span>
-                      <span className="flex gap-1.5">
-                        {unit && (
-                          <button
-                            type="button"
-                            onClick={() =>
+                      <span className="flex flex-none items-center gap-1.5">
+                        {(() => {
+                          // One button for what this product most likely needs; the rest in "⋯".
+                          const restock = {
+                            label: "Restock",
+                            onClick: () =>
+                              crud.action(
+                                "POST",
+                                `/${p.id}/refill`,
+                                { status: "backup", purchaseDate: today },
+                                t("{name} restocked", { name: p.name }),
+                              ),
+                          };
+                          const usedUp = unit && {
+                            label: "Used up",
+                            onClick: () =>
                               units.action(
                                 "PATCH",
                                 `/${unit.id}`,
                                 { status: "finished" },
                                 "Marked as used up",
-                              )
-                            }
-                            className="tap h-9 rounded-full border border-line px-3 text-xs font-bold text-slate"
-                          >
-                            {t("Used up")}
-                          </button>
-                        )}
-                        {p.backupCount > 0 && (
-                          <button
-                            type="button"
-                            onClick={() =>
+                              ),
+                          };
+                          const openBackup = p.backupCount > 0 && {
+                            label: "Open a backup",
+                            onClick: () =>
                               crud.action(
                                 "POST",
                                 `/${p.id}/use`,
                                 { openedDate: today },
                                 "Backup opened",
-                              )
-                            }
-                            className="tap h-9 rounded-full border border-line px-3 text-xs font-bold text-forest"
-                          >
-                            {t("Open")}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            crud.action(
-                              "POST",
-                              `/${p.id}/refill`,
-                              { status: "backup", purchaseDate: today },
-                              t("{name} restocked", { name: p.name }),
-                            )
-                          }
-                          className="tap inline-flex h-9 items-center gap-1 rounded-full bg-sage/60 px-3.5 text-xs font-bold text-forest"
-                        >
-                          <PackageIcon className="h-3.5 w-3.5" /> {t("Restock")}
-                        </button>
+                              ),
+                          };
+                          const main = p.isLowStock
+                            ? restock
+                            : !unit && openBackup
+                              ? openBackup
+                              : usedUp || restock;
+                          const rest = [usedUp, openBackup, restock].filter(
+                            (a): a is NonNullable<typeof a> & object =>
+                              !!a && a !== main,
+                          );
+                          return (
+                            <>
+                              <ActionMenu actions={rest} />
+                              <button
+                                type="button"
+                                onClick={main.onClick}
+                                className="tap inline-flex h-9 items-center gap-1 rounded-full bg-sage/60 px-3.5 text-xs font-bold text-forest"
+                              >
+                                {main === restock && (
+                                  <PackageIcon className="h-3.5 w-3.5" />
+                                )}
+                                {t(main.label)}
+                              </button>
+                            </>
+                          );
+                        })()}
                       </span>
                     </div>
                   </div>

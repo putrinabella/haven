@@ -1,6 +1,10 @@
 "use client";
+import { useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { t } from "@/shared/i18n";
 import { useMemberOptions } from "@/features/household/api";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import {
   useAccounts,
   useCategories,
@@ -9,7 +13,6 @@ import {
 } from "../api";
 import type { Lookups } from "./forms";
 import { BillsTab } from "./BillsTab";
-import { ChoresTab } from "./ChoresTab";
 import { MoneyTab } from "./MoneyTab";
 import { OverviewTab, PocketsTab } from "./OverviewTab";
 import { RecurringTab } from "./RecurringTab";
@@ -25,20 +28,56 @@ export function useLookups(): Lookups {
   return { accounts, pockets, categories, members };
 }
 
+/** A second list inside a tab, under its own heading. */
+function Part({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-8">
+      <h2 className="mb-3 text-base font-extrabold">{t(title)}</h2>
+      {children}
+    </section>
+  );
+}
+
 export function FinanceScreen() {
   const [tab] = useSubTab("/finance");
+  const raw = useSearchParams().get("tab");
+  const router = useRouter();
   useRecurringRun();
+  // Chores moved to Life; old links and notifications still point here.
+  useEffect(() => {
+    if (raw === "chores") router.replace("/life?tab=chores");
+  }, [raw, router]);
+
   return (
     <div className="fade-in">
       <SubTabs section="/finance" />
-      {tab === "overview" && <OverviewTab />}
-      {tab === "pockets" && <PocketsTab />}
-      {tab === "tx" && <TransactionsTab />}
-      {tab === "savings" && <SavingsTab />}
-      {tab === "bills" && <BillsTab />}
-      {tab === "auto" && <RecurringTab />}
-      {tab === "money" && <MoneyTab />}
-      {tab === "chores" && <ChoresTab />}
+      <TabBoundary key={tab}>
+        {tab === "overview" && <OverviewTab />}
+        {tab === "tx" && <TransactionsTab />}
+        {tab === "pockets" && (
+          <>
+            <PocketsTab />
+            <Part title="Savings goals">
+              <SavingsTab />
+            </Part>
+          </>
+        )}
+        {tab === "bills" && (
+          <>
+            <BillsTab />
+            <Part title="Recurring transactions">
+              <RecurringTab />
+            </Part>
+          </>
+        )}
+        {tab === "money" && <MoneyTab />}
+      </TabBoundary>
     </div>
   );
 }

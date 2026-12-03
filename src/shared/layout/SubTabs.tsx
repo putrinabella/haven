@@ -2,7 +2,7 @@
 import { t } from "@/shared/i18n";
 import { useEffect, useRef } from "react";
 import { parseAsString, useQueryState } from "nuqs";
-import { SUB_TABS } from "./nav";
+import { SUB_TABS, TAB_ALIASES } from "./nav";
 
 /** The active sub tab of a screen, kept in `?tab=` so it survives reloads and can be linked to. */
 export function useSubTab(section: keyof typeof SUB_TABS | string) {
@@ -11,7 +11,8 @@ export function useSubTab(section: keyof typeof SUB_TABS | string) {
     "tab",
     parseAsString.withDefault(tabs[0]?.[0] ?? ""),
   );
-  const tab = tabs.some(([v]) => v === raw) ? raw : (tabs[0]?.[0] ?? "");
+  const wanted = TAB_ALIASES[section]?.[raw] ?? raw;
+  const tab = tabs.some(([v]) => v === wanted) ? wanted : (tabs[0]?.[0] ?? "");
   return [tab, setTab] as const;
 }
 

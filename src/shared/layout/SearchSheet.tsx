@@ -26,7 +26,7 @@ const TYPE_LINK: Record<string, [label: string, href: string]> = {
   "food.pantry": ["Pantry", "/food?tab=pantry"],
   "life.tasks": ["To-do", "/life"],
   "life.buyItems": ["Buy List", "/life?tab=buy"],
-  "life.chores": ["Chores", "/finance?tab=chores"],
+  "life.chores": ["Chores", "/life?tab=chores"],
   "life.notes": ["Notes", "/life?tab=notes"],
   "life.events": ["Events", "/life?tab=events"],
   "life.memories": ["Memories", "/life?tab=mem"],
@@ -94,7 +94,7 @@ export function SearchSheet({
                 )}
               </span>
               {label && (
-                <span className="rounded-full bg-sage/50 px-2 py-1 text-[11px] font-bold text-forest">
+                <span className="rounded-full bg-sage/50 px-2 py-1 text-xs font-bold text-forest">
                   {t(label)}
                 </span>
               )}

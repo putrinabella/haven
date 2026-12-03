@@ -16,8 +16,8 @@ import {
   useChoreHistory,
   useChores,
   type Chore,
-} from "../api";
-import { choreFields } from "./forms";
+} from "@/features/finance/api";
+import { choreFields } from "@/features/finance/components/forms";
 
 const minusDays = (day: string, n: number) => {
   const d = new Date(`${day}T00:00:00`);

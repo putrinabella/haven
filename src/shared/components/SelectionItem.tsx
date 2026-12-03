@@ -24,8 +24,7 @@ export default function SelectionItem<T extends SelectableItem>({
 }: SelectionItemProps<T>) {
   if (entity === "categories") {
     const parents = data.filter((i) => !i.parentId);
-    const getChildren = (pid: string) =>
-      data.filter((i) => i.parentId === pid);
+    const getChildren = (pid: string) => data.filter((i) => i.parentId === pid);
 
     const activeParentId = expandedParentId ?? parents[0]?.id;
 
@@ -164,7 +163,7 @@ function RenderItem({
 
         <div className="flex flex-col items-center w-full">
           <h3
-            className={`font-black uppercase text-[10px] sm:text-body leading-tight ${isSelected ? "text-secondary-content" : "text-base-content"}`}
+            className={`font-black uppercase text-xs sm:text-body leading-tight ${isSelected ? "text-secondary-content" : "text-base-content"}`}
           >
             {item.name}
           </h3>

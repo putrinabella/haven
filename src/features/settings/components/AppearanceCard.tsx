@@ -95,7 +95,7 @@ export function AppearanceCard() {
                     >
                       {on && <CheckIcon className="h-4 w-4" weight="bold" />}
                     </span>
-                    <span className="text-[11px] font-bold text-slate">
+                    <span className="text-xs font-bold text-slate">
                       {a.label}
                     </span>
                   </button>
@@ -123,7 +123,7 @@ export function AppearanceCard() {
                       <i />
                     </span>
                     <b className="mt-2 block text-sm">{t(label)}</b>
-                    <span className="block text-[11px] leading-tight text-slate">
+                    <span className="block text-xs leading-tight text-slate">
                       {t(hint)}
                     </span>
                   </button>

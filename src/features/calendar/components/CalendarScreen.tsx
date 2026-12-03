@@ -108,8 +108,8 @@ const HREF: Partial<Record<Layer, string>> = {
   bills: "/finance?tab=bills",
   income: "/finance?tab=money",
   money: "/finance?tab=tx",
-  goals: "/finance?tab=savings",
-  chores: "/finance?tab=chores",
+  goals: "/finance?tab=pockets",
+  chores: "/life?tab=chores",
   assets: "/assets",
   intimacy: "/cycle?tab=log",
 };
@@ -252,7 +252,7 @@ export function CalendarScreen() {
               <CaretRightIcon className="h-4 w-4" />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-slate">
+          <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate">
             {week().map((w) => (
               <span key={w}>{w}</span>
             ))}
@@ -305,7 +305,7 @@ export function CalendarScreen() {
               );
             })}
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-slate">
+          <div className="mt-3 flex flex-wrap gap-3 text-xs text-slate">
             <span className="flex items-center gap-1">
               <i className="h-2.5 w-2.5 rounded-full bg-blush" /> {t("Period")}
             </span>

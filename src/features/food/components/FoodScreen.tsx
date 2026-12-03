@@ -17,6 +17,7 @@ import { useEditor } from "@/shared/hooks/use-resource";
 import { useToday } from "@/shared/hooks/use-today";
 import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet } from "@/shared/ui/form";
 import {
   AddBar,
@@ -61,11 +62,13 @@ export function FoodScreen() {
   return (
     <div className="fade-in">
       <SubTabs section="/food" />
-      {tab === "log" && <FoodLogTab />}
-      {tab === "visit" && <PlacesTab />}
-      {tab === "recipes" && <RecipesTab />}
-      {tab === "plan" && <MealPlanTab />}
-      {tab === "pantry" && <PantryTab />}
+      <TabBoundary key={tab}>
+        {tab === "log" && <FoodLogTab />}
+        {tab === "visit" && <PlacesTab />}
+        {tab === "recipes" && <RecipesTab />}
+        {tab === "plan" && <MealPlanTab />}
+        {tab === "pantry" && <PantryTab />}
+      </TabBoundary>
     </div>
   );
 }
@@ -116,23 +119,18 @@ function FoodLogTab() {
                       className="h-28 w-full rounded-2xl object-cover"
                     />
                   ) : (
-                    <span
-                      className="grid h-28 place-items-center rounded-2xl"
-                      style={{ background: "var(--color-butter)" }}
-                    >
-                      <IconTile
-                        slug={
-                          l.kind === "drink"
-                            ? "coffee"
-                            : l.kind === "dessert"
-                              ? "cake"
-                              : "fork-knife"
-                        }
-                        bg="transparent"
-                        fg="var(--color-gold-ink)"
-                        size="lg"
-                      />
-                    </span>
+                    // No photo: a small icon instead of an empty photo-sized box.
+                    <IconTile
+                      slug={
+                        l.kind === "drink"
+                          ? "coffee"
+                          : l.kind === "dessert"
+                            ? "cake"
+                            : "fork-knife"
+                      }
+                      bg="var(--color-butter)"
+                      fg="var(--color-gold-ink)"
+                    />
                   )}
                   <b className="mt-2.5 line-clamp-2 block text-sm leading-tight">
                     {l.isFavorite && (
@@ -144,13 +142,13 @@ function FoodLogTab() {
                     {l.dishName}
                   </b>
                   {l.placeName && (
-                    <span className="block truncate text-[11px] text-slate">
+                    <span className="block truncate text-xs text-slate">
                       {l.placeName}
                     </span>
                   )}
                   <span className="mt-1.5 flex items-center justify-between">
                     <Stars value={Math.round(l.averageRating ?? 0)} />
-                    <span className="text-[11px] font-bold text-slate">
+                    <span className="text-xs font-bold text-slate">
                       {l.price ? formatMoney(l.price) : formatDay(l.eatenOn)}
                     </span>
                   </span>
@@ -651,7 +649,7 @@ function MealPlanTab() {
                             {meal.recipe?.name ?? meal.note}
                           </b>
                           {meal.missing.length > 0 && (
-                            <span className="block truncate text-[11px] text-gold-ink">
+                            <span className="block truncate text-xs text-gold-ink">
                               {t("Missing")}: {meal.missing.join(", ")}
                             </span>
                           )}
@@ -859,7 +857,7 @@ function PantryTab() {
                                 }),
                               )
                             }
-                            className="tap rounded-full border border-line px-2.5 py-1.5 text-[11px] font-bold text-slate"
+                            className="tap rounded-full border border-line px-2.5 py-1.5 text-xs font-bold text-slate"
                           >
                             {t("Used up")}
                           </button>

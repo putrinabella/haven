@@ -43,7 +43,7 @@ export function Chip({
 }) {
   return (
     <span
-      className={`inline-flex flex-none items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${className}`}
+      className={`inline-flex flex-none items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${className}`}
     >
       {children}
     </span>

@@ -144,7 +144,7 @@ function Header({
           >
             <BellIcon className="h-5 w-5" />
             {count > 0 && (
-              <i className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-terra px-1 text-[10px] font-extrabold text-white not-italic">
+              <i className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-terra px-1 text-xs font-extrabold text-white not-italic">
                 {count > 99 ? "99+" : count}
               </i>
             )}
@@ -188,7 +188,7 @@ function BottomNav({ pathname }: { pathname: string }) {
             >
               <Icon className="h-5 w-5" weight={on ? "fill" : "regular"} />
             </span>
-            <span className="text-[11px] font-bold">{tc("nav", label)}</span>
+            <span className="text-xs font-bold">{tc("nav", label)}</span>
           </Link>
         );
       })}
@@ -204,7 +204,7 @@ function SideNav({ pathname }: { pathname: string }) {
       key={href}
       href={href}
       aria-current={on ? "page" : undefined}
-      className={`tap flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-[11px] font-bold lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 lg:text-sm ${
+      className={`tap flex flex-col items-center gap-1 rounded-2xl px-2 py-2 text-xs font-bold lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5 lg:text-sm ${
         on ? "bg-sage/60 text-forest" : "text-slate hover:bg-sage/25"
       }`}
     >
@@ -232,7 +232,7 @@ function SideNav({ pathname }: { pathname: string }) {
           {item(tab, active === tab.href)}
         </span>
       ))}
-      <p className="mt-4 mb-1 hidden px-3 text-[11px] font-extrabold tracking-wider text-slate uppercase lg:block">
+      <p className="mt-4 mb-1 hidden px-3 text-xs font-extrabold tracking-wider text-slate uppercase lg:block">
         {t("Modules")}
       </p>
       <div className="hidden flex-col gap-1 lg:flex">

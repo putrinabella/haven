@@ -87,7 +87,7 @@ export function MoneyTab() {
                       <p className="text-lg font-extrabold text-forest">
                         {formatMoney(main.income.received, main.currency)}
                       </p>
-                      <p className="text-[11px] text-slate">
+                      <p className="text-xs text-slate">
                         {t("of {amount}", {
                           amount: formatMoney(
                             main.income.expected,
@@ -103,7 +103,7 @@ export function MoneyTab() {
                       <p className="text-lg font-extrabold text-terra">
                         {formatMoney(main.household.spent, main.currency)}
                       </p>
-                      <p className="text-[11px] text-slate">
+                      <p className="text-xs text-slate">
                         {t("shared accounts")}{" "}
                         {formatMoney(
                           main.household.fromSharedAccounts,

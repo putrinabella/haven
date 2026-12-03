@@ -68,6 +68,14 @@ export const MODULES: (NavItem & { color: string; ink: string })[] = [
 ];
 
 /** Sub tabs per screen (the chips under the header), from the prototype. Value goes in `?tab=`. */
+/**
+ * Old `?tab=` values that now live inside another tab, so saved links and sent notifications still
+ * land in the right place. (Finance "chores" moved to Life; FinanceScreen redirects it.)
+ */
+export const TAB_ALIASES: Record<string, Record<string, string>> = {
+  "/finance": { savings: "pockets", auto: "bills" },
+};
+
 export const SUB_TABS: Record<string, [value: string, label: string][]> = {
   "/cycle": [
     ["phase", "Today"],
@@ -77,13 +85,10 @@ export const SUB_TABS: Record<string, [value: string, label: string][]> = {
   ],
   "/finance": [
     ["overview", "Overview"],
-    ["pockets", "Pockets"],
     ["tx", "Transactions"],
-    ["savings", "Savings"],
-    ["bills", "Bills"],
-    ["auto", "Recurring"],
+    ["pockets", "Pockets & Savings"],
+    ["bills", "Bills & Recurring"],
     ["money", "Our Money"],
-    ["chores", "Chores"],
   ],
   "/beauty": [
     ["stock", "Stock & Routine"],
@@ -100,6 +105,7 @@ export const SUB_TABS: Record<string, [value: string, label: string][]> = {
   ],
   "/life": [
     ["todo", "To-Do"],
+    ["chores", "Chores"],
     ["buy", "Buy List"],
     ["events", "Events"],
     ["notes", "Notes"],

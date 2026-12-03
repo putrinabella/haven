@@ -54,13 +54,13 @@ export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
               {task.title}
             </span>
             {task.dueOn && (
-              <span className="text-[11px] text-slate">
+              <span className="text-xs text-slate">
                 {t("Due {date}", { date: formatDay(task.dueOn) })}
               </span>
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-1 text-[11px] font-bold ${PRIORITY[task.priority]}`}
+            className={`rounded-full px-2 py-1 text-xs font-bold ${PRIORITY[task.priority]}`}
           >
             {t(PRIORITY_LABEL[task.priority])}
           </span>

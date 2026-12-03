@@ -19,6 +19,7 @@ import { useEditor } from "@/shared/hooks/use-resource";
 import { useToday } from "@/shared/hooks/use-today";
 import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { useToast } from "@/shared/layout/Toast";
 import { api } from "@/shared/service/api";
 import { FormSheet } from "@/shared/ui/form";
@@ -92,10 +93,12 @@ export function AssetsScreen() {
       >
         <ScanIcon className="h-4 w-4" /> {t("Scan label")}
       </button>
-      {tab === "list" && <AssetList onOpen={setOpenId} />}
-      {tab === "svc" && <ServiceTab onOpen={setOpenId} />}
-      {tab === "warr" && <WarrantyTab onOpen={setOpenId} />}
-      {tab === "label" && <LabelsTab />}
+      <TabBoundary key={tab}>
+        {tab === "list" && <AssetList onOpen={setOpenId} />}
+        {tab === "svc" && <ServiceTab onOpen={setOpenId} />}
+        {tab === "warr" && <WarrantyTab onOpen={setOpenId} />}
+        {tab === "label" && <LabelsTab />}
+      </TabBoundary>
       <AssetSheet id={openId} onClose={() => setOpenId(undefined)} />
       <BarcodeScannerModal
         isOpen={scan}
@@ -179,7 +182,7 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
                       : undefined
                   }
                 >
-                  <p className="text-[11px] font-bold text-slate">{t(k)}</p>
+                  <p className="text-xs font-bold text-slate">{t(k)}</p>
                   <p className="truncate text-sm font-extrabold">{v}</p>
                 </div>
               ))}
@@ -401,7 +404,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                   {t(WARRANTY_TONE[a.warranty?.status ?? "none"][0])}
                 </p>
                 {a.warranty?.endsOn && (
-                  <p className="text-[11px] text-slate">
+                  <p className="text-xs text-slate">
                     {t("until {date}", {
                       date: formatDay(a.warranty.endsOn, true),
                     })}
@@ -415,7 +418,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                     ? t("Service {date}", { date: formatDay(a.nextServiceOn) })
                     : t("No service schedule")}
                 </p>
-                <p className="text-[11px] text-slate">
+                <p className="text-xs text-slate">
                   {t("{n} services", { n: a.serviceCount })} ·{" "}
                   {formatMoney(a.serviceCost)}
                 </p>

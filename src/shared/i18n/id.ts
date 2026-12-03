@@ -780,7 +780,6 @@ export const ID: Record<string, string> = {
   Stores: "Toko",
   Story: "Cerita",
   "Support her projects and ideas": "Dukung proyek atau idenya",
-  "Sure? All data will be lost": "Yakin? Semua data hilang",
   Switch: "Pindah",
   Symptoms: "Keluhan",
   "Tags (separate with commas)": "Tag (pisahkan dengan koma)",
@@ -1005,4 +1004,14 @@ export const ID: Record<string, string> = {
   "Page not found": "Halaman tidak ditemukan",
   "This page doesn't exist or was moved.":
     "Halaman ini tidak ada atau sudah dipindah.",
+  "Pockets & Savings": "Pocket & tabungan",
+  "Bills & Recurring": "Tagihan & rutin",
+  "Savings goals": "Target tabungan",
+  "Recurring transactions": "Transaksi rutin",
+  "Stop tracking?": "Berhenti mencatat?",
+  "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.": "Ini menghapus profil siklus beserta semua catatan haid, catatan harian dan momen intim untuk kalian berdua. Tidak bisa dibatalkan.",
+  "Keep tracking": "Tetap mencatat",
+  "Stop and delete everything": "Berhenti dan hapus semua",
+  "More actions": "Aksi lainnya",
+  "Open a backup": "Buka cadangan",
 };

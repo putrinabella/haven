@@ -1,4 +1,5 @@
 "use client";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { t } from "@/shared/i18n";
 import Link from "next/link";
 import {
@@ -53,13 +54,23 @@ export function HomeScreen() {
   return (
     <div className="fade-in lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
       <div>
-        <Hero data={data} />
+        <Safe>
+          <Hero data={data} />
+        </Safe>
         <InstallCard compact />
         <Shortcuts />
-        <CycleMini cycle={data.cycle} />
-        <DinnerMini dinner={data.dinner} />
-        <BillsMini bills={data.bills} />
-        <MoneyMini data={data} />
+        <Safe>
+          <CycleMini cycle={data.cycle} />
+        </Safe>
+        <Safe>
+          <DinnerMini dinner={data.dinner} />
+        </Safe>
+        <Safe>
+          <BillsMini bills={data.bills} />
+        </Safe>
+        <Safe>
+          <MoneyMini data={data} />
+        </Safe>
       </div>
       <div>
         <Section
@@ -70,8 +81,12 @@ export function HomeScreen() {
             </Link>
           }
         />
-        <TaskSnapshot tasks={data.tasks} />
-        <BeautyMini beauty={data.beauty} />
+        <Safe>
+          <TaskSnapshot tasks={data.tasks} />
+        </Safe>
+        <Safe>
+          <BeautyMini beauty={data.beauty} />
+        </Safe>
         <Section
           title="Recent Activity"
           action={
@@ -80,11 +95,18 @@ export function HomeScreen() {
             </Link>
           }
         />
-        <Activity items={data.activity} />
+        <Safe>
+          <Activity items={data.activity} />
+        </Safe>
       </div>
     </div>
   );
 }
+
+/** A Home card that fails to render is left out instead of taking the whole page down. */
+const Safe = ({ children }: { children: React.ReactNode }) => (
+  <TabBoundary fallback={null}>{children}</TabBoundary>
+);
 
 function Section({
   title,
@@ -133,9 +155,7 @@ function MiniCard({
         <I className="h-6 w-6" />
       </span>
       <span className="min-w-0 flex-1">
-        {eyebrow && (
-          <p className="text-[11px] font-bold text-slate">{eyebrow}</p>
-        )}
+        {eyebrow && <p className="text-xs font-bold text-slate">{eyebrow}</p>}
         <b className="block truncate text-sm">{title}</b>
         {sub && <span className="text-xs text-slate">{sub}</span>}
       </span>
@@ -207,7 +227,7 @@ function Hero({ data }: { data: HomeData }) {
           </span>
           <span className="text-right">
             <b className="block text-2xl leading-none">{ann.daysUntil}</b>
-            <span className="text-[10px] text-white/70">
+            <span className="text-xs text-white/70">
               {ann.daysUntil === 0 ? t("today") : t("days to go")}
             </span>
           </span>
@@ -278,7 +298,7 @@ function Shortcuts() {
           >
             <I className="h-6 w-6" />
           </span>
-          <span className="text-[11px] font-bold">{t(label)}</span>
+          <span className="text-xs font-bold">{t(label)}</span>
         </Link>
       ))}
     </div>
@@ -425,9 +445,7 @@ function BillsMini({ bills }: { bills: HomeData["bills"] }) {
             <span className="text-xs text-slate tabular-nums">
               {formatMoney(b.amount)}
             </span>
-            <span
-              className={`rounded-full px-2 py-1 text-[11px] font-bold ${cls}`}
-            >
+            <span className={`rounded-full px-2 py-1 text-xs font-bold ${cls}`}>
               {label(b.daysUntil)}
             </span>
           </div>

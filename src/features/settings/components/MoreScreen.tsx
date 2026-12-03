@@ -131,7 +131,7 @@ const SECTIONS: [string, Hub[]][] = [
       [
         "Chores",
         CheckCircleIcon,
-        "/finance?tab=chores",
+        "/life?tab=chores",
         "Turns and load",
         "var(--color-mist)",
         "var(--color-slate)",

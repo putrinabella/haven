@@ -12,7 +12,9 @@ import {
 import { useMemberOptions } from "@/features/household/api";
 import { useEditor } from "@/shared/hooks/use-resource";
 import { useToday } from "@/shared/hooks/use-today";
+import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
+import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, type Field } from "@/shared/ui/form";
 import {
   Check,
@@ -120,18 +122,32 @@ export function CycleScreen() {
             <NoPeriodYet profile={d.profile} />
           ) : (
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start lg:gap-6">
-              <PhaseCard data={d} />
+              {/* The big ring on Today (and beside every tab on wide screens); a slim strip otherwise. */}
+              {tab === "phase" ? (
+                <PhaseCard data={d} />
+              ) : (
+                <>
+                  <div className="lg:hidden">
+                    <PhaseStrip data={d} />
+                  </div>
+                  <div className="hidden lg:block">
+                    <PhaseCard data={d} />
+                  </div>
+                </>
+              )}
               <div className="mt-3 lg:mt-0">
-                {tab === "phase" && <TodayTab data={d} />}
-                {tab === "guide" && <GuideTab data={d} />}
-                {tab === "log" && <LogTab data={d} />}
-                {tab === "rem" && <RemindersTab data={d} />}
+                <TabBoundary key={tab}>
+                  {tab === "phase" && <TodayTab data={d} />}
+                  {tab === "guide" && <GuideTab data={d} />}
+                  {tab === "log" && <LogTab data={d} />}
+                  {tab === "rem" && <RemindersTab data={d} />}
+                </TabBoundary>
               </div>
             </div>
           )
         }
       </QueryView>
-      <p className="mt-6 px-4 text-center text-[11px] text-slate">
+      <p className="mt-6 px-4 text-center text-xs text-slate">
         {t("A calendar estimate, not a medical device and not contraception.")}
       </p>
     </div>
@@ -262,7 +278,7 @@ function PhaseCard({ data }: { data: TodayData }) {
             >
               {f.today.cycleDay}
             </b>
-            <span className="text-[10px] font-bold text-slate">
+            <span className="text-xs font-bold text-slate">
               {t("day / {n}", { n: f.today.cycleLength })}
             </span>
           </span>
@@ -292,6 +308,38 @@ function PhaseCard({ data }: { data: TodayData }) {
           <Chip className={`mt-2 ${tone.bad}`}>{t("Gentle mode on")}</Chip>
         )}
       </div>
+    </div>
+  );
+}
+
+/** One line of phase info above the other tabs, so their content starts near the top. */
+function PhaseStrip({ data }: { data: TodayData }) {
+  const f = data.forecast!;
+  const p = PHASES[f.today.phase];
+  return (
+    <div
+      className="hv-card flex items-center gap-3 px-4 py-3"
+      style={{ background: p.bg }}
+    >
+      <b
+        className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/70 text-base"
+        style={{ color: p.color }}
+      >
+        {f.today.cycleDay}
+      </b>
+      <span className="min-w-0 flex-1 text-sm">
+        <b className="block truncate" style={{ color: p.color }}>
+          {t("{name} phase", { name: t(p.name) })}
+        </b>
+        <span className="text-xs text-slate">
+          {f.today.isPeriod
+            ? t("On period")
+            : `${t("Next period")} ${relativeDays(f.daysUntilNextPeriod).toLowerCase()}`}
+        </span>
+      </span>
+      {f.isAlert && (
+        <Chip className={`flex-none ${tone.bad}`}>{t("Gentle mode on")}</Chip>
+      )}
     </div>
   );
 }
@@ -441,14 +489,14 @@ function GuideTab({ data }: { data: TodayData }) {
                   {t(CARE_LABEL[i.item][0])}
                 </span>
                 {i.checked && (
-                  <span className="text-[11px] text-slate">
+                  <span className="text-xs text-slate">
                     {nameOf(i.checkedBy)}
                   </span>
                 )}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-slate">
+          <p className="mt-2 text-xs text-slate">
             {t("The checklist starts over every cycle.")}
           </p>
         </>
@@ -603,7 +651,7 @@ function Periods({ subject }: { subject: boolean }) {
                 ],
               ].map(([k, v]) => (
                 <div key={k} className="hv-card p-3">
-                  <p className="text-[11px] font-bold text-slate">{t(k)}</p>
+                  <p className="text-xs font-bold text-slate">{t(k)}</p>
                   <p className="text-sm font-extrabold">{v}</p>
                 </div>
               ))}
@@ -825,29 +873,52 @@ function RemindersTab({ data }: { data: TodayData }) {
                     : t("the guide only"),
               })}
             </p>
-            <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={() => setEdit(true)}
+              className={`${btn.ghost} mt-3 w-full`}
+            >
+              {t("Edit")}
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={() => setConfirmStop(true)}
+            className="tap mx-auto mt-6 block text-xs font-bold text-terra underline underline-offset-2"
+          >
+            {t("Stop tracking")}
+          </button>
+          <Sheet
+            open={confirmStop}
+            onClose={() => setConfirmStop(false)}
+            title="Stop tracking?"
+          >
+            <p className="text-sm text-slate">
+              {t(
+                "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.",
+              )}
+            </p>
+            <div className="mt-5 flex flex-col gap-2">
               <button
                 type="button"
-                onClick={() => setEdit(true)}
-                className={`${btn.ghost} flex-1`}
+                onClick={() => setConfirmStop(false)}
+                className={btn.primary}
               >
-                {t("Edit")}
+                {t("Keep tracking")}
               </button>
               <button
                 type="button"
                 onClick={() =>
-                  confirmStop
-                    ? crud.action("DELETE", "", undefined, "Tracking stopped")
-                    : setConfirmStop(true)
+                  crud
+                    .action("DELETE", "", undefined, "Tracking stopped")
+                    .then(() => setConfirmStop(false))
                 }
-                className={`${btn.danger} flex-1`}
+                className={btn.danger}
               >
-                {confirmStop
-                  ? t("Sure? All data will be lost")
-                  : t("Stop tracking")}
+                {t("Stop and delete everything")}
               </button>
             </div>
-          </div>
+          </Sheet>
           <FormSheet
             open={edit}
             onClose={() => setEdit(false)}

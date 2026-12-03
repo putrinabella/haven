@@ -24,7 +24,7 @@ export const REMINDER_META: Record<string, { href: string; Icon: Icon }> = {
   income: { href: "/finance?tab=money", Icon: WalletIcon },
   pantry: { href: "/food?tab=pantry", Icon: CookingPotIcon },
   assets: { href: "/assets", Icon: TelevisionIcon },
-  chores: { href: "/finance?tab=chores", Icon: CheckCircleIcon },
+  chores: { href: "/life?tab=chores", Icon: CheckCircleIcon },
   budget: { href: "/finance", Icon: ChartPieIcon },
 };
 

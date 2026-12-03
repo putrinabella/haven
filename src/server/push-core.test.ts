@@ -37,7 +37,7 @@ test("404 and 410 mean the subscription is gone", () => {
 
 test("partner push: only listed kinds, opens the right page", () => {
   const p = partnerPush({ kind: "life.chores.done", title: "Dishes done" }, "Yoga");
-  assert.deepEqual(p, { title: "Yoga", body: "Dishes done", url: "/finance?tab=chores", tag: "partner-life.chores.done" });
+  assert.deepEqual(p, { title: "Yoga", body: "Dishes done", url: "/life?tab=chores", tag: "partner-life.chores.done" });
   assert.equal(partnerPush({ kind: "food.logs.created", title: "Soto" }, "Yoga"), null);
 });
 

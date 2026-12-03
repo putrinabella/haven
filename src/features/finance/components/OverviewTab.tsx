@@ -417,14 +417,14 @@ export function PocketsTab() {
                         pct={pct}
                         color={pct < 30 ? "#C86D51" : undefined}
                       />
-                      <p className="mt-1 text-[11px] text-slate">
+                      <p className="mt-1 text-xs text-slate">
                         {t("left of {budget}", { budget: formatMoney(budget) })}
                       </p>
                     </>
                   ) : (
                     <>
                       <p className="font-extrabold">{formatMoney(p.spent)}</p>
-                      <p className="mt-1 text-[11px] text-slate">
+                      <p className="mt-1 text-xs text-slate">
                         {t("spent · no budget")}
                       </p>
                     </>
