@@ -591,7 +591,6 @@ export const ID: Record<string, string> = {
   "Partner activity": "Aktivitas pasangan",
   "Past ({n})": "Sudah lewat ({n})",
   "Past its use-by since {date}": "Lewat masa pakai sejak {date}",
-    "Tempel link foto dari Google Photos, dll.",
   Pattern: "Pola",
   Paused: "Jeda",
   "Pay the neighbourhood fee": "Bayar iuran RT",
