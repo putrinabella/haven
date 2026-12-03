@@ -1,6 +1,6 @@
 "use client";
 import { Component, type ReactNode } from "react";
-import { ErrorCard } from "./kit";
+import { IndicatorError } from "@/shared/components/IndicatorError";
 
 /**
  * Catches a crash inside one tab or section so the rest of the screen (header, tabs, other cards)
@@ -24,7 +24,7 @@ export class TabBoundary extends Component<
     if (!this.state.failed) return this.props.children;
     return (
       this.props.fallback ?? (
-        <ErrorCard onRetry={() => this.setState({ failed: false })} />
+        <IndicatorError onRetry={() => this.setState({ failed: false })} />
       )
     );
   }

@@ -7,6 +7,7 @@ import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useDebounce } from "@/shared/hooks/use-debounce";
 import { api } from "@/shared/service/api";
 import { Sheet } from "./Sheet";
+import FormInput from "@/shared/components/FormInput";
 
 interface SearchHit {
   type: string;
@@ -49,17 +50,17 @@ export function SearchSheet({
   });
   return (
     <Sheet open={open} onClose={onClose} title="Search">
-      <label className="flex items-center gap-2 rounded-2xl border border-line bg-surf px-3.5 py-3 focus-within:border-forest">
-        <MagnifyingGlassIcon className="h-5 w-5 text-slate" />
-        <input
-          id="global-search"
-          autoFocus
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder={t("Transactions, recipes, products, notes…")}
-          className="w-full bg-transparent text-sm outline-none"
-        />
-      </label>
+      <FormInput
+        id="global-search"
+        label="Search"
+        hideLabel
+        type="search"
+        icon={MagnifyingGlassIcon}
+        autoFocus
+        value={q}
+        onChange={(v) => setQ(String(v ?? ""))}
+        placeholder="Transactions, recipes, products, notes…"
+      />
       <div className="mt-3 space-y-2">
         {term.length < 2 && (
           <p className="py-6 text-center text-sm text-slate">

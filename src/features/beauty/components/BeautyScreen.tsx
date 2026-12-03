@@ -32,6 +32,7 @@ import {
   type Store,
   type WishItem,
 } from "../api";
+import ActionButton from "@/shared/components/ActionButton";
 
 export function BeautyScreen() {
   const [tab] = useSubTab("/beauty");
@@ -230,16 +231,17 @@ function StockTab() {
                           return (
                             <>
                               <ActionMenu actions={rest} />
-                              <button
-                                type="button"
+                              <ActionButton
+                                variant="soft"
+                                size="sm"
+                                icon={
+                                  main === restock ? PackageIcon : undefined
+                                }
                                 onClick={main.onClick}
-                                className="tap inline-flex h-9 items-center gap-1 rounded-full bg-sage/60 px-3.5 text-xs font-bold text-forest"
+                                className="h-9"
                               >
-                                {main === restock && (
-                                  <PackageIcon className="h-3.5 w-3.5" />
-                                )}
                                 {t(main.label)}
-                              </button>
+                              </ActionButton>
                             </>
                           );
                         })()}

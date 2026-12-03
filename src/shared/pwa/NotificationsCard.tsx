@@ -4,6 +4,7 @@ import { BellRingingIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
 import { ApiError } from "@/shared/service/apiFetch";
 import { usePush } from "./use-push";
+import ActionButton from "@/shared/components/ActionButton";
 
 const COPY: Record<string, string> = {
   unsupported: "This browser doesn't support push notifications yet.",
@@ -75,13 +76,9 @@ export function NotificationsCard() {
         )}
       </div>
       {on && (
-        <button
-          type="button"
-          onClick={sendTest}
-          className="tap mt-3 w-full rounded-full bg-sage/60 py-2.5 text-sm font-bold text-forest"
-        >
+        <ActionButton variant="soft" block onClick={sendTest} className="mt-3">
           {t("Send a test notification")}
-        </button>
+        </ActionButton>
       )}
     </div>
   );

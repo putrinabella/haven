@@ -23,7 +23,6 @@ import {
   Loading,
   QueryView,
   Section,
-  btn,
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, relativeDays } from "@/shared/utils/format";
@@ -46,6 +45,8 @@ import {
   type Profile,
   type TodayData,
 } from "../api";
+import ActionButton from "@/shared/components/ActionButton";
+import FormInput from "@/shared/components/FormInput";
 
 const settingsFields: Field[] = [
   {
@@ -177,13 +178,14 @@ function Setup() {
             "Whoever's cycle is tracked fills in the period data. Your partner automatically gets a daily guide without seeing details you don't share.",
           )}
         </p>
-        <button
-          type="button"
+        <ActionButton
+          block
+          size="lg"
           onClick={() => setOpen(true)}
-          className={`${btn.primary} mt-4 w-full py-3`}
+          className="mt-4"
         >
           {t("Start tracking my cycle")}
-        </button>
+        </ActionButton>
       </div>
       <FormSheet
         open={open}
@@ -222,13 +224,12 @@ function NoPeriodYet({ profile }: { profile: Profile }) {
     <div className="hv-card mt-2 p-6 text-center">
       <p className="font-bold">{t("No period data yet.")}</p>
       {profile.role === "subject" ? (
-        <button
-          type="button"
+        <ActionButton
           onClick={() => crud.create({ startedOn: today })}
-          className={`${btn.primary} mt-3`}
+          className="mt-3"
         >
           {t("Period started today")}
-        </button>
+        </ActionButton>
       ) : (
         <p className="mt-1 text-sm text-slate">
           {t("Your partner hasn't logged a first period yet.")}
@@ -390,18 +391,19 @@ function TodayTab({ data }: { data: TodayData }) {
       {subject && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {!f.today.isPeriod && (
-            <button
-              type="button"
+            <ActionButton
+              variant="soft"
+              size="lg"
               onClick={() => periods.create({ startedOn: today })}
-              className={`${btn.soft} py-3`}
             >
               <DropIcon className="h-4 w-4 text-terra" weight="fill" />{" "}
               {t("Period started today")}
-            </button>
+            </ActionButton>
           )}
           {(f.isAlert || f.isHeadsUp) && (
-            <button
-              type="button"
+            <ActionButton
+              icon={PaperPlaneTiltIcon}
+              size="lg"
               disabled={sent}
               onClick={() =>
                 headsUp.action(
@@ -411,11 +413,9 @@ function TodayTab({ data }: { data: TodayData }) {
                   "Heads-up sent to your partner",
                 )
               }
-              className={`${btn.primary} py-3`}
             >
-              <PaperPlaneTiltIcon className="h-4 w-4" />{" "}
               {sent ? t("Heads-up sent") : t("Send a heads-up to your partner")}
-            </button>
+            </ActionButton>
           )}
         </div>
       )}
@@ -588,19 +588,17 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
         )}
       </div>
       <div className="flex gap-2">
-        <input
+        <FormInput
+          label="Notes…"
+          hideLabel
           value={note}
-          onChange={(e) => setNote(e.target.value)}
-          placeholder={t("Notes…")}
-          className="min-w-0 flex-1 rounded-2xl border border-line bg-surf px-3.5 py-2.5 text-sm outline-none focus:border-forest"
+          onChange={(v) => setNote(String(v ?? ""))}
+          placeholder="Notes…"
+          className="min-w-0 flex-1"
         />
-        <button
-          type="button"
-          onClick={() => save({ note: note.trim() || null })}
-          className={btn.primary}
-        >
+        <ActionButton onClick={() => save({ note: note.trim() || null })}>
           {t("Save")}
-        </button>
+        </ActionButton>
       </div>
     </div>
   );
@@ -873,13 +871,14 @@ function RemindersTab({ data }: { data: TodayData }) {
                     : t("the guide only"),
               })}
             </p>
-            <button
-              type="button"
+            <ActionButton
+              variant="ghost"
+              block
               onClick={() => setEdit(true)}
-              className={`${btn.ghost} mt-3 w-full`}
+              className="mt-3"
             >
               {t("Edit")}
-            </button>
+            </ActionButton>
           </div>
           <button
             type="button"
@@ -899,24 +898,19 @@ function RemindersTab({ data }: { data: TodayData }) {
               )}
             </p>
             <div className="mt-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmStop(false)}
-                className={btn.primary}
-              >
+              <ActionButton onClick={() => setConfirmStop(false)}>
                 {t("Keep tracking")}
-              </button>
-              <button
-                type="button"
+              </ActionButton>
+              <ActionButton
+                variant="danger"
                 onClick={() =>
                   crud
                     .action("DELETE", "", undefined, "Tracking stopped")
                     .then(() => setConfirmStop(false))
                 }
-                className={btn.danger}
               >
                 {t("Stop and delete everything")}
-              </button>
+              </ActionButton>
             </div>
           </Sheet>
           <FormSheet

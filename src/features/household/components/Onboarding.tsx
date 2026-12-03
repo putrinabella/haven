@@ -7,6 +7,8 @@ import { HouseIcon, LinkIcon } from "@phosphor-icons/react";
 import { api } from "@/shared/service/api";
 import { ApiError } from "@/shared/service/apiFetch";
 import { tokenFromInput, useAcceptInvite } from "../api";
+import ActionButton from "@/shared/components/ActionButton";
+import FormInput from "@/shared/components/FormInput";
 
 /** First run: create a household, or join your partner's with their invite link. */
 export function Onboarding() {
@@ -66,27 +68,26 @@ function CreateHousehold() {
           )}
         </p>
       </div>
-      <label htmlFor="household-name" className="mt-5 block text-sm font-bold">
-        {t("Household name")}
-      </label>
-      <input
+      <FormInput
         id="household-name"
+        label="Household name"
         required
         maxLength={80}
         value={name}
-        onChange={(e) => setName(e.target.value)}
-        className="mt-1.5 w-full rounded-2xl border border-line bg-surf px-4 py-3 outline-none focus:border-forest"
+        onChange={(v) => setName(String(v ?? ""))}
+        error={error ?? undefined}
+        className="mt-5"
       />
-      {error && (
-        <p className="mt-2 text-sm font-semibold text-terra">{error}</p>
-      )}
-      <button
+      <ActionButton
         type="submit"
-        disabled={busy}
-        className="tap mt-4 w-full rounded-full bg-forest py-3.5 font-extrabold text-white disabled:opacity-60"
+        block
+        size="lg"
+        loading={busy}
+        loadingLabel={t("Setting up…")}
+        className="mt-4"
       >
-        {busy ? t("Setting up…") : t("Start")}
-      </button>
+        {t("Start")}
+      </ActionButton>
       <p className="mt-3 text-center text-xs text-slate">
         {t(
           "Money categories, a cash account and starter budget pockets are created for you.",
@@ -118,21 +119,19 @@ function JoinWithLink() {
         {t("Open the link directly, or paste it here.")}
       </p>
       <div className="mt-3 flex gap-2">
-        <input
+        <FormInput
           id="invite-link"
+          label="Invite link"
+          hideLabel
           required
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(v) => setValue(String(v ?? ""))}
           placeholder="https://…/invite/…"
-          className="min-w-0 flex-1 rounded-2xl border border-line bg-surf px-3.5 py-2.5 text-sm outline-none focus:border-forest"
+          className="min-w-0 flex-1"
         />
-        <button
-          type="submit"
-          disabled={accept.isPending}
-          className="tap rounded-full bg-forest px-4 text-sm font-bold text-white disabled:opacity-60"
-        >
-          {accept.isPending ? "…" : t("Join")}
-        </button>
+        <ActionButton type="submit" loading={accept.isPending}>
+          {t("Join")}
+        </ActionButton>
       </div>
       {accept.isError && (
         <p className="mt-2 text-xs font-semibold text-terra">

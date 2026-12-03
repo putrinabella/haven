@@ -1,15 +1,18 @@
 "use client";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { TrashIcon } from "@phosphor-icons/react";
+import ActionButton from "@/shared/components/ActionButton";
+import FormInput, {
+  FormField,
+  type FormInputType,
+} from "@/shared/components/FormInput";
 import IconRenderer from "@/shared/components/IconRenderer";
 import type { DeleteFn } from "@/shared/hooks/use-resource";
 import { Sheet } from "@/shared/layout/Sheet";
 import { ApiError } from "@/shared/service/apiFetch";
-import { moneyDisplay, moneyParse } from "@/shared/utils/money-input";
-import { formatMoney } from "@/shared/utils/format";
 import type { UploadKind } from "@/shared/utils/photo";
-import { t, tx } from "@/shared/i18n";
-import { Stars, btn } from "./kit";
+import { t } from "@/shared/i18n";
+import { Stars } from "./kit";
 import { PhotoInput } from "./PhotoInput";
 
 /*
@@ -58,9 +61,6 @@ export type Field = {
 };
 
 export type Values = Record<string, unknown>;
-
-const input =
-  "w-full rounded-2xl border border-line bg-surf px-3.5 py-2.5 text-sm outline-none focus:border-forest";
 
 const COLORS = [
   "#3F6B47",
@@ -265,48 +265,17 @@ function FormBody({
     <form onSubmit={submit} className="grid grid-cols-2 gap-x-3 gap-y-3">
       {fields
         .filter((f) => !f.when || f.when(values))
-        .map((f) => {
-          // A photo field holds buttons; inside a <label> a tap on its text would open the picker.
-          const Wrap = f.type === "photo" ? "div" : "label";
-          return (
-            <Wrap
-              key={f.name}
-              className={`block ${f.half ? "col-span-1" : "col-span-2"}`}
-            >
-              {f.type !== "toggle" && (
-                <span className="mb-1 block text-xs font-bold text-slate">
-                  {t(f.label)}
-                  {f.required && <span className="text-terra"> *</span>}
-                </span>
-              )}
-              <FieldInput
-                field={f}
-                values={values}
-                value={values[f.name]}
-                onChange={(v) => set(f.name, v)}
-                onBusy={(b) => setUploading((n) => n + (b ? 1 : -1))}
-              />
-              {f.type === "money" && values[f.name] !== "" && (
-                <span className="mt-1 block text-xs text-slate">
-                  {formatMoney(String(values[f.name]))}
-                </span>
-              )}
-              {f.hint && (
-                <span className="mt-1 block text-xs text-slate">
-                  {t(f.hint)}
-                </span>
-              )}
-              {errs[f.name]?.map((m) => (
-                <span
-                  key={m}
-                  className="mt-1 block text-xs font-semibold text-terra"
-                >
-                  {m}
-                </span>
-              ))}
-            </Wrap>
-          );
-        })}
+        .map((f) => (
+          <FieldInput
+            key={f.name}
+            field={f}
+            values={values}
+            value={values[f.name]}
+            error={errs[f.name]}
+            onChange={(v) => set(f.name, v)}
+            onBusy={(b) => setUploading((n) => n + (b ? 1 : -1))}
+          />
+        ))}
       {footer && <div className="col-span-2">{footer(values)}</div>}
       {error !== null && (
         <p className="col-span-2 text-sm font-semibold text-terra">
@@ -315,45 +284,93 @@ function FormBody({
       )}
       <div className="col-span-2 mt-1 flex gap-2">
         {onDelete && (
-          <button
-            type="button"
+          <ActionButton
+            icon={TrashIcon}
+            variant="danger"
             onClick={remove}
-            disabled={busy !== null}
-            className={btn.danger}
+            loading={busy === "delete"}
+            disabled={busy === "save"}
           >
-            <TrashIcon className="h-4 w-4" />
             {confirm ? t("Delete for sure?") : t("Delete")}
-          </button>
+          </ActionButton>
         )}
-        <button
+        <ActionButton
+          size="lg"
           type="submit"
-          disabled={busy !== null || uploading > 0}
-          className={`${btn.primary} flex-1 py-3`}
+          loading={busy === "save"}
+          loadingLabel={t("Saving…")}
+          disabled={busy === "delete" || uploading > 0}
+          className="flex-1"
         >
-          {busy === "save" ? t("Saving…") : t(submitLabel)}
-        </button>
+          {t(submitLabel)}
+        </ActionButton>
       </div>
     </form>
   );
 }
 
+/** Native inputs go through FormInput; Haven's own pickers get the same frame via FormField. */
+const INPUT_TYPE = {
+  text: "text",
+  textarea: "textarea",
+  tags: "text",
+  money: "money",
+  number: "number",
+  date: "date",
+  datetime: "datetime",
+  time: "time",
+  select: "select",
+  toggle: "switch",
+} as const satisfies Partial<Record<NonNullable<Field["type"]>, FormInputType>>;
+
 function FieldInput({
   field: f,
   values,
   value,
+  error,
   onChange,
   onBusy,
 }: {
   field: Field;
   values: Values;
   value: unknown;
+  error?: string[];
   onChange: (v: unknown) => void;
   onBusy?: (busy: boolean) => void;
 }) {
+  const span = f.half ? "col-span-1" : "col-span-2";
   const str = value === null || value === undefined ? "" : String(value);
-  switch (f.type) {
-    case "photo":
-      return (
+  const type = INPUT_TYPE[(f.type ?? "text") as keyof typeof INPUT_TYPE];
+
+  if (type)
+    return (
+      <FormInput
+        className={span}
+        label={f.label}
+        type={type}
+        value={type === "switch" ? !!value : str}
+        onChange={onChange}
+        required={f.required}
+        placeholder={f.placeholder}
+        helpText={f.hint}
+        error={error}
+        min={f.min}
+        max={f.max}
+        options={
+          typeof f.options === "function" ? f.options(values) : f.options
+        }
+      />
+    );
+
+  return (
+    <FormField
+      className={span}
+      label={f.label}
+      required={f.required}
+      helpText={f.hint}
+      error={error}
+    >
+      {f.type === "photo" ? (
         <PhotoInput
           value={str}
           onChange={onChange}
@@ -361,78 +378,31 @@ function FieldInput({
           round={f.upload === "avatars"}
           onBusy={onBusy}
         />
-      );
-    case "textarea":
-      return (
-        <textarea
-          required={f.required}
-          value={str}
-          rows={4}
-          placeholder={tx(f.placeholder)}
-          onChange={(e) => onChange(e.target.value)}
-          className={input}
-        />
-      );
-    case "select":
-      return (
-        <select
-          required={f.required}
-          value={str}
-          onChange={(e) => onChange(e.target.value)}
-          className={input}
-        >
-          {!f.required && <option value="">—</option>}
-          {f.required && !str && (
-            <option value="" disabled>
-              {t("Choose…")}
-            </option>
-          )}
-          {(typeof f.options === "function"
-            ? f.options(values)
-            : (f.options ?? [])
-          ).map((o) => (
-            <option key={o.value} value={o.value}>
-              {t(o.label)}
-            </option>
-          ))}
-        </select>
-      );
-    case "toggle":
-      return (
-        <span className="flex items-center gap-3 rounded-2xl border border-line bg-surf px-3.5 py-2.5">
-          <span className="flex-1 text-sm font-semibold">{t(f.label)}</span>
-          <input
-            type="checkbox"
-            className="toggle toggle-success toggle-sm"
-            checked={!!value}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-        </span>
-      );
-    case "rating":
-      return <Stars value={Number(value) || 0} onChange={onChange} size="lg" />;
-    case "color":
-      return (
-        <span className="flex flex-wrap gap-2">
+      ) : f.type === "rating" ? (
+        <Stars value={Number(value) || 0} onChange={onChange} size="lg" />
+      ) : f.type === "color" ? (
+        <div role="radiogroup" className="flex flex-wrap gap-2">
           {COLORS.map((c) => (
             <button
               key={c}
               type="button"
+              role="radio"
+              aria-checked={str === c}
               aria-label={c}
               onClick={() => onChange(str === c ? "" : c)}
               className={`tap h-8 w-8 rounded-full border-4 ${str === c ? "border-ink/40" : "border-ivory"}`}
               style={{ background: c }}
             />
           ))}
-        </span>
-      );
-    case "icon":
-      return (
-        <span className="grid grid-cols-8 gap-1.5">
+        </div>
+      ) : (
+        <div role="radiogroup" className="grid grid-cols-8 gap-1.5">
           {(f.icons ?? DEFAULT_ICONS).map((slug) => (
             <button
               key={slug}
               type="button"
+              role="radio"
+              aria-checked={str === slug}
               aria-label={slug}
               onClick={() => onChange(str === slug ? "" : slug)}
               className={`tap grid aspect-square place-items-center rounded-xl border ${str === slug ? "border-forest bg-forest text-white" : "border-line bg-surf text-forest"}`}
@@ -440,34 +410,10 @@ function FieldInput({
               <IconRenderer name={slug} size={18} />
             </button>
           ))}
-        </span>
-      );
-    default:
-      return (
-        <input
-          required={f.required}
-          value={f.type === "money" ? moneyDisplay(str) : str}
-          placeholder={tx(f.placeholder)}
-          min={f.min}
-          max={f.max}
-          type={
-            {
-              number: "number",
-              date: "date",
-              datetime: "datetime-local",
-              time: "time",
-            }[f.type as string] ?? "text"
-          }
-          inputMode={f.type === "money" ? "numeric" : undefined}
-          onChange={(e) =>
-            onChange(
-              f.type === "money" ? moneyParse(e.target.value) : e.target.value,
-            )
-          }
-          className={input}
-        />
-      );
-  }
+        </div>
+      )}
+    </FormField>
+  );
 }
 
 /** Shorthand for select options from rows with id + name. */

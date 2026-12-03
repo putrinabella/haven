@@ -1,6 +1,8 @@
 "use client";
 import { t } from "@/shared/i18n";
-import { btn, Empty, ErrorCard, Loading } from "@/shared/ui/kit";
+import ActionButton from "@/shared/components/ActionButton";
+import { IndicatorError } from "@/shared/components/IndicatorError";
+import { Empty, Loading } from "@/shared/ui/kit";
 import { formatDay } from "@/shared/utils/format";
 import { useActivity, type ActivityEntry } from "../api";
 import { ActivityList } from "./ActivityList";
@@ -11,7 +13,7 @@ const dayOf = (iso: string) => new Date(iso).toLocaleDateString("en-CA");
 export function ActivityScreen() {
   const q = useActivity();
   if (q.isPending) return <Loading rows={5} />;
-  if (q.isError) return <ErrorCard onRetry={() => void q.refetch()} />;
+  if (q.isError) return <IndicatorError onRetry={() => void q.refetch()} />;
 
   const all = q.data.pages.flat();
   if (!all.length)
@@ -36,14 +38,14 @@ export function ActivityScreen() {
         </section>
       ))}
       {q.hasNextPage && (
-        <button
-          type="button"
-          disabled={q.isFetchingNextPage}
+        <ActionButton
+          variant="soft"
+          block
+          loading={q.isFetchingNextPage}
           onClick={() => void q.fetchNextPage()}
-          className={`${btn.soft} w-full`}
         >
-          {q.isFetchingNextPage ? t("Loading…") : t("Load more")}
-        </button>
+          {t("Load more")}
+        </ActionButton>
       )}
     </div>
   );

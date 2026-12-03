@@ -8,7 +8,7 @@ import {
 import { useApi, useEditor } from "@/shared/hooks/use-resource";
 import { useDebounce } from "@/shared/hooks/use-debounce";
 import { FormSheet } from "@/shared/ui/form";
-import { AddBar, QueryView, Segments, btn } from "@/shared/ui/kit";
+import { AddBar, QueryView, Segments } from "@/shared/ui/kit";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { formatMoney } from "@/shared/utils/format";
 import {
@@ -20,6 +20,8 @@ import {
 } from "../api";
 import { transactionFields, transferFields } from "./forms";
 import { useLookups } from "./FinanceScreen";
+import Pagination from "@/shared/components/Pagination";
+import FormInput from "@/shared/components/FormInput";
 
 type Filter = "all" | "income" | "expense" | "transfer";
 
@@ -86,29 +88,18 @@ export function TransactionsTab() {
   const cat = (id: string) => lookups.categories.find((c) => c.id === id);
 
   const pager = (meta?: Paged<unknown>["meta"]) =>
-    meta && (meta.totalPages ?? 1) > 1 ? (
-      <div className="mt-4 flex items-center justify-center gap-3">
-        <button
-          type="button"
-          disabled={page <= 1}
-          onClick={() => setPage(page - 1)}
-          className={btn.ghost}
-        >
-          {t("Previous")}
-        </button>
-        <span className="text-xs font-bold text-slate">
-          {meta.page} / {meta.totalPages}
-        </span>
-        <button
-          type="button"
-          disabled={page >= (meta.totalPages ?? 1)}
-          onClick={() => setPage(page + 1)}
-          className={btn.ghost}
-        >
-          {t("Next")}
-        </button>
-      </div>
-    ) : null;
+    meta && (
+      <Pagination
+        page={meta.page}
+        lastPage={meta.totalPages ?? 1}
+        perPage={meta.size}
+        total={meta.total}
+        onPageChange={(p) => {
+          setPage(p);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      />
+    );
 
   return (
     <>
@@ -136,18 +127,19 @@ export function TransactionsTab() {
           ]}
         />
         {filter !== "transfer" && (
-          <label className="mb-3 flex min-w-[180px] flex-1 items-center gap-2 rounded-full border border-line bg-surf px-3.5 py-2">
-            <MagnifyingGlassIcon className="h-4 w-4 text-slate" />
-            <input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t("Search notes…")}
-              className="w-full bg-transparent text-sm outline-none"
-            />
-          </label>
+          <FormInput
+            label="Search notes…"
+            hideLabel
+            type="search"
+            icon={MagnifyingGlassIcon}
+            value={search}
+            onChange={(v) => {
+              setSearch(String(v ?? ""));
+              setPage(1);
+            }}
+            placeholder="Search notes…"
+            className="mb-3 min-w-[180px] flex-1"
+          />
         )}
       </div>
 

@@ -15,6 +15,7 @@ import {
 import { DUE_TONE, useBills, useFinanceCrud, type Bill } from "../api";
 import { billFields, billPayFields } from "./forms";
 import { useLookups } from "./FinanceScreen";
+import ActionButton from "@/shared/components/ActionButton";
 
 export function BillsTab() {
   const { today, tz } = useToday();
@@ -111,8 +112,10 @@ export function BillsTab() {
                     </button>
                     <div className="mt-3 flex items-center justify-end gap-2">
                       {paid && (
-                        <button
-                          type="button"
+                        <ActionButton
+                          variant="ghost"
+                          size="sm"
+                          icon={ArrowCounterClockwiseIcon}
                           onClick={() =>
                             crud.action(
                               "DELETE",
@@ -121,24 +124,21 @@ export function BillsTab() {
                               "Payment cancelled",
                             )
                           }
-                          className="tap inline-flex items-center gap-1 rounded-full border border-line px-3 py-2 text-xs font-bold text-slate"
                         >
-                          <ArrowCounterClockwiseIcon className="h-3.5 w-3.5" />{" "}
                           {t("Undo payment")}
-                        </button>
+                        </ActionButton>
                       )}
                       {b.nextDue && (
-                        <button
-                          type="button"
+                        <ActionButton
+                          size="sm"
+                          icon={CheckIcon}
                           onClick={() => pay.edit(b)}
-                          className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3.5 py-2 text-xs font-bold text-white"
                         >
-                          <CheckIcon className="h-3.5 w-3.5" weight="bold" />
                           {t("Mark as paid")}
                           {b.nextDue.period !== d.month
                             ? ` (${monthName(`${b.nextDue.period}-01`)})`
                             : ""}
-                        </button>
+                        </ActionButton>
                       )}
                     </div>
                   </div>

@@ -1,8 +1,8 @@
 "use client";
-import Link from "next/link";
-import { WarningCircleIcon } from "@phosphor-icons/react";
+import { HouseIcon } from "@phosphor-icons/react";
+import ActionButton from "@/shared/components/ActionButton";
+import { IndicatorError } from "@/shared/components/IndicatorError";
 import { t } from "@/shared/i18n";
-import { btn } from "@/shared/ui/kit";
 
 export default function Error({
   error,
@@ -13,24 +13,18 @@ export default function Error({
 }) {
   // Never render error.message: in production it is redacted, and in dev it may leak internals.
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-sm flex-col items-center justify-center gap-3 p-6 text-center">
-      <span className="grid h-14 w-14 place-items-center rounded-2xl bg-blush text-terra">
-        <WarningCircleIcon className="h-7 w-7" />
-      </span>
-      <h1 className="text-xl font-extrabold">{t("Something went wrong")}</h1>
-      <p className="text-sm text-slate">
-        {t("This part of Haven couldn't load. Your data is safe.")}
-      </p>
-      <div className="mt-2 flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={reset} className={btn.primary}>
-          {t("Try again")}
-        </button>
-        <Link href="/" className={btn.ghost}>
+    <main className="mx-auto flex min-h-[70vh] max-w-sm flex-col justify-center p-6">
+      <IndicatorError
+        title="Something went wrong"
+        description="This part of Haven couldn't load. Your data is safe."
+        onRetry={reset}
+      >
+        <ActionButton variant="ghost" to="/" icon={HouseIcon}>
           {t("Back to Home")}
-        </Link>
-      </div>
+        </ActionButton>
+      </IndicatorError>
       {error.digest && (
-        <p className="mt-2 text-xs text-slate/70">
+        <p className="mt-3 text-center text-xs text-slate/70">
           {t("Reference")}: {error.digest}
         </p>
       )}

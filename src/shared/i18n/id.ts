@@ -1019,4 +1019,19 @@ export const ID: Record<string, string> = {
   "Dots on the calendar · tap to hide or show":
     "Titik di kalender · ketuk untuk sembunyikan/tampilkan",
   "Your shared home, money and memories.": "Rumah, uang, dan kenangan bersama.",
+  "Showing {from}–{to} of {total}": "Menampilkan {from}–{to} dari {total}",
+  "Previous page": "Halaman sebelumnya",
+  "Next page": "Halaman berikutnya",
+  Pages: "Halaman",
+  "Hide password": "Sembunyikan kata sandi",
+  "Show password": "Tampilkan kata sandi",
+  "Just a moment…": "Sebentar…",
+  "Nothing here yet": "Belum ada apa-apa",
+  "Add the first one": "Tambah yang pertama",
+  "Check your connection and try again. Your data is safe.":
+    "Periksa koneksi lalu coba lagi. Datamu aman.",
+  'Type "{text}" to confirm': 'Ketik "{text}" untuk konfirmasi',
+  "No categories here yet.": "Belum ada kategori di sini.",
+  OK: "OK",
+  "No entries on this date.": "Tidak ada catatan di tanggal ini.",
 };

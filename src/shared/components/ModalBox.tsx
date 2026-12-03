@@ -1,18 +1,32 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { X } from "@phosphor-icons/react";
-import CardBox from "./CardBox";
-import { DaisyColor } from "@/shared/utils/color";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { XIcon } from "@phosphor-icons/react";
+import { t } from "@/shared/i18n";
+
+/*
+ * Centred dialog for short decisions (confirm, alert). Forms and longer content use the bottom
+ * Sheet instead. Closes on Escape and on a tap outside, locks page scroll and moves focus inside.
+ */
+
+const WIDTH = {
+  sm: "max-w-sm",
+  md: "max-w-md",
+  lg: "max-w-lg",
+  xl: "max-w-xl",
+} as const;
 
 interface ModalBoxProps {
   isOpen: boolean;
   onClose: () => void;
   title?: string;
   subtitle?: string;
-  children: React.ReactNode;
-  maxWidth?: "sm" | "md" | "lg" | "xl" | "2xl";
-  cardColor?: DaisyColor | string;
+  children: ReactNode;
+  /** Buttons row at the bottom. */
+  footer?: ReactNode;
+  maxWidth?: keyof typeof WIDTH;
+  /** Hide the × button (alerts that must be answered with the footer buttons). */
+  hideClose?: boolean;
   className?: string;
 }
 
@@ -22,73 +36,81 @@ export default function ModalBox({
   title,
   subtitle,
   children,
-  maxWidth = "lg",
-  cardColor = "base-100",
+  footer,
+  maxWidth = "md",
+  hideClose = false,
   className = "",
 }: ModalBoxProps) {
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "unset";
-    }
+    close.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const before = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Focus the first button (the safe choice comes first) so Enter / Escape work right away.
+    panel.current
+      ?.querySelector<HTMLElement>("[data-autofocus], button, input")
+      ?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+    };
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", onKey);
+      before?.focus?.();
     };
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const maxWidthMap = {
-    sm: "max-w-sm",
-    md: "max-w-md",
-    lg: "max-w-lg",
-    xl: "max-w-xl",
-    "2xl": "max-w-2xl",
-  };
-
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-black/40 animate-in fade-in duration-200"
+      className="fade-in fixed inset-0 z-[70] flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthMap[maxWidth]}`}
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
         onClick={(e) => e.stopPropagation()}
+        className={`hv-card flex max-h-[85vh] w-full flex-col p-5 ${WIDTH[maxWidth]} ${className}`}
       >
-        <CardBox
-          className={`max-h-[70vh] p-5 flex flex-col border-4 ${className}`}
-          rounded="2xl"
-          color={cardColor}
-        >
-          {(title || subtitle) && (
-            <div className="flex justify-between items-start mb-3 gap-4 shrink-0">
-              <div>
-                {subtitle && (
-                  <span className="text-caption font-bold uppercase tracking-widest text-base-content block mb-1">
-                    {subtitle}
-                  </span>
-                )}
-                {title && (
-                  <h3 className="heading-h3 font-black text-base-content">
-                    {title}
-                  </h3>
-                )}
-              </div>
-              <button
-                onClick={onClose}
-                aria-label="Close"
-                className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full bg-base-200 border-2 border-black text-base-content hover:bg-base-300 transition-colors cursor-pointer shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]"
-              >
-                <X size={16} weight="bold" />
-              </button>
+        {(title || subtitle || !hideClose) && (
+          <div className="mb-3 flex shrink-0 items-start justify-between gap-4">
+            <div>
+              {subtitle && (
+                <span className="mb-0.5 block text-xs font-bold uppercase tracking-wider text-slate">
+                  {subtitle}
+                </span>
+              )}
+              {title && (
+                <h2 id={titleId} className="text-lg font-extrabold text-ink">
+                  {title}
+                </h2>
+              )}
             </div>
-          )}
-
-          <div className="flex flex-col gap-3 overflow-y-auto pr-1">
-            {children}
+            {!hideClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t("Close")}
+                className="tap grid h-8 w-8 shrink-0 place-items-center rounded-full bg-mist text-slate hover:text-ink"
+              >
+                <XIcon size={16} weight="bold" />
+              </button>
+            )}
           </div>
-        </CardBox>
+        )}
+        <div className="flex flex-col gap-3 overflow-y-auto">{children}</div>
+        {footer && <div className="mt-5 flex shrink-0 gap-2">{footer}</div>}
       </div>
     </div>
   );

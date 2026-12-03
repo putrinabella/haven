@@ -1,12 +1,14 @@
 "use client";
 
 import { t } from "@/shared/i18n";
-import { btn } from "@/shared/ui/kit";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { EnvelopeSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { authClient } from "@/lib/auth/client";
 import { RETURN_TO_PARAM, safeReturnTo } from "@/lib/url-state/return-to";
+import ActionButton from "@/shared/components/ActionButton";
+import FormInput from "@/shared/components/FormInput";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,41 +50,25 @@ export default function LoginPage() {
       </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label
-            htmlFor="email"
-            className="mb-1.5 block text-xs font-bold text-slate"
-          >
-            {t("Email")}
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@email.com"
-            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="password"
-            className="mb-1.5 block text-xs font-bold text-slate"
-          >
-            {t("Password")}
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="••••••••"
-            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
-          />
-        </div>
+        <FormInput
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(v) => setEmail(String(v ?? ""))}
+          required
+          autoComplete="email"
+          placeholder="name@email.com"
+          icon={EnvelopeSimpleIcon}
+        />
+        <FormInput
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(v) => setPassword(String(v ?? ""))}
+          required
+          autoComplete="current-password"
+          icon={LockSimpleIcon}
+        />
 
         {errorMsg && (
           <p
@@ -93,13 +79,16 @@ export default function LoginPage() {
           </p>
         )}
 
-        <button
+        <ActionButton
           type="submit"
-          disabled={loading}
-          className={`${btn.primary} mt-2 w-full py-3`}
+          block
+          size="lg"
+          loading={loading}
+          loadingLabel={t("Processing…")}
+          className="mt-2"
         >
-          {loading ? t("Processing…") : t("Sign in")}
-        </button>
+          {t("Sign in")}
+        </ActionButton>
       </form>
 
       <p className="mt-5 text-center text-sm text-slate">

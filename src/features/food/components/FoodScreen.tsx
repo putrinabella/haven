@@ -27,7 +27,6 @@ import {
   QueryView,
   Section,
   Stars,
-  btn,
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, formatMoney, relativeDays } from "@/shared/utils/format";
@@ -56,6 +55,7 @@ import {
   type Place,
   type Recipe,
 } from "../api";
+import ActionButton from "@/shared/components/ActionButton";
 
 export function FoodScreen() {
   const [tab] = useSubTab("/food");
@@ -163,13 +163,12 @@ function FoodLogTab() {
             </div>
             {d.meta.total > d.items.length && size < 100 && (
               <div className="mt-4 text-center">
-                <button
-                  type="button"
+                <ActionButton
+                  variant="ghost"
                   onClick={() => setSize(Math.min(100, size + 20))}
-                  className={btn.ghost}
                 >
                   {t("Load more")}
-                </button>
+                </ActionButton>
               </div>
             )}
           </>
@@ -233,13 +232,13 @@ function PlacesTab() {
                           </span>
                         )}
                       </button>
-                      <button
-                        type="button"
+                      <ActionButton
+                        block
                         onClick={() => visit.edit(p)}
-                        className={`${btn.primary} mt-3 w-full`}
+                        className="mt-3"
                       >
                         {t("Been here & rate it")}
-                      </button>
+                      </ActionButton>
                     </div>
                   ))}
                 </div>
@@ -501,8 +500,11 @@ function RecipeSheet({
               </p>
             </>
           )}
-          <button
-            type="button"
+          <ActionButton
+            icon={ShoppingCartIcon}
+            variant={r.missingCount ? "soft" : "ghost"}
+            block
+            size="lg"
             disabled={!r.missingCount}
             onClick={() =>
               crud
@@ -514,15 +516,14 @@ function RecipeSheet({
                 )
                 .then(onClose)
             }
-            className={`${r.missingCount ? btn.soft : btn.ghost} mt-5 w-full py-3`}
+            className="mt-5"
           >
-            <ShoppingCartIcon className="h-4 w-4" />
             {r.missingCount
               ? t("Send {n} missing ingredients to the Buy List", {
                   n: r.missingCount,
                 })
               : t("All ingredients available")}
-          </button>
+          </ActionButton>
         </>
       )}
     </Sheet>
@@ -594,8 +595,9 @@ function MealPlanTab() {
           </button>
         </div>
         <div className="mb-3 flex gap-2">
-          <button
-            type="button"
+          <ActionButton
+            icon={MagicWandIcon}
+            variant="soft"
             onClick={() =>
               crud.action(
                 "POST",
@@ -604,12 +606,13 @@ function MealPlanTab() {
                 "This week's menu is filled",
               )
             }
-            className={`${btn.soft} flex-1`}
+            className="flex-1"
           >
-            <MagicWandIcon className="h-4 w-4" /> {t("Autofill")}
-          </button>
-          <button
-            type="button"
+            {t("Autofill")}
+          </ActionButton>
+          <ActionButton
+            icon={BasketIcon}
+            variant="ghost"
             disabled={!plan.data?.missingIngredients.length}
             onClick={() =>
               crud.action(
@@ -619,10 +622,10 @@ function MealPlanTab() {
                 "Ingredients added to the Buy List",
               )
             }
-            className={`${btn.ghost} flex-1`}
+            className="flex-1"
           >
-            <BasketIcon className="h-4 w-4" /> {t("To the Buy List")}
-          </button>
+            {t("To the Buy List")}
+          </ActionButton>
         </div>
         <QueryView query={plan} rows={4}>
           {(d) => (
@@ -708,13 +711,9 @@ function MealPlanTab() {
                           : t("All ingredients available")}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => set(today, s.id)}
-                    className="tap rounded-full bg-forest px-3 py-2 text-xs font-bold text-white"
-                  >
+                  <ActionButton size="sm" onClick={() => set(today, s.id)}>
                     {t("Cook today")}
-                  </button>
+                  </ActionButton>
                 </div>
               ))}
             </div>

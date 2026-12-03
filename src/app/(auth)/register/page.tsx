@@ -1,12 +1,18 @@
 "use client";
 
 import { t } from "@/shared/i18n";
-import { btn } from "@/shared/ui/kit";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import {
+  EnvelopeSimpleIcon,
+  LockSimpleIcon,
+  UserIcon,
+} from "@phosphor-icons/react";
 import { authClient } from "@/lib/auth/client";
 import { RETURN_TO_PARAM, safeReturnTo } from "@/lib/url-state/return-to";
+import ActionButton from "@/shared/components/ActionButton";
+import FormInput from "@/shared/components/FormInput";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -57,79 +63,53 @@ export default function RegisterPage() {
       </h1>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label
-            htmlFor="name"
-            className="mb-1.5 block text-xs font-bold text-slate"
-          >
-            {t("Full name")}
-          </label>
-          <input
-            id="name"
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={t("Your name")}
-            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="email"
-            className="mb-1.5 block text-xs font-bold text-slate"
-          >
-            {t("Email")}
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@email.com"
-            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="password"
-            className="mb-1.5 block text-xs font-bold text-slate"
-          >
-            {t("Password")}
-          </label>
-          <input
-            id="password"
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t("At least 8 characters")}
-            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="confirmPassword"
-            className="mb-1.5 block text-xs font-bold text-slate"
-          >
-            {t("Confirm password")}
-          </label>
-          <input
-            id="confirmPassword"
-            type="password"
-            required
-            minLength={8}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder={t("Repeat the password")}
-            className="w-full rounded-full border border-line bg-surf px-4 py-2.5 text-sm text-ink outline-none focus:border-forest focus:ring-2 focus:ring-forest/20"
-          />
-        </div>
+        <FormInput
+          label="Full name"
+          type="text"
+          value={name}
+          onChange={(v) => setName(String(v ?? ""))}
+          required
+          autoComplete="name"
+          placeholder="Your name"
+          icon={UserIcon}
+        />
+        <FormInput
+          label="Email"
+          type="email"
+          value={email}
+          onChange={(v) => setEmail(String(v ?? ""))}
+          required
+          autoComplete="email"
+          placeholder="name@email.com"
+          icon={EnvelopeSimpleIcon}
+        />
+        <FormInput
+          label="Password"
+          type="password"
+          value={password}
+          onChange={(v) => setPassword(String(v ?? ""))}
+          required
+          autoComplete="new-password"
+          minLength={8}
+          placeholder="At least 8 characters"
+          icon={LockSimpleIcon}
+        />
+        <FormInput
+          label="Confirm password"
+          type="password"
+          value={confirmPassword}
+          onChange={(v) => setConfirmPassword(String(v ?? ""))}
+          required
+          autoComplete="new-password"
+          minLength={8}
+          placeholder="Repeat the password"
+          icon={LockSimpleIcon}
+          error={
+            confirmPassword && password !== confirmPassword
+              ? t("The passwords don't match.")
+              : undefined
+          }
+        />
 
         {errorMsg && (
           <p
@@ -140,13 +120,16 @@ export default function RegisterPage() {
           </p>
         )}
 
-        <button
+        <ActionButton
           type="submit"
-          disabled={loading}
-          className={`${btn.primary} mt-2 w-full py-3`}
+          block
+          size="lg"
+          loading={loading}
+          loadingLabel={t("Creating account…")}
+          className="mt-2"
         >
-          {loading ? t("Creating account…") : t("Register")}
-        </button>
+          {t("Register")}
+        </ActionButton>
       </form>
 
       <p className="mt-5 text-center text-sm text-slate">

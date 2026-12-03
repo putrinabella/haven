@@ -1,55 +1,33 @@
 "use client";
 
-import React from "react";
-import CardBox from "./CardBox";
-import { DaisyColor } from "@/shared/utils/color";
+import type { ElementType, ReactNode } from "react";
+import CardBox, { type CardTone } from "./CardBox";
 
-interface CardHeaderProps {
-  title: string;
-  description?: React.ReactNode;
-  icon?: React.ComponentType<{ className?: string; size?: number }>;
-  color?: DaisyColor | string;
-  rounded?: "full" | "box" | "3xl" | "2xl" | "xl" | "none";
-  shadowSize?: "sm" | "md" | "lg";
-  className?: string;
-}
-
+/** Big intro card for the top of a page: icon tile, title and a short description. */
 export default function CardHeader({
   title,
   description,
-  icon: IconComponent,
-  color = "primary",
-  rounded = "2xl",
-  shadowSize = "md",
+  icon: Icon,
+  tone = "sage",
   className = "",
-}: CardHeaderProps) {
+}: {
+  title: string;
+  description?: ReactNode;
+  icon?: ElementType;
+  tone?: CardTone;
+  className?: string;
+}) {
   return (
-    <CardBox
-      color={color}
-      rounded={rounded}
-      shadowSize={shadowSize}
-      className={`p-4 md:p-6 flex items-center gap-5 ${className}`}
-    >
-      {IconComponent && (
-        <CardBox
-          color="primary"
-          rounded="xl"
-          shadowSize="sm"
-          className="p-3 border-3 flex items-center justify-center shrink-0 select-none active:translate-y-0"
-        >
-          <IconComponent className="stroke-[2.5]" size={28} />
-        </CardBox>
+    <CardBox tone={tone} className={`flex items-center gap-4 ${className}`}>
+      {Icon && (
+        <span className="grid h-12 w-12 flex-none place-items-center rounded-2xl bg-surf/70 text-forest">
+          <Icon size={26} aria-hidden />
+        </span>
       )}
-
-      <div className="flex flex-col justify-center text-left">
-        <h1 className="heading-h1 text-current uppercase tracking-tight select-none flex items-center gap-2">
-          {title}
-        </h1>
-
+      <div className="min-w-0">
+        <h1 className="text-xl font-extrabold">{title}</h1>
         {description && (
-          <p className="text-xs md:text-sm font-bold text-current/80 mt-1 leading-relaxed">
-            {description}
-          </p>
+          <p className="mt-0.5 text-sm opacity-80">{description}</p>
         )}
       </div>
     </CardBox>

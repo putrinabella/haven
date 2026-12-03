@@ -17,6 +17,7 @@ export function useLogout() {
       showConfirmButton: true,
       confirmButtonText: t("Sign out"),
       cancelButtonText: t("Cancel"),
+      danger: true,
     });
     if (!confirmed) return;
 

@@ -6,6 +6,7 @@ import { useReminders } from "@/shared/hooks/use-session";
 import { formatDay, relativeDays } from "@/shared/utils/format";
 import { reminderMeta, reminderTitle } from "./reminder-meta";
 import { Sheet } from "./Sheet";
+import ActionButton from "@/shared/components/ActionButton";
 
 export function RemindersSheet({
   open,
@@ -61,13 +62,16 @@ export function RemindersSheet({
           );
         })}
       </div>
-      <Link
-        href="/settings#notifications"
+      <ActionButton
+        to="/settings#notifications"
         onClick={onClose}
-        className="tap mt-3 block w-full rounded-full bg-sage/60 py-3 text-center font-bold text-forest"
+        variant="soft"
+        size="lg"
+        block
+        className="mt-3"
       >
         {t("Reminder settings")}
-      </Link>
+      </ActionButton>
     </Sheet>
   );
 }

@@ -22,6 +22,7 @@ import {
   useMembers,
   useRevokeInvite,
 } from "../api";
+import ActionButton from "@/shared/components/ActionButton";
 
 const ROLE: Record<string, string> = {
   owner: "Owner",
@@ -120,36 +121,34 @@ export function MembersCard() {
                 {link}
               </p>
               <div className="mt-2.5 flex gap-2">
-                <button
-                  type="button"
-                  onClick={copy}
-                  className="tap flex flex-1 items-center justify-center gap-1.5 rounded-full bg-forest py-2.5 text-sm font-bold text-white"
-                >
-                  <CopyIcon className="h-4 w-4" /> {t("Copy link")}
-                </button>
+                <ActionButton icon={CopyIcon} onClick={copy} className="flex-1">
+                  {t("Copy link")}
+                </ActionButton>
                 {typeof navigator !== "undefined" && "share" in navigator && (
-                  <button
-                    type="button"
+                  <ActionButton
+                    variant="ghost"
+                    icon={ShareNetworkIcon}
                     onClick={share}
-                    className="tap flex flex-1 items-center justify-center gap-1.5 rounded-full bg-surf py-2.5 text-sm font-bold text-forest"
+                    className="flex-1"
                   >
-                    <ShareNetworkIcon className="h-4 w-4" /> {t("Share")}
-                  </button>
+                    {t("Share")}
+                  </ActionButton>
                 )}
               </div>
             </div>
           ) : (
-            <button
-              type="button"
+            <ActionButton
+              variant="dashed"
+              size="lg"
+              block
+              icon={UserPlusIcon}
               onClick={makeInvite}
-              disabled={create.isPending}
-              className="tap mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sage bg-surf/60 py-3 text-sm font-bold text-forest disabled:opacity-60"
+              loading={create.isPending}
+              loadingLabel={t("Creating link…")}
+              className="mt-4"
             >
-              <UserPlusIcon className="h-4 w-4" />
-              {create.isPending
-                ? t("Creating link…")
-                : t("Invite your partner")}
-            </button>
+              {t("Invite your partner")}
+            </ActionButton>
           )}
 
           {pending.length > 0 && (

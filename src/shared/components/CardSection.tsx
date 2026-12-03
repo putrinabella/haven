@@ -1,82 +1,43 @@
 "use client";
 
-import React from "react";
-import CardBox from "./CardBox";
-import { DaisyColor, bgMap, isDaisyColor } from "@/shared/utils/color";
+import type { ElementType, ReactNode } from "react";
+import CardBox, { type CardTone } from "./CardBox";
 
-interface CardSectionProps {
-  children?: React.ReactNode;
-  title: string;
-  icon?: React.ComponentType<{ className?: string; size?: number }>;
-  headerColor?: DaisyColor | string;
-  color?: DaisyColor | string;
-  rounded?: "full" | "box" | "3xl" | "2xl" | "xl" | "none";
-  shadowSize?: "sm" | "md" | "lg";
-  className?: string;
-  align?: "left" | "center";
-  headerClassName?: string;
-  variant?: "heading" | "normal";
-  action?: React.ReactNode;
-}
-
+/** A card with a titled header row (and an optional action on the right) above its content. */
 export default function CardSection({
   children,
   title,
-  icon: IconComponent,
-  headerColor = "base-100",
-  color = "base-100",
-  rounded = "2xl",
-  shadowSize = "md",
-  className = "",
-  align = "left",
-  headerClassName = "",
-  variant = "heading",
+  icon: Icon,
   action,
-}: CardSectionProps) {
-  const isCenter = align === "center";
-  const isHeading = variant === "heading";
-  const titleClass = isHeading ? "heading-h2" : "text-body font-bold";
-  const iconSize = isHeading ? 20 : 16;
-  const iconClass = isHeading ? "w-5 h-5" : "w-4 h-4";
-
-  const headerBgClass = isDaisyColor(headerColor)
-    ? bgMap[headerColor]
-    : headerColor;
-
+  tone = "surf",
+  align = "left",
+  className = "",
+  bodyClassName = "",
+}: {
+  children?: ReactNode;
+  title: string;
+  icon?: ElementType;
+  action?: ReactNode;
+  tone?: CardTone;
+  align?: "left" | "center";
+  className?: string;
+  bodyClassName?: string;
+}) {
+  const center = align === "center";
   return (
     <CardBox
-      color={color}
-      rounded={rounded}
-      shadowSize={shadowSize}
-      className={`p-0 overflow-hidden flex flex-col ${className}`}
+      tone={tone}
+      padding="none"
+      className={`overflow-hidden ${className}`}
     >
       <div
-        className={`w-full px-6 py-4 border-b-4 border-neutral flex items-center gap-3
-          ${isCenter ? "justify-center text-center" : "justify-start"}
-          ${headerBgClass} ${headerClassName}`}
+        className={`flex items-center gap-2 border-b border-line px-4 py-3 ${center ? "justify-center" : ""}`}
       >
-        {!isCenter && IconComponent && (
-          <IconComponent
-            className={`${iconClass} text-current stroke-[2.5]`}
-            size={iconSize}
-          />
-        )}
-
-        <h2
-          className={`${titleClass} text-current select-none flex items-center gap-2`}
-        >
-          {isCenter && IconComponent && (
-            <IconComponent
-              className={`${iconClass} text-current stroke-[2.5]`}
-              size={iconSize}
-            />
-          )}
-          {title}
-        </h2>
+        {Icon && <Icon size={18} className="text-forest" aria-hidden />}
+        <h2 className="text-[15px] font-extrabold">{title}</h2>
         {action && <div className="ml-auto">{action}</div>}
       </div>
-
-      <div className={`p-6 flex-1 w-full ${isCenter ? "text-center" : ""}`}>
+      <div className={`p-4 ${center ? "text-center" : ""} ${bodyClassName}`}>
         {children}
       </div>
     </CardBox>

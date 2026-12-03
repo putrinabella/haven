@@ -25,11 +25,11 @@ import { api } from "@/shared/service/api";
 import { FormSheet } from "@/shared/ui/form";
 import {
   AddBar,
+  Check,
   Chip,
   IconTile,
   QueryView,
   Section,
-  btn,
   tone,
 } from "@/shared/ui/kit";
 import {
@@ -52,6 +52,7 @@ import {
   useAssets,
   type Asset,
 } from "../api";
+import ActionButton from "@/shared/components/ActionButton";
 
 /** Warranty status without the word "warranty", for the Warranty tab where it is implied. */
 const WARRANTY_SHORT: Record<string, string> = {
@@ -428,20 +429,21 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
               <p className="mt-3 whitespace-pre-line text-sm">{a.note}</p>
             )}
             <div className="mt-4 flex gap-2">
-              <button
-                type="button"
+              <ActionButton
+                icon={PencilSimpleIcon}
+                variant="ghost"
                 onClick={() => ed.edit(a)}
-                className={`${btn.ghost} flex-1`}
+                className="flex-1"
               >
-                <PencilSimpleIcon className="h-4 w-4" /> {t("Edit")}
-              </button>
-              <button
-                type="button"
+                {t("Edit")}
+              </ActionButton>
+              <ActionButton
+                icon={WrenchIcon}
                 onClick={() => svc.edit(a)}
-                className={`${btn.primary} flex-1`}
+                className="flex-1"
               >
-                <WrenchIcon className="h-4 w-4" /> {t("Log a service")}
-              </button>
+                {t("Log a service")}
+              </ActionButton>
             </div>
             {a.services.length > 0 && (
               <>
@@ -595,15 +597,15 @@ function LabelsTab() {
                   ),
                 )}
               </div>
-              <button
-                type="button"
+              <ActionButton
+                icon={PrinterIcon}
+                block
                 disabled={!chosen.length}
                 onClick={() => window.print()}
-                className={`${btn.primary} mt-3 w-full`}
+                className="mt-3"
               >
-                <PrinterIcon className="h-4 w-4" />{" "}
                 {t("Print {n} labels", { n: chosen.length })}
-              </button>
+              </ActionButton>
             </div>
             <div className="hv-card mt-3 divide-y divide-line">
               {d.items.map((a) => (
@@ -613,12 +615,7 @@ function LabelsTab() {
                   onClick={() => setSkip({ ...skip, [a.id]: !skip[a.id] })}
                   className="tap flex w-full items-center gap-3 p-3 text-left"
                 >
-                  <input
-                    type="checkbox"
-                    readOnly
-                    checked={!skip[a.id]}
-                    className="checkbox checkbox-success checkbox-sm"
-                  />
+                  <Check on={!skip[a.id]} />
                   <QrCodeIcon className="h-5 w-5 text-slate" />
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                     {a.name}

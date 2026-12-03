@@ -1,92 +1,81 @@
 "use client";
 
-import React from "react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { t } from "@/shared/i18n";
 
-type PaginationProps = {
-  page: number;
-  lastPage: number;
-  onPageChange: (newPage: number) => void;
-  perPage?: number;
-  total?: number;
-};
-
+/** Page numbers with « / » and "Showing 11–20 of 57". Shows nothing for a single page. */
 export default function Pagination({
   page,
   lastPage,
   onPageChange,
   perPage = 10,
   total = 0,
-}: PaginationProps) {
-  if (lastPage <= 1) {
-    return <div className="mt-6" />;
-  }
+}: {
+  page: number;
+  lastPage: number;
+  onPageChange: (page: number) => void;
+  perPage?: number;
+  total?: number;
+}) {
+  if (lastPage <= 1) return null;
 
-  const from = total === 0 ? 0 : (page - 1) * perPage + 1;
-  const to = total === 0 ? 0 : Math.min(page * perPage, total);
-  const pages: (number | "...")[] = [];
-  const delta = 2;
+  const from = (page - 1) * perPage + 1;
+  const to = Math.min(page * perPage, total);
+  const pages: (number | "…")[] = [];
   for (let p = 1; p <= lastPage; p++) {
-    if (p === 1 || p === lastPage || (p >= page - delta && p <= page + delta)) {
-      pages.push(p);
-    } else if (pages[pages.length - 1] !== "...") {
-      pages.push("...");
-    }
+    if (p === 1 || p === lastPage || Math.abs(p - page) <= 1) pages.push(p);
+    else if (pages.at(-1) !== "…") pages.push("…");
   }
+  const cell =
+    "tap grid h-9 min-w-9 place-items-center rounded-full px-2 text-sm font-bold disabled:opacity-40";
 
   return (
-    <div className="flex flex-col md:flex-row items-center justify-between gap-4 mt-4">
-      <p className="text-sm text-base-content/70">
-        {total === 0 ? (
-          "Menampilkan 0 data"
-        ) : (
-          <>
-            Menampilkan <span className="font-semibold">{from}</span> sampai{" "}
-            <span className="font-semibold">{to}</span> dari{" "}
-            <span className="font-semibold">{total}</span> data
-          </>
-        )}
-      </p>
-
-      <div className="flex items-center gap-1 flex-wrap">
+    <nav
+      aria-label={t("Pages")}
+      className="mt-4 flex flex-col items-center justify-between gap-3 md:flex-row"
+    >
+      {total > 0 && (
+        <p className="text-xs text-slate">
+          {t("Showing {from}–{to} of {total}", { from, to, total })}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-1">
         <button
+          type="button"
           onClick={() => onPageChange(page - 1)}
           disabled={page <= 1}
-          className="btn btn-sm btn-outline border-neutral/20 disabled:opacity-50"
+          aria-label={t("Previous page")}
+          className={`${cell} border border-line bg-surf text-slate`}
         >
-          «
+          <CaretLeftIcon size={16} />
         </button>
-
         {pages.map((p, i) =>
-          p === "..." ? (
-            <span
-              key={`ellipsis-${i}`}
-              className="btn btn-sm btn-ghost cursor-default"
-            >
-              ...
+          p === "…" ? (
+            <span key={`gap-${i}`} className="px-1 text-slate">
+              …
             </span>
           ) : (
             <button
               key={p}
-              onClick={() => onPageChange(p as number)}
-              className={`btn btn-sm border-neutral/20 ${
-                p === page
-                  ? "bg-primary text-primary-content hover:bg-primary/90"
-                  : "btn-outline hover:bg-neutral/10"
-              }`}
+              type="button"
+              onClick={() => onPageChange(p)}
+              aria-current={p === page ? "page" : undefined}
+              className={`${cell} ${p === page ? "bg-forest text-white" : "border border-line bg-surf text-slate"}`}
             >
               {p}
             </button>
           ),
         )}
-
         <button
+          type="button"
           onClick={() => onPageChange(page + 1)}
           disabled={page >= lastPage}
-          className="btn btn-sm btn-outline border-neutral/20 disabled:opacity-50"
+          aria-label={t("Next page")}
+          className={`${cell} border border-line bg-surf text-slate`}
         >
-          »
+          <CaretRightIcon size={16} />
         </button>
       </div>
-    </div>
+    </nav>
   );
 }

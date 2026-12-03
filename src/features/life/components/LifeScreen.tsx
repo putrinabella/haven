@@ -15,7 +15,6 @@ import {
   IconTile,
   QueryView,
   Section,
-  btn,
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, formatMoney, relativeDays } from "@/shared/utils/format";
@@ -43,6 +42,7 @@ import {
   type Task,
 } from "../api";
 import { ChoresTab } from "./ChoresTab";
+import ActionButton from "@/shared/components/ActionButton";
 
 export function LifeScreen() {
   const [tab] = useSubTab("/life");
@@ -591,13 +591,12 @@ function Memories() {
             </div>
             {d.meta.total > d.items.length && size < 100 && (
               <div className="mt-4 text-center">
-                <button
-                  type="button"
+                <ActionButton
+                  variant="ghost"
                   onClick={() => setSize(Math.min(100, size + 20))}
-                  className={btn.ghost}
                 >
                   {t("Load more")}
-                </button>
+                </ActionButton>
               </div>
             )}
           </>

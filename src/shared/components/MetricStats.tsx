@@ -1,48 +1,36 @@
 "use client";
 
-import React from "react";
+import type { ReactNode } from "react";
 
 export interface MetricItem {
   label: string;
-  value: React.ReactNode;
-  icon?: React.ReactNode;
+  value: ReactNode;
+  icon?: ReactNode;
 }
 
-interface MetricStatsProps {
-  items: MetricItem[];
-  className?: string;
-}
-
+/** A row of small numbers with labels, split by thin lines (income · spent · left). */
 export default function MetricStats({
   items,
   className = "",
-}: MetricStatsProps) {
-  if (!items || items.length === 0) return null;
-
+}: {
+  items: MetricItem[];
+  className?: string;
+}) {
+  if (!items.length) return null;
   return (
-    <div className={`grid grid-flow-col auto-cols-fr w-full ${className}`}>
-      {items.map((item, index) => {
-        const hasBorder = index > 0;
-
-        return (
-          <div
-            key={index}
-            className={`flex flex-col items-center justify-center text-center p-2 ${
-              hasBorder ? "border-l border-base-300" : ""
-            }`}
-          >
-            <span className="text-caption uppercase tracking-widest text-base-content/70">
-              {item.label}
-            </span>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              {item.icon}
-              <span className="text-data text-base-content font-bold">
-                {item.value}
-              </span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
+    <dl className={`grid w-full auto-cols-fr grid-flow-col ${className}`}>
+      {items.map((item, i) => (
+        <div
+          key={item.label}
+          className={`flex flex-col items-center justify-center px-2 py-1 text-center ${i ? "border-l border-line" : ""}`}
+        >
+          <dt className="text-xs font-bold text-slate">{item.label}</dt>
+          <dd className="mt-0.5 flex items-center gap-1.5 font-extrabold tabular-nums">
+            {item.icon}
+            {item.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }

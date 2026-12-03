@@ -1,100 +1,65 @@
 "use client";
 
-import React from "react";
 import Link from "next/link";
-import { bgMap, isDaisyColor, DaisyColor }  from "../utils/color";
+import type { ReactNode } from "react";
+
+/*
+ * Haven's card surface (`.hv-card`: white, soft border, rounded, gentle shadow; the chosen design style
+ * restyles it). Becomes a link with `href` or a button with `onClick`, and gets the press animation then.
+ */
+
+export type CardTone = "surf" | "sage" | "blush" | "butter" | "mist" | "forest";
+
+const TONE: Record<CardTone, string> = {
+  surf: "",
+  sage: "!bg-mint",
+  blush: "!bg-blush/60",
+  butter: "!bg-butter/70",
+  mist: "!bg-mist",
+  forest: "!bg-forest text-white",
+};
+
+const PAD = { none: "", sm: "p-3", md: "p-4", lg: "p-6" } as const;
 
 interface CardBoxProps {
-  children: React.ReactNode;
-  color?: DaisyColor | string;
-  rounded?: "full" | "box" | "3xl" | "2xl" | "xl" | "lg" | "md" | "none";
-  shadowSize?: "xs" | "sm" | "md" | "lg" | "none";
+  children: ReactNode;
+  tone?: CardTone;
+  padding?: keyof typeof PAD;
   href?: string;
   onClick?: () => void;
+  /** Accessible name when the card is a button or link without readable text. */
+  label?: string;
   className?: string;
-  pressable?: boolean;
 }
 
 export default function CardBox({
   children,
-  color = "base-100",
-  rounded = "2xl",
-  shadowSize = "md",
+  tone = "surf",
+  padding = "md",
   href,
   onClick,
+  label,
   className = "",
-  pressable,
 }: CardBoxProps) {
-  const isHex = color.startsWith("#");
+  const pressable = Boolean(href || onClick);
+  const cls = `hv-card ${TONE[tone]} ${PAD[padding]} ${pressable ? "tap block w-full text-left" : ""} ${className}`;
 
-  const hasOpacitySlash = color.includes("/");
-
-  let bgClass = "";
-  if (isHex) {
-    bgClass = "";
-  } else if (hasOpacitySlash) {
-    bgClass = `bg-${color}`;
-  } else if (isDaisyColor(color)) {
-    bgClass = bgMap[color as DaisyColor];
-  }
-
-  const customStyle = isHex ? { backgroundColor: color } : {};
-
-  const roundedClassMap = {
-    full: "rounded-full",
-    box: "rounded-box",
-    "3xl": "rounded-[32px]",
-    "2xl": "rounded-3xl",
-    xl: "rounded-2xl",
-    lg: "rounded-lg",
-    md: "rounded-md",
-    none: "rounded-none",
-  };
-  const roundedClass = roundedClassMap[rounded];
-
-  const shadowClassMap = {
-    xs: "shadow-[2px_2px_0px_rgba(74,62,61,1)]",
-    sm: "shadow-[4px_4px_0px_rgba(74,62,61,1)]",
-    md: "shadow-[6px_6px_0px_rgba(74,62,61,1)]",
-    lg: "shadow-[8px_8px_0px_rgba(74,62,61,1)]",
-    none: "shadow-none",
-  };
-  const shadowClass = shadowClassMap[shadowSize];
-
-  const isLink = Boolean(href);
-  const isButton = Boolean(onClick) && !isLink;
-  const pressableStyles = pressable
-    ? "hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-none active:translate-x-[4px] active:translate-y-[4px] active:shadow-none transition-all duration-100"
-    : "";
-  const baseStyles = `
-    border-4 border-neutral
-    ${bgClass} ${roundedClass} ${shadowClass}
-    ${pressableStyles}
-    ${className}
-  `;
-
-  if (isLink && href) {
+  if (href)
     return (
-      <Link href={href} className={`${baseStyles} block`} style={customStyle}>
+      <Link href={href} className={cls} aria-label={label}>
         {children}
       </Link>
     );
-  }
-  if (isButton) {
+  if (onClick)
     return (
       <button
+        type="button"
         onClick={onClick}
-        className={`${baseStyles} cursor-pointer`}
-        style={customStyle}
+        className={cls}
+        aria-label={label}
       >
         {children}
       </button>
     );
-  }
-
-  return (
-    <div className={baseStyles} style={customStyle}>
-      {children}
-    </div>
-  );
+  return <div className={cls}>{children}</div>;
 }

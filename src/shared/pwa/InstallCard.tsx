@@ -3,6 +3,7 @@ import { t } from "@/shared/i18n";
 import { DownloadSimpleIcon, ExportIcon, XIcon } from "@phosphor-icons/react";
 import { useState, useSyncExternalStore } from "react";
 import { useInstall } from "./use-install";
+import ActionButton from "@/shared/components/ActionButton";
 
 const DISMISS_KEY = "haven.install.dismissed";
 const noSubscribe = () => () => {};
@@ -62,13 +63,9 @@ export function InstallCard({ compact }: { compact?: boolean }) {
         )}
       </div>
       {canPrompt && (
-        <button
-          type="button"
-          onClick={install}
-          className="tap flex-none rounded-full bg-forest px-4 py-2 text-sm font-bold text-white"
-        >
+        <ActionButton onClick={install} className="flex-none">
           {t("Install")}
-        </button>
+        </ActionButton>
       )}
       {compact && (
         <button

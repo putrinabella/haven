@@ -1,47 +1,54 @@
 "use client";
-
+import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import type { ElementType, ReactNode } from "react";
+import { t, tx } from "@/shared/i18n";
+import ActionButton from "./ActionButton";
 import CardBox from "./CardBox";
-import { MagnifyingGlassIcon, type IconProps } from "@phosphor-icons/react";
-import { ForwardRefExoticComponent, RefAttributes } from "react";
 
-type IndicatorEmptyProps = {
-  title?: string;
-  description?: string;
-  icon?: ForwardRefExoticComponent<IconProps & RefAttributes<SVGSVGElement>>;
+/** "Nothing here yet", with an optional first action ("Add the first bill"). */
+export function IndicatorEmpty({
+  title = "Nothing here yet",
+  description,
+  icon: Icon = MagnifyingGlassIcon,
+  actionLabel = "Add the first one",
+  onAction,
+  compact = false,
+}: {
+  /** null: description only. */
+  title?: string | null;
+  description?: ReactNode;
+  icon?: ElementType;
   actionLabel?: string;
   onAction?: () => void;
-};
-
-export const IndicatorEmpty = ({
-  title = "It's quiet in here...",
-  description = "There doesn't seem to be any content yet. Once items are added, they'll show up here.",
-  icon: Icon = MagnifyingGlassIcon,
-  actionLabel = "Add First Item",
-  onAction,
-}: IndicatorEmptyProps) => {
-  return (
-    <CardBox
-      rounded="2xl"
-      color="base-100"
-      className="p-12 text-center flex flex-col items-center justify-center gap-6 min-h-75"
-    >
-      <div className="bg-base-100 rounded-3xl p-4 shadow-sm border border-base-200">
-        <Icon className="w-12 h-12 text-base-content/30" weight="light" />
+  /** Plain text block without a card, for empty lists inside a screen. */
+  compact?: boolean;
+}) {
+  const body = (
+    <>
+      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mist text-slate">
+        <Icon className="h-6 w-6" aria-hidden />
+      </span>
+      <div className="max-w-xs space-y-1">
+        {title && <p className="font-extrabold text-ink">{t(title)}</p>}
+        {description && <p className="text-sm text-slate">{tx(description)}</p>}
       </div>
-
-      <div className="space-y-2 max-w-sm">
-        <p className="text-primary font-bold text-body uppercase">{title}</p>
-        <p className="text-base-content/70 text-body">{description}</p>
-      </div>
-
       {onAction && (
-        <button
-          onClick={onAction}
-          className="btn btn-primary btn-md rounded-full hover:scale-105 transition-all flex items-center gap-2 mt-4 px-8 shadow-md shadow-primary/10"
-        >
-          <span className="font-bold">{actionLabel}</span>
-        </button>
+        <ActionButton icon={PlusIcon} onClick={onAction}>
+          {t(actionLabel)}
+        </ActionButton>
       )}
+    </>
+  );
+  return compact ? (
+    <div className="flex flex-col items-center gap-3 py-8 text-center">
+      {body}
+    </div>
+  ) : (
+    <CardBox
+      padding="lg"
+      className="flex flex-col items-center justify-center gap-3 text-center"
+    >
+      {body}
     </CardBox>
   );
-};
+}

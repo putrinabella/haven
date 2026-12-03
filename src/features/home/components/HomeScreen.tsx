@@ -32,6 +32,7 @@ import {
 import { useRecurringRun } from "@/features/finance/api";
 import { useHome, type HomeData } from "../api";
 import { TaskSnapshot } from "./TaskSnapshot";
+import { IndicatorError } from "@/shared/components/IndicatorError";
 
 export function HomeScreen() {
   const { data, isLoading, isError, refetch } = useHome();
@@ -39,16 +40,10 @@ export function HomeScreen() {
   if (isLoading) return <ShellSkeleton />;
   if (isError || !data)
     return (
-      <div className="hv-card mt-4 p-6 text-center">
-        <p className="font-bold">{t("Couldn't load Home.")}</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="tap mt-3 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white"
-        >
-          {t("Try again")}
-        </button>
-      </div>
+      <IndicatorError
+        title="Couldn't load Home."
+        onRetry={() => void refetch()}
+      />
     );
 
   return (

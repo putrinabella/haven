@@ -1,13 +1,11 @@
 "use client";
 import { t, tx } from "@/shared/i18n";
 import type { ReactNode } from "react";
-import {
-  CheckIcon,
-  PlusIcon,
-  StarIcon,
-  WarningCircleIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, PlusIcon, StarIcon } from "@phosphor-icons/react";
+import ActionButton from "@/shared/components/ActionButton";
 import IconRenderer from "@/shared/components/IconRenderer";
+import { IndicatorEmpty } from "@/shared/components/IndicatorEmptyData";
+import { IndicatorError } from "@/shared/components/IndicatorError";
 
 /* Small building blocks every screen uses, in the prototype's style. */
 
@@ -30,8 +28,24 @@ export function Section({
   );
 }
 
+/**
+ * Empty list message. A sentence pair like "No bills yet. Electricity, Wi-Fi…" becomes a bold title
+ * and a softer hint below it.
+ */
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-10 text-center text-sm text-slate">{tx(children)}</p>;
+  const text = tx(children);
+  if (typeof text !== "string")
+    return <IndicatorEmpty compact title={null} description={text} />;
+  const cut = text.search(/[.!?]\s/);
+  return cut < 0 ? (
+    <IndicatorEmpty compact title={text} />
+  ) : (
+    <IndicatorEmpty
+      compact
+      title={text.slice(0, cut + 1)}
+      description={text.slice(cut + 2)}
+    />
+  );
 }
 
 export function Chip({
@@ -109,14 +123,15 @@ export function AddBar({
 }) {
   return (
     <div className="mb-3 flex gap-2">
-      <button
-        type="button"
+      <ActionButton
+        variant="dashed"
+        size="lg"
+        icon={PlusIcon}
         onClick={onClick}
-        className="tap flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-sage bg-surf/60 py-3 text-sm font-bold text-forest"
+        className="flex-1"
       >
-        <PlusIcon className="h-4 w-4" weight="bold" />
         {t(label)}
-      </button>
+      </ActionButton>
       {children}
     </div>
   );
@@ -210,24 +225,6 @@ export function Loading({ rows = 3 }: { rows?: number }) {
   );
 }
 
-export function ErrorCard({ onRetry }: { onRetry?: () => void }) {
-  return (
-    <div className="hv-card mt-2 flex flex-col items-center p-6 text-center">
-      <WarningCircleIcon className="h-8 w-8 text-terra" />
-      <p className="mt-2 font-bold">{t("Couldn't load data.")}</p>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="tap mt-3 rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-white"
-        >
-          {t("Try again")}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /** Renders loading / error / empty states around a query's data. */
 export function QueryView<T>({
   query,
@@ -249,24 +246,13 @@ export function QueryView<T>({
 }) {
   if (query.isLoading) return <Loading rows={rows} />;
   if (query.isError || query.data === undefined)
-    return <ErrorCard onRetry={() => query.refetch()} />;
+    return <IndicatorError onRetry={() => void query.refetch()} />;
   const blank =
     isEmpty?.(query.data) ??
     (Array.isArray(query.data) && query.data.length === 0);
   if (blank && empty) return <Empty>{empty}</Empty>;
   return <>{children(query.data)}</>;
 }
-
-/** Primary / secondary pill buttons. */
-export const btn = {
-  primary:
-    "tap inline-flex items-center justify-center gap-1.5 rounded-full bg-forest px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60",
-  soft: "tap inline-flex items-center justify-center gap-1.5 rounded-full bg-sage/60 px-4 py-2.5 text-sm font-bold text-forest disabled:opacity-60",
-  ghost:
-    "tap inline-flex items-center justify-center gap-1.5 rounded-full border border-line bg-surf px-4 py-2.5 text-sm font-bold text-slate disabled:opacity-60",
-  danger:
-    "tap inline-flex items-center justify-center gap-1.5 rounded-full bg-blush px-4 py-2.5 text-sm font-bold text-terra disabled:opacity-60",
-};
 
 /** Status colours used across modules. */
 export const tone = {

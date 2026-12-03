@@ -195,6 +195,10 @@ body {
   outline: 2px solid var(--color-forest);
   outline-offset: 2px;
 }
+/* FormInput fields show their own focus ring (border + soft glow) instead of the offset outline. */
+.hv-input:focus-visible {
+  outline: none;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *,

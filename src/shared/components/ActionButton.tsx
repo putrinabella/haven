@@ -1,134 +1,168 @@
 "use client";
 
-import React, { ElementType } from "react";
 import Link from "next/link";
+import type { ComponentProps, ElementType, MouseEvent, ReactNode } from "react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import IconRenderer from "./IconRenderer";
-import { DaisyColor, getButtonColorClass } from "../utils/color";
 
-type ActionButtonProps = {
-  to?: string;
-  href?: string;
-  icon?: ElementType | string;
-  label?: string;
-  color?: DaisyColor;
-  size?: number;
-  tooltip?: string;
-  isProgress?: boolean;
-  loading?: boolean;
-  disabled?: boolean;
-  progress?: number;
-  loadingLabel?: string;
-  className?: string;
-  onClick?: () => void | Promise<void>;
+/*
+ * The one button of the app. Renders a <button>, an in-app <Link> (`to`) or an external <a> (`href`),
+ * always with the same pill look, so every action reads the same on every screen and follows the
+ * chosen design style (themes.css restyles the bg-forest / bg-sage / bg-surf classes used here).
+ */
+
+export type ButtonVariant = "primary" | "soft" | "ghost" | "danger" | "dashed";
+export type ButtonSize = "sm" | "md" | "lg";
+
+const VARIANT: Record<ButtonVariant, string> = {
+  primary: "rounded-full bg-forest text-white hover:bg-forest-deep",
+  soft: "rounded-full bg-sage/60 text-forest hover:bg-sage/80",
+  ghost: "rounded-full border border-line bg-surf text-slate hover:text-ink",
+  danger: "rounded-full bg-blush text-terra hover:bg-blush/80",
+  // The "+ Add ..." bar on top of lists: a dashed box rather than a pill.
+  dashed:
+    "rounded-2xl border-2 border-dashed border-sage bg-surf/60 text-forest hover:bg-sage/20",
 };
 
-const ActionButton = ({
+const SIZE: Record<ButtonSize, string> = {
+  sm: "gap-1 px-3 py-1.5 text-xs",
+  md: "gap-1.5 px-4 py-2.5 text-sm",
+  lg: "gap-2 px-5 py-3 text-sm",
+};
+
+const ICON_SIZE: Record<ButtonSize, number> = { sm: 14, md: 16, lg: 18 };
+
+/** Class string for elements that must look like a button but can't be one (a <label> around a file input). */
+export const buttonClass = (
+  variant: ButtonVariant = "primary",
+  size: ButtonSize = "md",
+  block = false,
+) =>
+  `tap inline-flex items-center justify-center font-bold disabled:pointer-events-none disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60 ${VARIANT[variant]} ${SIZE[size]} ${block ? "w-full" : ""}`;
+
+type ActionButtonProps = {
+  /** In-app route: rendered as a Next <Link>. */
+  to?: string;
+  /** External URL or file: rendered as <a target="_blank">. */
+  href?: string;
+  /** A Phosphor icon component, or a slug for IconRenderer ("piggy-bank"). */
+  icon?: ElementType | string;
+  /** Icon after the label instead of before it. */
+  iconRight?: boolean;
+  label?: ReactNode;
+  children?: ReactNode;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  /** Full width. */
+  block?: boolean;
+  type?: "button" | "submit" | "reset";
+  /** Shown on hover and used as the accessible name of icon-only buttons. */
+  tooltip?: string;
+  loading?: boolean;
+  /** Text while loading; the label stays when omitted, next to a spinner. */
+  loadingLabel?: string;
+  /** 0..100: shows an upload-style progress fill while loading. */
+  progress?: number;
+  disabled?: boolean;
+  className?: string;
+  onClick?: (e: MouseEvent) => unknown;
+} & Pick<ComponentProps<"button">, "aria-label" | "aria-pressed" | "form">;
+
+export default function ActionButton({
   to,
   href,
   icon,
+  iconRight = false,
   label,
-  color = "primary",
-  size = 16,
+  children,
+  variant = "primary",
+  size = "md",
+  block = false,
+  type = "button",
   tooltip,
-  isProgress = false,
   loading = false,
-  disabled = false,
-  progress = 0,
   loadingLabel,
+  progress,
+  disabled = false,
   className = "",
   onClick,
-}: ActionButtonProps) => {
-  const buttonStyle = getButtonColorClass(color);
+  ...aria
+}: ActionButtonProps) {
   const isDisabled = loading || disabled;
+  const text = label ?? children;
+  const iconSize = ICON_SIZE[size];
 
-  const baseClasses = `
-    relative overflow-hidden flex items-center justify-center gap-2
-    px-3 py-2 rounded-lg transition-all min-w-0
-    ${isDisabled ? "opacity-60 cursor-not-allowed grayscale-[0.5]" : "hover:scale-105"}
-    ${buttonStyle} text-primary-content
-    ${color === "neutral" ? "border border-primary" : ""}
-    ${className}
-  `;
+  const iconNode = loading ? (
+    <CircleNotchIcon size={iconSize} className="animate-spin" aria-hidden />
+  ) : typeof icon === "string" ? (
+    <IconRenderer name={icon} size={iconSize} />
+  ) : icon ? (
+    (() => {
+      const I = icon;
+      return <I size={iconSize} weight="bold" aria-hidden />;
+    })()
+  ) : null;
 
-  const renderIcon = () => {
-    if (!icon) return null;
-    if (typeof icon === "string")
-      return <IconRenderer name={icon} size={size} />;
-
-    const IconComponent = icon as ElementType;
-    return <IconComponent size={size} weight="bold" />;
-  };
-
-  const content = (
-    <span className="relative z-40 flex items-center gap-2 text-sm font-medium min-w-0">
-      {loading ? (
-        isProgress ? (
-          `${loadingLabel || "Processing"} ${progress}%`
-        ) : (
-          <span className="loading loading-spinner loading-xs" />
-        )
-      ) : (
-        <>
-          {icon && (
-            <span className="shrink-0 flex items-center">{renderIcon()}</span>
-          )}
-          {label && <span className="truncate max-w-30">{label}</span>}
-        </>
-      )}
-    </span>
-  );
-
-  const progressOverlay =
-    loading && isProgress ? (
-      <div className="absolute inset-0 bg-primary/20 z-0">
-        <div
-          className="h-full bg-primary z-30 transition-all duration-300"
-          style={{ width: `${progress}%` }}
+  const body = (
+    <>
+      {progress !== undefined && loading && (
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-0 bg-white/20 transition-[width] duration-300"
+          style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
         />
-      </div>
-    ) : null;
-
-  const tooltipWrapper = (child: React.ReactNode) => (
-    <div className={tooltip ? "tooltip tooltip-top" : ""} data-tip={tooltip}>
-      {child}
-    </div>
+      )}
+      {!iconRight && iconNode}
+      {(loading && loadingLabel) || text ? (
+        <span className="relative min-w-0 truncate">
+          {loading && loadingLabel
+            ? progress !== undefined
+              ? `${loadingLabel} ${Math.round(progress)}%`
+              : loadingLabel
+            : text}
+        </span>
+      ) : null}
+      {iconRight && iconNode}
+    </>
   );
-  const handleClick = (e: React.MouseEvent) => {
-    if (isDisabled) {
-      e.preventDefault();
-      return;
-    }
-    onClick?.();
+
+  const common = {
+    className: `${buttonClass(variant, size, block)} ${progress !== undefined ? "relative overflow-hidden" : ""} ${className}`,
+    title: tooltip,
+    "aria-label": aria["aria-label"] ?? (text ? undefined : tooltip),
+    "aria-busy": loading || undefined,
   };
 
-  if (href && !isDisabled) {
-    return tooltipWrapper(
+  if ((to || href) && !isDisabled) {
+    if (to)
+      return (
+        <Link href={to} {...common} onClick={onClick}>
+          {body}
+        </Link>
+      );
+    return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className={baseClasses}
-        onClick={handleClick}
+        {...common}
+        onClick={onClick}
       >
-        {content}
-      </a>,
+        {body}
+      </a>
     );
   }
 
-  if (to && !isDisabled) {
-    return tooltipWrapper(
-      <Link href={to} className={baseClasses}>
-        {content}
-      </Link>,
-    );
-  }
-
-  return tooltipWrapper(
-    <button onClick={handleClick} disabled={isDisabled} className={baseClasses}>
-      {progressOverlay}
-      {content}
-    </button>,
+  return (
+    <button
+      type={type}
+      disabled={isDisabled}
+      aria-pressed={aria["aria-pressed"]}
+      form={aria.form}
+      onClick={onClick}
+      {...common}
+    >
+      {body}
+    </button>
   );
-};
-
-export default ActionButton;
+}

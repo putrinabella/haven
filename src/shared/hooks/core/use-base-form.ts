@@ -123,7 +123,7 @@ export function useBaseForm<T>({
     if (errors.length > 0) {
       await showAlert({
         title: msg.validationTitle,
-        html: errors.join("<br/>"),
+        text: errors.join("\n"),
         icon: "warning",
         showConfirmButton: true,
       });

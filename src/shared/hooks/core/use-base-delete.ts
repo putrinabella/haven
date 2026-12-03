@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { handleApiError } from "@/shared/utils/error-handler";
-import type { DaisyColor } from "@/shared/utils/color";
 import { CrudMessages, defaultCrudMessages } from "@/shared/utils/crudMessages";
 import { showAlert } from "@/shared/components/Swal";
 
@@ -75,9 +74,8 @@ export function useBaseDelete({
       showCancelButton: true,
       showConfirmButton: true,
       confirmButtonText: "Delete",
-      confirmButtonColor: "error" as DaisyColor,
       cancelButtonText: "Cancel",
-      cancelButtonColor: "base-300" as DaisyColor,
+      danger: true,
     });
     if (!result) return;
 

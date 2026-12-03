@@ -8,6 +8,7 @@ import { formatDay, formatMoney, percent } from "@/shared/utils/format";
 import { useFinanceCrud, useGoals, type Goal } from "../api";
 import { contributionFields, goalFields } from "./forms";
 import { useLookups } from "./FinanceScreen";
+import ActionButton from "@/shared/components/ActionButton";
 
 export function SavingsTab() {
   const goals = useGoals();
@@ -59,14 +60,13 @@ export function SavingsTab() {
                   <Bar className="mt-3" pct={p} />
                   <div className="mt-3 flex items-center justify-between">
                     <b className="text-sm">{formatMoney(g.savedAmount)}</b>
-                    <button
-                      type="button"
+                    <ActionButton
+                      size="sm"
+                      icon={PlusIcon}
                       onClick={() => topUp.edit(g)}
-                      className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3.5 py-2 text-xs font-bold text-white"
                     >
-                      <PlusIcon className="h-3.5 w-3.5" weight="bold" />{" "}
                       {t("Top Up")}
-                    </button>
+                    </ActionButton>
                   </div>
                 </div>
               );
