@@ -25,5 +25,3 @@ export function createQueryKeys<M extends string, R extends string>(
       withParams([...all, name] as const, params),
   };
 }
-
-export type QueryKeys = ReturnType<typeof createQueryKeys>;

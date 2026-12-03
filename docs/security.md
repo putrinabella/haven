@@ -8,8 +8,8 @@ present (values intentionally not repeated here):
 | Variable | Why it matters | Action |
 | --- | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_POOLED` | contain the Neon role password | Reset the role password in the Neon Console (Roles), update both URLs. Check Neon's query/connection history for unfamiliar activity. |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | object storage access | Create a new key pair at the storage provider, switch the app over, then **delete the old key**. Review access logs. |
-| `NEON_REALTIME_SECRET` | realtime signing/auth | Regenerate in the provider console, update `.env.local` and hosting env. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | object storage access (no longer used by the app) | **Delete the key pair** at the storage provider. Review access logs. |
+| `NEON_REALTIME_SECRET` | realtime signing/auth (no longer used by the app) | **Revoke it** in the provider console. |
 | `NEON_AUTH_BASE_URL` | endpoint, not a secret | No rotation needed. |
 | `NEON_AUTH_COOKIE_SECRET` | was **never** committed | Just generate a fresh one: `openssl rand -base64 32`. |
 
