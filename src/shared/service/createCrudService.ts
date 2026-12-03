@@ -44,7 +44,3 @@ export function createCrudService<T, Input = Partial<T>>(basePath: string) {
     action,
   };
 }
-
-export type CrudService<T, Input = Partial<T>> = ReturnType<
-  typeof createCrudService<T, Input>
->;
