@@ -1,5 +1,6 @@
 "use client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useHydrationSafe } from "./use-hydration-safe";
 
 export interface UseBaseAllProps<T> {
   queryKey: readonly unknown[];
@@ -25,7 +26,7 @@ export function useBaseAll<T>({
   live,
   staleTime,
 }: UseBaseAllProps<T>) {
-  return useQuery({
+  const query = useQuery({
     queryKey,
     queryFn: fetcher,
     enabled,
@@ -34,4 +35,5 @@ export function useBaseAll<T>({
     refetchInterval: live,
     refetchOnWindowFocus: live ? true : undefined,
   });
+  return useHydrationSafe(query, enabled);
 }
