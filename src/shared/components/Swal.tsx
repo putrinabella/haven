@@ -297,7 +297,7 @@ export default function Swal({
           animate="shown"
           exit="hidden"
           transition={{ duration: 0.18 }}
-          className={`hv-alert-overlay fixed inset-0 z-[90] flex bg-ink/35 p-4 backdrop-blur-sm ${POSITION[position]}`}
+          className={`hv-alert-overlay fixed inset-0 z-90 flex bg-ink/35 p-4 backdrop-blur-sm ${POSITION[position]}`}
           onClick={() => outsideCloses && close(false)}
         >
           <motion.div
@@ -391,11 +391,11 @@ export default function Swal({
 
             {timer && timerProgressBar && (
               <div
-                className="bar absolute inset-x-0 bottom-0 !h-1 !rounded-none"
+                className="bar absolute inset-x-0 bottom-0 h-1! rounded-none!"
                 aria-hidden
               >
                 <i
-                  className="!rounded-none !transition-none"
+                  className="rounded-none! transition-none!"
                   style={{
                     width: `${100 - progress}%`,
                     background: "var(--color-forest)",
