@@ -7,7 +7,6 @@ import {
   BellIcon,
   CaretLeftIcon,
   MagnifyingGlassIcon,
-  PlantIcon,
 } from "@phosphor-icons/react";
 import { useFirstName, useReminders } from "@/shared/hooks/use-session";
 import { OfflineBanner } from "./OfflineBanner";
@@ -68,13 +67,38 @@ export function AppShell({
   );
 }
 
+/** The Haven mark (same drawing as public/icons/icon.svg): a sheltering arch over a boat on calm water. */
+function HavenMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="28 40 200 190" className={className} aria-hidden>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M70 186V124a58 58 0 0 1 116 0v62" strokeWidth="18" />
+        <path d="M46 206q20.5-13 41 0t41 0t41 0t41 0" strokeWidth="13" />
+      </g>
+      <g fill="#F4E3B2">
+        <path d="M134 90v58h34z" />
+        <path d="M123 106v42H97z" />
+      </g>
+      <path
+        d="M88 158h80l-9 15a8 8 0 0 1-7 4h-48a8 8 0 0 1-7-4z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 function Logo({ className = "h-11 w-11" }: { className?: string }) {
   return (
     <span
       className={`grid flex-none place-items-center rounded-2xl bg-forest text-white ${className}`}
       style={{ boxShadow: "0 5px 0 -1px #2F5237" }}
     >
-      <PlantIcon className="h-6 w-6" />
+      <HavenMark className="h-8 w-8" />
     </span>
   );
 }

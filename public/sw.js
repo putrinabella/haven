@@ -1,7 +1,7 @@
 /* Haven service worker: offline app shell + Web Push. Kept small on purpose:
    API data is never cached here (TanStack Query keeps the last-loaded lists in localStorage instead).
    Offline, the app opens from the pages and code cached below and shows that saved data read-only. */
-const VERSION = "haven-v2";
+const VERSION = "haven-v3";
 /* Pages you opened (one copy per path), so the installed app still opens without signal.
    Wiped on sign-out together with the saved lists (src/lib/query/offline.ts uses the same name). */
 const PAGES = "haven-pages";
