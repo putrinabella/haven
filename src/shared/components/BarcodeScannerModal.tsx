@@ -1,7 +1,7 @@
 "use client";
 
 import { t } from "@/shared/i18n";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { Barcode } from "@phosphor-icons/react";
 
@@ -10,13 +10,27 @@ interface BarcodeScannerModalProps {
   onClose: () => void;
   onScanSuccess: (decodedText: string) => void;
   title?: string;
+  /**
+   * Keep scanning after each code (a haul): the camera stays on and `children` (what was scanned so
+   * far) shows under it. The same code read again within a moment counts once.
+   */
+  continuous?: boolean;
+  children?: ReactNode;
+  /** Continuous mode: the button that ends scanning (e.g. "Review 3 items"). */
+  doneLabel?: string;
 }
+
+/** How long the same code in view counts as one scan (continuous mode). */
+const REPEAT_MS = 2500;
 
 export default function BarcodeScannerModal({
   isOpen,
   onClose,
   onScanSuccess,
   title = "Scan Barcode",
+  continuous = false,
+  children,
+  doneLabel = "Done",
 }: BarcodeScannerModalProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scannerId = "reusable-barcode-reader";
@@ -24,13 +38,17 @@ export default function BarcodeScannerModal({
   // re-render of the parent (which passes new inline functions each time).
   const onScanRef = useRef(onScanSuccess);
   const onCloseRef = useRef(onClose);
+  const continuousRef = useRef(continuous);
+  const lastRef = useRef({ code: "", at: 0 });
   useEffect(() => {
     onScanRef.current = onScanSuccess;
     onCloseRef.current = onClose;
+    continuousRef.current = continuous;
   });
 
   useEffect(() => {
     if (!isOpen) return;
+    lastRef.current = { code: "", at: 0 };
 
     // Beri sedikit jeda agar elemen div #scannerId siap di DOM
     const timer = setTimeout(async () => {
@@ -45,6 +63,19 @@ export default function BarcodeScannerModal({
             qrbox: { width: 250, height: 150 },
           },
           async (decodedText) => {
+            if (continuousRef.current) {
+              // The camera reads a code many times a second while it is in view: count it once.
+              const now = Date.now();
+              const last = lastRef.current;
+              if (last.code === decodedText && now - last.at < REPEAT_MS) {
+                last.at = now;
+                return;
+              }
+              lastRef.current = { code: decodedText, at: now };
+              navigator.vibrate?.(40);
+              onScanRef.current(decodedText);
+              return;
+            }
             // Matikan scanner sebelum mengembalikan data
             if (scannerRef.current?.isScanning) {
               await scannerRef.current.stop();
@@ -88,8 +119,26 @@ export default function BarcodeScannerModal({
         </div>
 
         <p className="text-xs text-center text-base-content/60">
-          {t("Point the camera at the barcode on the box or bottle.")}
+          {t(
+            continuous
+              ? "Scan each item. Scan one again to count another."
+              : "Point the camera at the barcode on the box or bottle.",
+          )}
         </p>
+        {continuous && (
+          <>
+            {children && (
+              <div className="max-h-48 overflow-y-auto">{children}</div>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="tap w-full rounded-full bg-forest px-4 py-3 text-sm font-bold text-white"
+            >
+              {t(doneLabel)}
+            </button>
+          </>
+        )}
       </div>
     </div>
   );

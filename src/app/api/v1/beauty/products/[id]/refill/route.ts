@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   beautyProducts as p,
@@ -53,7 +53,7 @@ export const PATCH = defineRoute(
 
     await db
       .update(u)
-      .set({ status: body.status })
+      .set({ status: body.status, closedOn: body.closedOn ?? sql`current_date` })
       .where(
         and(forHousehold(u, household.householdId), eq(u.id, openedUnit.id)),
       );

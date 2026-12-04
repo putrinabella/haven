@@ -9,7 +9,7 @@ export const useProductsAddStock = () =>
   useBaseAction({
     mutationFn: ({ product, stock }: { product: Product; stock: StockInput }) =>
       productsService.addStock(product.id, stock),
-    refresh: ["beauty"],
+    refresh: ["beauty", "finance"],
     message: (_, { product, stock }) =>
       t(stock.quantity === 1 ? "Added 1 {name}" : "Added {n} {name}", {
         n: stock.quantity,

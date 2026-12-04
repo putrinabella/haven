@@ -1,7 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assets } from "@/features/assets/schema";
-import { describeAsset, expenseInsert, findAssets, getAsset, searchFilter } from "@/features/assets/server/assets";
+import { expenseInsert } from "@/features/finance/server/expense";
+import { describeAsset, findAssets, getAsset, searchFilter } from "@/features/assets/server/assets";
 import { assetCreate, assetListQuery } from "@/features/assets/validation";
 import { recordActivity } from "@/server/activity";
 import { isUniqueViolation } from "@/server/db-errors";

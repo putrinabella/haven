@@ -4,8 +4,13 @@ import type { z } from "zod";
 import { db } from "@/db";
 import { recordActivity } from "@/server/activity";
 import { assertOwnedRef, containsPattern, defineCrud } from "@/server/crud";
-import { ConflictError, NotFoundError } from "@/server/errors";
+import { ConflictError, NotFoundError, ValidationError } from "@/server/errors";
+import { sumMoney } from "@/server/money-core";
+import { localDay } from "@/server/push-core";
 import { forHousehold } from "@/server/soft-delete";
+import { expenseInsert } from "@/features/finance/server/expense";
+import { lifeBuyItems } from "@/features/life/schema";
+import { costPerMonth } from "../beauty-core";
 import {
   beautyBrands as b,
   beautyProducts as p,
@@ -15,6 +20,7 @@ import {
 import {
   addStockBody,
   brandCreate,
+  haulBody,
   brandQuery,
   brandUpdate,
   productCreate,
@@ -75,6 +81,7 @@ export const unitColumns = () => ({
   price: u.price,
   batch: u.batch,
   note: u.note,
+  closedOn: u.closedOn,
   createdAt: u.createdAt,
 });
 
@@ -159,11 +166,21 @@ export const products = defineCrud({
 });
 
 type StockInput = Partial<z.infer<typeof addStockBody>>;
+type ProductInput = Omit<z.infer<typeof haulBody>["create"][number], "stock"> & { stock?: StockInput };
+type Batch = Parameters<typeof db.batch>[0];
+type Op = Batch[number];
 
-/** Inserts `quantity` units of a product; empty fields fall back to the product's defaults. */
+/** One write, or several that must all happen or none (neon-http has no interactive transactions). */
+async function runAll(ops: Op[]) {
+  if (ops.length === 1) await ops[0];
+  else if (ops.length) await db.batch(ops as unknown as Batch);
+}
+
+/** `quantity` units of a product; empty fields fall back to the product's defaults. */
 function unitRows(ctx: Ctx, product: { id: string; defaultPaoMonths: number | null; defaultPrice: string | null }, stock: StockInput) {
   const status = stock.status ?? "backup";
   return Array.from({ length: stock.quantity ?? 1 }, () => ({
+    id: crypto.randomUUID(),
     householdId: ctx.householdId,
     createdBy: ctx.userId,
     productId: product.id,
@@ -178,6 +195,9 @@ function unitRows(ctx: Ctx, product: { id: string; defaultPaoMonths: number | nu
   }));
 }
 
+/** What the units cost together (null prices count as nothing). */
+const unitsTotal = (rows: { price: string | null }[]) => sumMoney(rows.map((r) => r.price));
+
 async function productOut(ctx: Ctx, id: string) {
   const [row] = await db
     .select(productColumns())
@@ -188,46 +208,218 @@ async function productOut(ctx: Ctx, id: string) {
   return row;
 }
 
-/**
- * "Create new product": the product (its brand found or created by name) and, with `stock`, its first
- * units, written together so a failure leaves nothing half made.
- */
-export async function createProduct(ctx: Ctx, input: z.infer<typeof productCreate>) {
+/** One shelf entry per barcode: a second "new product" for it would split its stock in two. */
+async function assertNewBarcodes(ctx: Ctx, codes: (string | null | undefined)[]) {
+  const list = codes.filter((c): c is string => !!c);
+  if (new Set(list).size !== list.length)
+    throw new ValidationError("The same barcode is in the list twice", { create: ["Duplicate barcode"] });
+  if (!list.length) return;
+  const [taken] = await db
+    .select({ name: p.name })
+    .from(p)
+    .where(and(forHousehold(p, ctx.householdId), inArray(p.barcode, list)))
+    .limit(1);
+  if (taken)
+    throw new ConflictError(`${taken.name} already has this barcode. Add stock to it instead.`);
+}
+
+/** The inserts for a new product (its brand found or created by name) and its first stock. */
+async function productInserts(ctx: Ctx, input: ProductInput) {
   const brandId = await resolveBrand(ctx, input.brand);
   const id = crypto.randomUUID();
-  const values = { ...(withoutBrand(input) as Omit<typeof input, "brand" | "stock">), id, brandId, householdId: ctx.householdId, createdBy: ctx.userId };
+  const values = { ...(withoutBrand(input) as Omit<ProductInput, "brand" | "stock">), id, brandId, householdId: ctx.householdId, createdBy: ctx.userId };
   const units = input.stock
     ? unitRows(ctx, { id, defaultPaoMonths: input.defaultPaoMonths ?? null, defaultPrice: input.defaultPrice ?? null }, input.stock)
     : [];
-  const main = db.insert(p).values(values);
-  if (units.length) await db.batch([main, db.insert(u).values(units)]);
-  else await main;
-  const out = await productOut(ctx, id);
+  const ops: Op[] = [db.insert(p).values(values)];
+  if (units.length) ops.push(db.insert(u).values(units));
+  return { id, ops, units };
+}
+
+/** The Finance expense for a purchase, dated the day it was bought (or today where the user is). */
+const purchaseExpense = (
+  ctx: Ctx,
+  input: { expense?: z.infer<typeof addStockBody>["expense"]; tz: string },
+  amount: string,
+  description: string,
+  day: string | null | undefined,
+) => {
+  if (!input.expense) return null;
+  if (!/[1-9]/.test(amount))
+    throw new ValidationError("A price is needed to record the expense", { price: ["A price is needed to record the expense"] });
+  return expenseInsert(ctx, input.expense, amount, description, day ?? localDay(new Date(), input.tz), input.tz);
+};
+
+/**
+ * "Create new product": the product (its brand found or created by name) and, with `stock`, its first
+ * units, written together so a failure leaves nothing half made. With `expense`, also the Finance expense.
+ */
+export async function createProduct(ctx: Ctx, input: z.infer<typeof productCreate>) {
+  await assertNewBarcodes(ctx, [input.barcode]);
+  const made = await productInserts(ctx, input);
+  const tx = await purchaseExpense(ctx, input, unitsTotal(made.units), `Beauty: ${input.brand} ${input.name}`, input.stock?.purchaseDate);
+  await runAll(tx ? [...made.ops, tx.op] : made.ops);
+  const out = await productOut(ctx, made.id);
   await recordActivity(ctx, {
     kind: "beauty.products.created",
     title: `New product: ${out.name}`,
     iconSlug: "sparkle",
     entityType: "beauty.products",
-    entityId: id,
+    entityId: made.id,
   });
-  return out;
+  return { ...out, transactionId: tx?.id ?? null };
 }
 
-/** "Add stock" to an existing product: `quantity` new units. Returns the product and the new units. */
+/** "Add stock" to an existing product: `quantity` new units (and the expense, if asked). */
 export async function addStock(ctx: Ctx, productId: string, stock: z.infer<typeof addStockBody>) {
   const [product] = await db
-    .select({ id: p.id, defaultPaoMonths: p.defaultPaoMonths, defaultPrice: p.defaultPrice })
+    .select({ id: p.id, name: p.name, brand: productBrandSql, defaultPaoMonths: p.defaultPaoMonths, defaultPrice: p.defaultPrice })
     .from(p)
     .where(and(forHousehold(p, ctx.householdId), eq(p.id, productId)))
     .limit(1);
   if (!product) throw new NotFoundError("Product not found");
-  const ids = await db.insert(u).values(unitRows(ctx, product, stock)).returning({ id: u.id });
+  const rows = unitRows(ctx, product, stock);
+  const tx = await purchaseExpense(ctx, stock, unitsTotal(rows), `Beauty: ${product.brand} ${product.name}`, stock.purchaseDate);
+  await runAll(tx ? [db.insert(u).values(rows), tx.op] : [db.insert(u).values(rows)]);
   const units = await db
     .select(unitColumns())
     .from(u)
-    .where(inArray(u.id, ids.map((r) => r.id)));
-  return { product: await productOut(ctx, product.id), units, unit: units[0] };
+    .where(inArray(u.id, rows.map((r) => r.id)));
+  return { product: await productOut(ctx, product.id), units, unit: units[0], transactionId: tx?.id ?? null };
 }
+
+/**
+ * A haul (several scans, saved at once): stock for products on the shelf and new products with their
+ * first stock, all or nothing. With `expense`, one Finance expense for everything that has a price
+ * (a product's default price when the haul gives none).
+ */
+export async function addHaul(ctx: Ctx, body: z.infer<typeof haulBody>) {
+  const purchaseDate = body.purchaseDate ?? null;
+  const ids = [...new Set(body.restock.map((r) => r.productId))];
+  const known = ids.length
+    ? await db
+        .select({ id: p.id, defaultPaoMonths: p.defaultPaoMonths, defaultPrice: p.defaultPrice })
+        .from(p)
+        .where(and(forHousehold(p, ctx.householdId), inArray(p.id, ids)))
+    : [];
+  if (known.length !== ids.length) throw new NotFoundError("Product not found");
+  await assertNewBarcodes(ctx, body.create.map((c) => c.barcode));
+
+  const ops: Op[] = [];
+  const rows: { price: string | null }[] = [];
+  for (const r of body.restock) {
+    const product = known.find((k) => k.id === r.productId)!;
+    const units = unitRows(ctx, product, { quantity: r.quantity, purchaseDate });
+    ops.push(db.insert(u).values(units));
+    rows.push(...units);
+  }
+  // One at a time: two new products of a new brand must find the brand the first one made.
+  for (const c of body.create) {
+    const made = await productInserts(ctx, { ...c, stock: { ...c.stock, purchaseDate: c.stock.purchaseDate ?? purchaseDate } });
+    ops.push(...made.ops);
+    rows.push(...made.units);
+  }
+  const count = rows.length;
+  const tx = await purchaseExpense(ctx, body, unitsTotal(rows), count === 1 ? "Beauty haul: 1 item" : `Beauty haul: ${count} items`, purchaseDate);
+  if (tx) ops.push(tx.op);
+  await runAll(ops);
+  await recordActivity(ctx, {
+    kind: "beauty.haul",
+    title: count === 1 ? "Added 1 beauty item" : `Added ${count} beauty items`,
+    iconSlug: "sparkle",
+    entityType: "beauty.products",
+  });
+  return { units: count, created: body.create.length, restocked: body.restock.length, transactionId: tx?.id ?? null };
+}
+
+/**
+ * Puts a product on the household's buy list (Life), unless it is already there and not bought yet.
+ * `added` tells the two apart.
+ */
+export async function addToBuyList(ctx: Ctx, productId: string) {
+  const [product] = await db
+    .select({ name: p.name, brand: productBrandSql, defaultPrice: p.defaultPrice })
+    .from(p)
+    .where(and(forHousehold(p, ctx.householdId), eq(p.id, productId)))
+    .limit(1);
+  if (!product) throw new NotFoundError("Product not found");
+  const name = `${product.brand} ${product.name}`.slice(0, 120);
+  const [open] = await db
+    .select({ id: lifeBuyItems.id })
+    .from(lifeBuyItems)
+    .where(
+      and(
+        forHousehold(lifeBuyItems, ctx.householdId),
+        sql`lower(${lifeBuyItems.name}) = lower(${name})`,
+        sql`${lifeBuyItems.checkedAt} is null`,
+      ),
+    )
+    .limit(1);
+  if (open) return { added: false, id: open.id, name };
+  const [row] = await db
+    .insert(lifeBuyItems)
+    .values({ householdId: ctx.householdId, createdBy: ctx.userId, name, category: "restock", estimatedPrice: product.defaultPrice })
+    .returning({ id: lifeBuyItems.id });
+  await recordActivity(ctx, {
+    kind: "life.buyItems.created",
+    title: `Added to the buy list: ${name}`,
+    iconSlug: "basket",
+    entityType: "life.buyItems",
+    entityId: row.id,
+  });
+  return { added: true, id: row.id, name };
+}
+
+const SPEND_MONTHS = 6;
+/** "2026-12" for the month `back` months before the one `today` is in. */
+const monthOf = (today: string, back = 0) => {
+  const [y, m] = today.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 - back, 1));
+  return d.toISOString().slice(0, 7);
+};
+
+/**
+ * Beauty spending: what bottles cost by the month they were bought (the last six months, oldest first),
+ * and what each product costs per month of use, from its used-up bottles (most expensive first).
+ */
+export async function beautySpend(ctx: Ctx, today: string) {
+  const first = `${monthOf(today, SPEND_MONTHS - 1)}-01`;
+  const boughtOn = sql`coalesce(${u.purchaseDate}, (${u.createdAt})::date)`;
+  const byMonth = await db
+    .select({ month: sql<string>`to_char(${boughtOn}, 'YYYY-MM')`, total: sql<string>`sum(${u.price})::text` })
+    .from(u)
+    .where(and(forHousehold(u, ctx.householdId), sql`${u.price} is not null`, sql`${boughtOn} between ${first}::date and ${today}::date`))
+    .groupBy(sql`1`);
+  const months = Array.from({ length: SPEND_MONTHS }, (_, i) => {
+    const month = monthOf(today, SPEND_MONTHS - 1 - i);
+    return { month, total: byMonth.find((r) => r.month === month)?.total ?? "0" };
+  });
+
+  const used = await db
+    .select({ productId: u.productId, price: u.price, openedDate: u.openedDate, closedOn: u.closedOn })
+    .from(u)
+    .where(and(forHousehold(u, ctx.householdId), eq(u.status, "finished"), sql`${u.closedOn} is not null`));
+  const productIds = [...new Set(used.map((r) => r.productId))];
+  const names = productIds.length
+    ? await db
+        .select({ id: p.id, name: p.name, brand: productBrandSql })
+        .from(p)
+        .where(and(forHousehold(p, ctx.householdId), inArray(p.id, productIds)))
+    : [];
+  const perProduct = names
+    .map((n) => ({ productId: n.id, name: n.name, brand: n.brand, ...costPerMonth(used.filter((r) => r.productId === n.id)) }))
+    .filter((r): r is typeof r & { perMonth: number; bottles: number } => typeof r.perMonth === "number")
+    .sort((a, b) => b.perMonth - a.perMonth);
+
+  return {
+    months,
+    thisMonth: months[months.length - 1].total,
+    total: sumMoney(months.map((m) => m.total)),
+    costPerMonth: perProduct,
+  };
+}
+
+const CLOSED = new Set(["finished", "expired", "discarded"]);
 
 export const productUnits = defineCrud({
   name: "beauty.productUnits",
@@ -249,6 +441,9 @@ export const productUnits = defineCrud({
   ],
   check: async ({ householdId }, input) => {
     await productRef(householdId, input.productId);
+    // Closing a bottle dates it (cost per month of use); reopening clears the date.
+    if (typeof input.status !== "string" || "closedOn" in input) return;
+    return { closedOn: CLOSED.has(input.status) ? sql`current_date` : null };
   },
 });
 

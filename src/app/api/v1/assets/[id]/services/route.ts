@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { assetServices } from "@/features/assets/schema";
-import { expenseInsert, getAsset, listServices, serviceColumns } from "@/features/assets/server/assets";
+import { expenseInsert } from "@/features/finance/server/expense";
+import { getAsset, listServices, serviceColumns } from "@/features/assets/server/assets";
 import { serviceCreate } from "@/features/assets/validation";
 import { recordActivity } from "@/server/activity";
 import { created, defineRoute } from "@/server/route";

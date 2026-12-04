@@ -115,6 +115,8 @@ export const beautyProductUnits = pgTable(
     /** Batch / lot number printed on the pack. */
     batch: varchar("batch", { length: 60 }),
     note: text("note"),
+    /** The day it was used up, expired or thrown away (cost per month of use). */
+    closedOn: date("closed_on"),
   },
   (t) => [
     index("beauty_product_units_product_idx").on(t.productId),

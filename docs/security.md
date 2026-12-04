@@ -38,6 +38,14 @@ Promote to enforced:
 2. Open DevTools console; any "Content-Security-Policy-Report-Only" violation names the blocked source.
 3. When clean, rename the header key to `Content-Security-Policy` (replace the enforced one with this stricter set).
 
+## 2a. Outbound calls from the server
+
+- **Open Beauty Facts** (`world.openbeautyfacts.org`, `src/features/beauty/server/lookup.ts`): when a scanned barcode is
+  not on the household's shelf or wishlist, the server asks this public product database for its brand, name and
+  category. Only the barcode (8-14 digits, nothing else) is sent, with a generic `Haven/1.0` user agent: no household,
+  user or account data. Answers are cached in memory (a day for hits, an hour for misses); a slow (4 s), failed or odd
+  answer is a miss, and the person types the product in. The browser never calls it, so the CSP is unchanged.
+
 ## 3. Rate limiting
 
 API routes: Postgres-backed fixed window (`src/server/rate-limit.ts`, table `rate_limits`), enforced inside

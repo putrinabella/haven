@@ -6,7 +6,9 @@ import {
   nonNegativeMoney,
   pageQuery,
   queryBool,
+  todayQuery,
 } from "@/server/validation";
+import { expenseTarget } from "../finance/validation";
 
 export const category = z.enum([
   "cleanser",
@@ -67,8 +69,14 @@ const stockFields = {
   note: note.nullable().optional(),
 };
 
+/** Price of what was bought, for "also record it in Finance". */
+const hasPrice = (v: unknown) => typeof v === "string" && /[1-9]/.test(v);
+const needsPrice = { path: ["price"], message: "A price is needed to record the expense" };
+/** "Also record it in Finance": where the money came from; `tz` dates it. */
+const expenseFields = { expense: expenseTarget.optional(), tz: todayQuery.tz };
+
 /** `brand` is a brand NAME: an existing brand of the household (any case) or a new one. */
-export const productCreate = z.object({
+const productFields = {
   barcode: barcode.nullable().optional(),
   brand,
   name,
@@ -80,7 +88,11 @@ export const productCreate = z.object({
   note: note.nullable().optional(),
   /** Stock on hand right away: `quantity` backup units. Omit for a product with no stock yet. */
   stock: z.object(stockFields).optional(),
-});
+};
+
+export const productCreate = z
+  .object({ ...productFields, ...expenseFields })
+  .refine((v) => !v.expense || (v.stock && hasPrice(v.stock.price ?? v.defaultPrice)), needsPrice);
 
 export const productUpdate = nonEmpty({
   barcode: barcode.nullable(),
@@ -124,6 +136,7 @@ export const unitUpdate = nonEmpty({
   price: nonNegativeMoney.nullable(),
   batch: z.string().trim().max(60).nullable(),
   note: note.nullable(),
+  closedOn: dateOnly.nullable(),
 });
 
 export const unitQuery = z.object({
@@ -152,11 +165,14 @@ export const wishlistUpdate = nonEmpty({
 });
 
 /** "Add stock" to an existing product: `quantity` new units (backups unless `status` says opened). */
-export const addStockBody = z.object({
-  ...stockFields,
-  status: z.enum(["backup", "opened"]).default("backup"),
-  openedDate: dateOnly.nullable().optional(),
-});
+export const addStockBody = z
+  .object({
+    ...stockFields,
+    status: z.enum(["backup", "opened"]).default("backup"),
+    openedDate: dateOnly.nullable().optional(),
+    ...expenseFields,
+  })
+  .refine((v) => !v.expense || hasPrice(v.price), needsPrice);
 
 /** Scan-to-open action: sets status to `opened` with the chosen `openedDate`. */
 export const openUnitBody = z.object({
@@ -167,7 +183,39 @@ export const openUnitBody = z.object({
 /** Mark an opened/backup unit as finished, expired, or discarded. */
 export const closeUnitBody = z.object({
   status: z.enum(["finished", "expired", "discarded"]).default("finished"),
+  /** Defaults to today. */
+  closedOn: dateOnly.optional(),
 });
+
+/**
+ * A haul, saved at once: more of products you have (`restock`) and products new to the shelf
+ * (`create`, each with its first stock). With `expense`, one Finance expense for the total.
+ */
+export const haulBody = z
+  .object({
+    purchaseDate: dateOnly.nullable().optional(),
+    restock: z
+      .array(z.object({ productId: id, quantity: z.number().int().min(1).max(20) }))
+      .max(50)
+      .default([]),
+    create: z
+      .array(
+        z.object({
+          ...productFields,
+          stock: z.object(stockFields),
+        }),
+      )
+      .max(20)
+      .default([]),
+    ...expenseFields,
+  })
+  .refine((v) => v.restock.length + v.create.length > 0, { path: ["restock"], message: "Nothing to add" });
+
+/** A scanned barcode to look up (wishlist, then Open Beauty Facts). */
+export const lookupQuery = z.object({ barcode });
+
+/** Spending is counted by month up to `today`. */
+export const spendQuery = z.object(todayQuery);
 
 /** Convert a wishlist item into a catalog product + initial unit. */
 export const moveToShelfBody = z.object({

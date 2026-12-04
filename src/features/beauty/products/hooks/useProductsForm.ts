@@ -4,4 +4,4 @@ import { productsService } from "../products.service";
 
 /** Create / update for <FormSheet>; refreshes beauty and Home. */
 export const useProductsForm = () =>
-  useBaseForm({ service: productsService, refresh: ["beauty"] });
+  useBaseForm({ service: productsService, refresh: ["beauty", "finance"] });

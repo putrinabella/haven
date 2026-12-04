@@ -58,6 +58,7 @@ export const queryKeys = {
     categories: createQueryKeys("beauty", "categories"),
     brands: createQueryKeys("beauty", "brands"),
     wishlist: createQueryKeys("beauty", "wishlist"),
+    spend: createQueryKeys("beauty", "spend"),
   },
   assets: { assets: createQueryKeys("assets", "assets") },
   cycle: {

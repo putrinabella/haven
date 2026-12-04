@@ -1,4 +1,4 @@
-import type { Field, Values } from "@/shared/ui/form";
+import type { Field, Option, Values } from "@/shared/ui/form";
 import { PRIORITY, categoryOptions } from "./options";
 import type { StockInput } from "../products/products.types";
 import type { WishItem } from "../wishlist/wishlist.types";
@@ -50,8 +50,51 @@ export const productFields = (brands: string[]): Field[] => [
   { name: "note", label: "Note", type: "textarea", more: true },
 ];
 
+/** Where the money came from, for "Record it as an expense" (hidden when Finance has no accounts yet). */
+export type MoneyOptions = { accounts: Option[]; categories: Option[] };
+
+export const expenseFields = (m: MoneyOptions, hint: string): Field[] =>
+  m.accounts.length && m.categories.length
+    ? [
+        {
+          name: "recordExpense",
+          label: "Record it as an expense",
+          type: "toggle",
+          hint,
+        },
+        {
+          name: "accountId",
+          label: "From account",
+          type: "select",
+          options: m.accounts,
+          when: (v) => !!v.recordExpense,
+          half: true,
+        },
+        {
+          name: "categoryId",
+          label: "Category",
+          type: "select",
+          options: m.categories,
+          when: (v) => !!v.recordExpense,
+          half: true,
+        },
+      ]
+    : [];
+
+/** The form-only fields, never sent as they are. */
+const withoutExpense = (v: Values) => {
+  const rest = { ...v };
+  delete rest.recordExpense;
+  delete rest.accountId;
+  delete rest.categoryId;
+  return rest;
+};
+
 /** "New product" adds its first stock in the same step. */
-export const newProductFields = (brands: string[]): Field[] => [
+export const newProductFields = (
+  brands: string[],
+  money: MoneyOptions = { accounts: [], categories: [] },
+): Field[] => [
   ...productFields(brands),
   {
     name: "stockQuantity",
@@ -64,11 +107,16 @@ export const newProductFields = (brands: string[]): Field[] => [
   },
   { name: "stockExpiry", label: "Expiry date", type: "date", half: true },
   { name: "stockBatch", label: "Batch / lot number", more: true },
+  ...expenseFields(
+    money,
+    "Price × how many. Set the price under More details.",
+  ),
 ];
 
 /** Builds the API body for "New product" from its form values. */
 export function newProductBody(v: Values) {
-  const { stockQuantity, stockExpiry, stockBatch, ...product } = v;
+  const { stockQuantity, stockExpiry, stockBatch, ...product } =
+    withoutExpense(v);
   const quantity = Number(stockQuantity ?? 0);
   return {
     ...productBody(product),
@@ -94,7 +142,9 @@ export const productBody = (v: Values) => ({
 });
 
 /** "Add stock" to a product you already have. */
-export const stockFields: Field[] = [
+export const stockFields = (
+  money: MoneyOptions = { accounts: [], categories: [] },
+): Field[] => [
   {
     name: "quantity",
     label: "How many?",
@@ -110,10 +160,11 @@ export const stockFields: Field[] = [
   { name: "price", label: "Price each", type: "money", half: true },
   { name: "batch", label: "Batch / lot number", more: true },
   { name: "note", label: "Note", type: "textarea", more: true },
+  ...expenseFields(money, "Price each × how many."),
 ];
 
 export const stockBody = (v: Values): StockInput => ({
-  ...(v as Partial<StockInput>),
+  ...(withoutExpense(v) as Partial<StockInput>),
   quantity: Number(v.quantity ?? 1),
 });
 

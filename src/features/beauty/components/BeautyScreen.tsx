@@ -12,12 +12,14 @@ import {
 import { useState } from "react";
 import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
+import { useToast } from "@/shared/layout/Toast";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { ActionMenu } from "@/shared/ui/ActionMenu";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
+import { nextBottleHint, type NextBottleHint } from "../beauty-core";
 import { useCategoriesAll } from "../categories/hooks/useCategoriesAll";
 import { CATEGORIES, PRIORITY } from "../constants/options";
 import {
@@ -31,7 +33,9 @@ import { useBrandsDelete } from "../brands/hooks/useBrandsDelete";
 import { useBrandsForm } from "../brands/hooks/useBrandsForm";
 import type { Brand } from "../brands/brands.types";
 import { AddToShelf, type ShelfFlow } from "./AddToShelf";
+import { useBeautySpend } from "../products/hooks/useBeautySpend";
 import { useProductsAll } from "../products/hooks/useProductsAll";
+import { useProductsBuyList } from "../products/hooks/useProductsBuyList";
 import { useProductsDelete } from "../products/hooks/useProductsDelete";
 import { useProductsForm } from "../products/hooks/useProductsForm";
 import { useProductsOpenBackup } from "../products/hooks/useProductsOpenBackup";
@@ -95,12 +99,56 @@ const daysUntil = (today: string, day: string) =>
       864e5,
   );
 
+/** The "which bottle next" line under a product, or nothing. */
+function HintLine({ hint }: { hint: NextBottleHint }) {
+  if (!hint) return null;
+  const [text, urgent] =
+    hint.kind === "expired"
+      ? [
+          t(
+            hint.count === 1
+              ? "1 backup is past its expiry date"
+              : "{n} backups are past their expiry date",
+            { n: hint.count },
+          ),
+          true,
+        ]
+      : hint.kind === "openNext"
+        ? [
+            hint.date
+              ? t("Nearly done: open the backup that expires {date} next", {
+                  date: formatDay(hint.date),
+                })
+              : t("Nearly done: a backup is ready"),
+            true,
+          ]
+        : [
+            t(
+              hint.soon
+                ? "Use first: a backup expires {date}"
+                : "Next backup expires {date}",
+              { date: formatDay(hint.date) },
+            ),
+            hint.soon,
+          ];
+  return (
+    <p
+      className={`mt-1.5 text-xs font-semibold ${urgent ? "text-terra" : "text-slate"}`}
+    >
+      {text}
+    </p>
+  );
+}
+
 /* ---------- Stock ---------- */
 
 function StockTab() {
   const { today } = useToday();
   const products = useProductsAll();
   const opened = useUnitsAll("opened");
+  const backups = useUnitsAll("backup");
+  const spend = useBeautySpend();
+  const buyList = useProductsBuyList();
   const brands = useBrandsAll();
   const form = useProductsForm();
   const remove = useProductsDelete();
@@ -202,6 +250,15 @@ function StockTab() {
                       p={p}
                       today={today}
                       opened={opened.data}
+                      backups={(backups.data ?? []).filter(
+                        (u) => u.productId === p.id,
+                      )}
+                      perMonth={
+                        spend.data?.costPerMonth.find(
+                          (c) => c.productId === p.id,
+                        )?.perMonth
+                      }
+                      onBuyList={(id) => void buyList(id)}
                       onEdit={ed.edit}
                       onRestock={(product) =>
                         setFlow({ mode: "stock", product })
@@ -239,6 +296,9 @@ function ProductCard({
   p,
   today,
   opened,
+  backups,
+  perMonth,
+  onBuyList,
   onEdit,
   onRestock,
   openBackupOf,
@@ -247,13 +307,20 @@ function ProductCard({
   p: Product;
   today: string;
   opened: Unit[] | undefined;
+  /** This product's unopened units. */
+  backups: Unit[];
+  /** Cost per month of use, from used-up bottles. */
+  perMonth: number | undefined;
+  onBuyList: (productId: string) => void;
   onEdit: (p: Product) => void;
   onRestock: (p: Product) => void;
   openBackupOf: ReturnType<typeof useProductsOpenBackup>;
   finishUnit: ReturnType<typeof useUnitsFinish>;
 }) {
+  const toast = useToast();
   const unit = opened?.find((u) => u.productId === p.id);
   const pao = unit?.paoExpiresOn;
+  const hint = nextBottleHint(today, backups, pao ?? null);
   const left = pao ? daysUntil(today, pao) : null;
   const total = unit?.paoMonths ? unit.paoMonths * 30 : null;
   const pct =
@@ -305,6 +372,14 @@ function ProductCard({
           </p>
         </>
       )}
+      <HintLine hint={hint} />
+      {perMonth !== undefined && (
+        <p className="mt-1 text-xs text-slate">
+          {t("About {amount} per month of use", {
+            amount: formatMoney(perMonth),
+          })}
+        </p>
+      )}
       <div className="mt-3 flex items-center justify-between gap-2">
         <span className="text-xs font-bold text-slate">
           {p.openedCount + p.backupCount > 0 ? (
@@ -332,7 +407,19 @@ function ProductCard({
             };
             const usedUp = unit && {
               label: "Used up",
-              onClick: () => finishUnit(unit.id),
+              onClick: () =>
+                void finishUnit(unit.id).then(() => {
+                  // The last one: offer to buy it again (the toast replaces "Marked as used up").
+                  if (p.openedCount + p.backupCount <= 1)
+                    toast("Used up. None left on the shelf.", {
+                      label: "Add to buy list",
+                      onClick: () => onBuyList(p.id),
+                    });
+                }),
+            };
+            const toBuy = {
+              label: "Add to buy list",
+              onClick: () => onBuyList(p.id),
             };
             const openBackup = p.backupCount > 0 && {
               label: "Open a backup",
@@ -343,7 +430,7 @@ function ProductCard({
               : !unit && openBackup
                 ? openBackup
                 : usedUp || restock;
-            const rest = [usedUp, openBackup, restock].filter(
+            const rest = [usedUp, openBackup, restock, toBuy].filter(
               (a): a is NonNullable<typeof a> & object => !!a && a !== main,
             );
             return (
@@ -369,42 +456,97 @@ function ProductCard({
 
 /* ---------- Categories ---------- */
 
+/** Beauty spending: this month, the last six months, and what each product costs to keep using. */
+function SpendCard() {
+  const { data } = useBeautySpend();
+  if (!data || (!Number(data.total) && !data.costPerMonth.length)) return null;
+  const top = data.costPerMonth.slice(0, 5);
+  return (
+    <section className="hv-card mb-4 p-4">
+      <div className="flex items-end justify-between gap-3">
+        <span>
+          <span className="block text-xs font-bold text-slate">
+            {t("Spent this month")}
+          </span>
+          <b className="text-xl text-forest">{formatMoney(data.thisMonth)}</b>
+        </span>
+        <span className="text-right">
+          <span className="block text-xs font-bold text-slate">
+            {t("Last 6 months")}
+          </span>
+          <b className="text-sm">{formatMoney(data.total)}</b>
+        </span>
+      </div>
+      {top.length > 0 && (
+        <>
+          <h3 className="mt-4 mb-1.5 text-xs font-bold text-slate">
+            {t("Cost per month of use")}
+          </h3>
+          <ul className="grid gap-1.5">
+            {top.map((c) => (
+              <li
+                key={c.productId}
+                className="flex items-center justify-between gap-3 text-sm"
+              >
+                <span className="min-w-0 truncate">
+                  {c.name} <span className="text-xs text-slate">{c.brand}</span>
+                </span>
+                <b className="flex-none">
+                  {t("{amount}/mo", { amount: formatMoney(c.perMonth) })}
+                </b>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-slate">
+            {t(
+              "From used-up bottles with a price: what each costs per month you use it.",
+            )}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
 function CategoriesTab() {
   const cats = useCategoriesAll();
   const [, setTab] = useSubTab("/beauty");
   const [, setCat] = useCategoryFilter();
   return (
-    <QueryView query={cats}>
-      {(rows) => (
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-          {rows.map((c) => (
-            <button
-              key={c.category}
-              type="button"
-              onClick={() => {
-                void setCat(c.category);
-                void setTab("stock");
-              }}
-              className={`tap hv-card flex flex-col p-4 text-left ${c.count ? "" : "opacity-60"}`}
-            >
-              <IconTile slug={CATEGORIES[c.category][1]} />
-              <b className="mt-3 block text-sm">
-                {t(CATEGORIES[c.category][0])}
-              </b>
-              <span className="text-xs text-slate">
-                {t("{n} products", { n: c.count })}
-                {c.lowStock > 0 && (
-                  <span className="font-bold text-terra">
-                    {" "}
-                    · {t("{n} running low", { n: c.lowStock })}
-                  </span>
-                )}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </QueryView>
+    <>
+      <SpendCard />
+      <QueryView query={cats}>
+        {(rows) => (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            {rows.map((c) => (
+              <button
+                key={c.category}
+                type="button"
+                onClick={() => {
+                  void setCat(c.category);
+                  void setTab("stock");
+                }}
+                className={`tap hv-card flex flex-col p-4 text-left ${c.count ? "" : "opacity-60"}`}
+              >
+                <IconTile slug={CATEGORIES[c.category][1]} />
+                <b className="mt-3 block text-sm">
+                  {t(CATEGORIES[c.category][0])}
+                </b>
+                <span className="text-xs text-slate">
+                  {t("{n} products", { n: c.count })}
+                  {c.lowStock > 0 && (
+                    <span className="font-bold text-terra">
+                      {" "}
+                      · {t("{n} running low", { n: c.lowStock })}
+                    </span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </QueryView>
+    </>
   );
 }
 
