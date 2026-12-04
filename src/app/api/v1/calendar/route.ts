@@ -85,7 +85,9 @@ export const GET = defineRoute({ name: "calendar", auth: "household", query: cal
           sql`${t.occurredAt} >= (${from}::timestamp at time zone ${tz}) and ${t.occurredAt} < (${addDays(to, 1)}::timestamp at time zone ${tz})`,
         ),
       )
-      .groupBy(day, t.type, a.currency);
+      // Group by the first column (the day), not by repeating `day`: it carries the time zone as a bound
+      // parameter, and Postgres treats "$1" in SELECT and "$9" in GROUP BY as different expressions.
+      .groupBy(sql`1`, t.type, a.currency);
     return rows.map((r) => ({ date: r.day, layer: "money", type: r.type, id: null, title: r.type, currency: r.currency, total: r.total, count: r.count }));
   });
   if (want.has("cycle") || want.has("intimacy")) {
