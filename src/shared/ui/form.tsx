@@ -81,6 +81,8 @@ export type Field = {
   more?: boolean;
   /** Fields to clear when this one changes (e.g. the category when switching Expense/Income). */
   resets?: string[];
+  /** Text fields: existing values to pick from while typing (brands, ...); new text is still allowed. */
+  suggestions?: string[];
 };
 
 export type Values = Record<string, unknown>;
@@ -458,6 +460,7 @@ function FieldInput({
         min={f.min}
         max={f.max}
         name={f.name}
+        suggestions={f.suggestions}
         options={
           typeof f.options === "function" ? f.options(values) : f.options
         }

@@ -3,32 +3,41 @@ import { t } from "@/shared/i18n";
 import { parseAsString, useQueryState } from "nuqs";
 import {
   ArrowRightIcon,
+  ArrowSquareOutIcon,
+  BarcodeIcon,
   PackageIcon,
-  StorefrontIcon,
+  PencilSimpleIcon,
+  XIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
 import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { ActionMenu } from "@/shared/ui/ActionMenu";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
-import { FormSheet, optionsOf } from "@/shared/ui/form";
+import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
 import { useCategoriesAll } from "../categories/hooks/useCategoriesAll";
-import type { BeautyCategory } from "../categories/categories.types";
-import { CATEGORIES, PRIORITY, STORE_KINDS } from "../constants/options";
-import { productFields, storeFields, wishFields } from "../constants/fields";
+import { CATEGORIES, PRIORITY } from "../constants/options";
+import {
+  brandFields,
+  productBody,
+  productFields,
+  wishFields,
+} from "../constants/fields";
+import { useBrandsAll } from "../brands/hooks/useBrandsAll";
+import { useBrandsDelete } from "../brands/hooks/useBrandsDelete";
+import { useBrandsForm } from "../brands/hooks/useBrandsForm";
+import type { Brand } from "../brands/brands.types";
+import { AddToShelf, type ShelfFlow } from "./AddToShelf";
 import { useProductsAll } from "../products/hooks/useProductsAll";
 import { useProductsDelete } from "../products/hooks/useProductsDelete";
 import { useProductsForm } from "../products/hooks/useProductsForm";
 import { useProductsOpenBackup } from "../products/hooks/useProductsOpenBackup";
-import { useProductsRestock } from "../products/hooks/useProductsRestock";
 import type { Product } from "../products/products.types";
-import { useStoresAll } from "../stores/hooks/useStoresAll";
-import { useStoresDelete } from "../stores/hooks/useStoresDelete";
-import { useStoresForm } from "../stores/hooks/useStoresForm";
-import type { Store } from "../stores/stores.types";
 import { useUnitsAll } from "../units/hooks/useUnitsAll";
+import type { Unit } from "../units/units.types";
 import { useUnitsFinish } from "../units/hooks/useUnitsFinish";
 import { useWishlistAll } from "../wishlist/hooks/useWishlistAll";
 import { useWishlistDelete } from "../wishlist/hooks/useWishlistDelete";
@@ -45,7 +54,7 @@ export function BeautyScreen() {
       <TabBoundary key={tab}>
         {tab === "stock" && <StockTab />}
         {tab === "cats" && <CategoriesTab />}
-        {tab === "stores" && <StoresTab />}
+        {tab === "brands" && <BrandsTab />}
         {tab === "wish" && <WishlistTab />}
       </TabBoundary>
     </div>
@@ -54,6 +63,30 @@ export function BeautyScreen() {
 
 const useCategoryFilter = () =>
   useQueryState("cat", parseAsString.withDefault(""));
+/** Set from the Brands tab: the shelf shows that brand only. */
+const useBrandFilter = () =>
+  useQueryState("brand", parseAsString.withDefault(""));
+
+/** "Shop" link to a brand's store, opened outside the app. */
+function ShopLink({
+  url,
+  className = "",
+}: {
+  url: string;
+  className?: string;
+}) {
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      className={`tap hit inline-flex items-center gap-1 rounded-full border border-line bg-surf px-2.5 py-1 text-xs font-bold text-forest ${className}`}
+    >
+      {t("Shop")} <ArrowSquareOutIcon className="h-3.5 w-3.5" />
+    </a>
+  );
+}
 
 const daysUntil = (today: string, day: string) =>
   Math.round(
@@ -68,23 +101,61 @@ function StockTab() {
   const { today } = useToday();
   const products = useProductsAll();
   const opened = useUnitsAll("opened");
-  const stores = useStoresAll();
+  const brands = useBrandsAll();
   const form = useProductsForm();
   const remove = useProductsDelete();
-  const restockProduct = useProductsRestock();
   const openBackupOf = useProductsOpenBackup();
   const finishUnit = useUnitsFinish();
   const ed = useEditor<Product>();
+  const [flow, setFlow] = useState<ShelfFlow>(null);
   const [cat, setCat] = useCategoryFilter();
-  const storeOptions = optionsOf(stores.data);
+  const [brandId, setBrandId] = useBrandFilter();
+  const items = products.data?.items ?? [];
+  const brandNames = (brands.data ?? []).map((b) => b.name);
+  const brandFilter = brands.data?.find((b) => b.id === brandId);
 
-  const present = [
-    ...new Set(products.data?.items.map((p) => p.category) ?? []),
-  ];
+  const present = [...new Set(items.map((p) => p.category))];
+  const shown = items.filter(
+    (p) => (!cat || p.category === cat) && (!brandId || p.brandId === brandId),
+  );
+  // Grouped by brand (A-Z); inside a brand, what needs restocking first.
+  const groups = [...new Set(shown.map((p) => p.brandId))]
+    .map((id) => shown.filter((p) => p.brandId === id))
+    .sort((a, b) => a[0].brand.localeCompare(b[0].brand))
+    .map((g) =>
+      g.sort(
+        (a, b) =>
+          Number(b.isLowStock) - Number(a.isLowStock) ||
+          a.name.localeCompare(b.name),
+      ),
+    );
 
   return (
     <>
-      <AddBar label="Add a product" onClick={() => ed.create()} />
+      <AddBar
+        label="Add to the shelf"
+        onClick={() => setFlow({ mode: "choose" })}
+      >
+        <ActionButton
+          variant="soft"
+          size="lg"
+          icon={BarcodeIcon}
+          onClick={() => setFlow({ mode: "scan" })}
+          aria-label={t("Scan barcode")}
+        >
+          {t("Scan")}
+        </ActionButton>
+      </AddBar>
+      {brandFilter && (
+        <button
+          type="button"
+          onClick={() => setBrandId(null)}
+          aria-label={t("Show all brands")}
+          className="tap mb-2 inline-flex items-center gap-1.5 rounded-full bg-forest px-3.5 py-1.5 text-xs font-bold text-white"
+        >
+          {brandFilter.name} <XIcon className="h-3.5 w-3.5" weight="bold" />
+        </button>
+      )}
       {present.length > 1 && (
         <div className="hs mb-2 flex gap-2 pb-2">
           {[
@@ -104,167 +175,195 @@ function StockTab() {
       )}
       <QueryView
         query={products}
-        isEmpty={(d) => !d.items.some((p) => !cat || p.category === cat)}
+        isEmpty={() => !shown.length}
         empty={
-          cat
-            ? "No products in this category yet."
-            : "No products yet. Log the skincare and makeup you use."
+          cat || brandId
+            ? "Nothing here with these filters."
+            : "No products yet. Scan a barcode or add the skincare and makeup you use."
         }
       >
-        {(d) => (
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {d.items
-              .filter((p) => !cat || p.category === cat)
-              .sort((a, b) => Number(b.isLowStock) - Number(a.isLowStock))
-              .map((p) => {
-                const unit = opened.data?.find((u) => u.productId === p.id);
-                const pao = unit?.paoExpiresOn;
-                const left = pao ? daysUntil(today, pao) : null;
-                const total = unit?.paoMonths ? unit.paoMonths * 30 : null;
-                const pct =
-                  left !== null && total
-                    ? Math.max(0, Math.min(100, (left / total) * 100))
-                    : 100;
-                const status = p.isLowStock
-                  ? (["Low Stock", tone.bad] as const)
-                  : p.openedCount
-                    ? (["In Use", tone.ok] as const)
-                    : (["Unopened Backup", tone.warn] as const);
-                return (
-                  <div key={p.id} className="hv-card p-4">
-                    <button
-                      type="button"
-                      onClick={() => ed.edit(p)}
-                      className="tap flex w-full items-start justify-between gap-2 text-left"
-                    >
-                      <span className="min-w-0">
-                        <b className="block truncate text-sm">{p.name}</b>
-                        <span className="text-xs text-slate">
-                          {p.brand} · {t(CATEGORIES[p.category][0])}
-                        </span>
-                      </span>
-                      <Chip className={status[1]}>{t(status[0])}</Chip>
-                    </button>
-                    {unit && (
-                      <>
-                        <Bar
-                          className="mt-3"
-                          pct={pct}
-                          color={
-                            left !== null && left < 30
-                              ? "var(--color-terra)"
-                              : undefined
-                          }
-                        />
-                        <p className="mt-1.5 text-xs text-slate">
-                          {pao
-                            ? left! < 0
-                              ? t("Past its use-by since {date}", {
-                                  date: formatDay(pao),
-                                })
-                              : t("Opened {opened} · good until {until}", {
-                                  opened: formatDay(unit.openedDate!),
-                                  until: formatDay(pao),
-                                })
-                            : t("Opened {date}", {
-                                date: unit.openedDate
-                                  ? formatDay(unit.openedDate)
-                                  : "",
-                              })}
-                        </p>
-                      </>
-                    )}
-                    <div className="mt-3 flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate">
-                        {p.openedCount + p.backupCount > 0 ? (
-                          <>
-                            {t(
-                              p.backupCount === 1
-                                ? "{n} in use · {m} backup"
-                                : "{n} in use · {m} backups",
-                              {
-                                n: p.openedCount,
-                                m: p.backupCount,
-                              },
-                            )}
-                          </>
-                        ) : (
-                          t("Used up")
-                        )}
-                      </span>
-                      <span className="flex flex-none items-center gap-1.5">
-                        {(() => {
-                          // One button for what this product most likely needs; the rest in "⋯".
-                          const restock = {
-                            label: "Restock",
-                            onClick: () =>
-                              restockProduct({ product: p, today }),
-                          };
-                          const usedUp = unit && {
-                            label: "Used up",
-                            onClick: () => finishUnit(unit.id),
-                          };
-                          const openBackup = p.backupCount > 0 && {
-                            label: "Open a backup",
-                            onClick: () => openBackupOf({ id: p.id, today }),
-                          };
-                          const main = p.isLowStock
-                            ? restock
-                            : !unit && openBackup
-                              ? openBackup
-                              : usedUp || restock;
-                          const rest = [usedUp, openBackup, restock].filter(
-                            (a): a is NonNullable<typeof a> & object =>
-                              !!a && a !== main,
-                          );
-                          return (
-                            <>
-                              <ActionMenu actions={rest} />
-                              <ActionButton
-                                variant="soft"
-                                size="sm"
-                                icon={
-                                  main === restock ? PackageIcon : undefined
-                                }
-                                onClick={main.onClick}
-                                className="h-9"
-                              >
-                                {t(main.label)}
-                              </ActionButton>
-                            </>
-                          );
-                        })()}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
+        {() => (
+          <div className="grid gap-5">
+            {groups.map((g) => (
+              <section key={g[0].brandId}>
+                <h3 className="mb-2 flex items-center justify-between gap-2 px-1">
+                  <span className="min-w-0 truncate text-sm font-extrabold">
+                    {g[0].brand}
+                    <span className="ml-1.5 text-xs font-bold text-slate">
+                      {g.length}
+                    </span>
+                  </span>
+                  {g[0].brandStoreUrl && <ShopLink url={g[0].brandStoreUrl} />}
+                </h3>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {g.map((p) => (
+                    <ProductCard
+                      key={p.id}
+                      p={p}
+                      today={today}
+                      opened={opened.data}
+                      onEdit={ed.edit}
+                      onRestock={(product) =>
+                        setFlow({ mode: "stock", product })
+                      }
+                      openBackupOf={openBackupOf}
+                      finishUnit={finishUnit}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
           </div>
         )}
       </QueryView>
+      <AddToShelf
+        flow={flow}
+        setFlow={setFlow}
+        products={items}
+        brands={brandNames}
+      />
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Edit product" : "New product"}
-        fields={productFields(storeOptions)}
-        initial={
-          ed.item ?? {
-            category: (cat as BeautyCategory) || "moisturizer",
-            minStock: 1,
-          }
-        }
-        onSubmit={(v) => {
-          const body = {
-            ...v,
-            minStock: Number(v.minStock ?? 1),
-            defaultPaoMonths:
-              v.defaultPaoMonths === null ? null : Number(v.defaultPaoMonths),
-          };
-          return form.save(ed.item?.id, body);
-        }}
+        title="Edit product"
+        fields={productFields(brandNames)}
+        initial={ed.item ?? {}}
+        onSubmit={(v) => form.save(ed.item?.id, productBody(v))}
         onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
+  );
+}
+
+function ProductCard({
+  p,
+  today,
+  opened,
+  onEdit,
+  onRestock,
+  openBackupOf,
+  finishUnit,
+}: {
+  p: Product;
+  today: string;
+  opened: Unit[] | undefined;
+  onEdit: (p: Product) => void;
+  onRestock: (p: Product) => void;
+  openBackupOf: ReturnType<typeof useProductsOpenBackup>;
+  finishUnit: ReturnType<typeof useUnitsFinish>;
+}) {
+  const unit = opened?.find((u) => u.productId === p.id);
+  const pao = unit?.paoExpiresOn;
+  const left = pao ? daysUntil(today, pao) : null;
+  const total = unit?.paoMonths ? unit.paoMonths * 30 : null;
+  const pct =
+    left !== null && total
+      ? Math.max(0, Math.min(100, (left / total) * 100))
+      : 100;
+  const status = p.isLowStock
+    ? (["Low Stock", tone.bad] as const)
+    : p.openedCount
+      ? (["In Use", tone.ok] as const)
+      : (["Unopened Backup", tone.warn] as const);
+  return (
+    <div key={p.id} className="hv-card p-4">
+      <button
+        type="button"
+        onClick={() => onEdit(p)}
+        className="tap flex w-full items-start justify-between gap-2 text-left"
+      >
+        <span className="min-w-0">
+          <b className="block truncate text-sm">{p.name}</b>
+          <span className="text-xs text-slate">
+            {p.brand} · {t(CATEGORIES[p.category][0])}
+          </span>
+        </span>
+        <Chip className={status[1]}>{t(status[0])}</Chip>
+      </button>
+      {unit && (
+        <>
+          <Bar
+            className="mt-3"
+            pct={pct}
+            color={
+              left !== null && left < 30 ? "var(--color-terra)" : undefined
+            }
+          />
+          <p className="mt-1.5 text-xs text-slate">
+            {pao
+              ? left! < 0
+                ? t("Past its use-by since {date}", {
+                    date: formatDay(pao),
+                  })
+                : t("Opened {opened} · good until {until}", {
+                    opened: formatDay(unit.openedDate!),
+                    until: formatDay(pao),
+                  })
+              : t("Opened {date}", {
+                  date: unit.openedDate ? formatDay(unit.openedDate) : "",
+                })}
+          </p>
+        </>
+      )}
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-slate">
+          {p.openedCount + p.backupCount > 0 ? (
+            <>
+              {t(
+                p.backupCount === 1
+                  ? "{n} in use · {m} backup"
+                  : "{n} in use · {m} backups",
+                {
+                  n: p.openedCount,
+                  m: p.backupCount,
+                },
+              )}
+            </>
+          ) : (
+            t("Used up")
+          )}
+        </span>
+        <span className="flex flex-none items-center gap-1.5">
+          {(() => {
+            // One button for what this product most likely needs; the rest in "⋯".
+            const restock = {
+              label: "Restock",
+              onClick: () => onRestock(p),
+            };
+            const usedUp = unit && {
+              label: "Used up",
+              onClick: () => finishUnit(unit.id),
+            };
+            const openBackup = p.backupCount > 0 && {
+              label: "Open a backup",
+              onClick: () => openBackupOf({ id: p.id, today }),
+            };
+            const main = p.isLowStock
+              ? restock
+              : !unit && openBackup
+                ? openBackup
+                : usedUp || restock;
+            const rest = [usedUp, openBackup, restock].filter(
+              (a): a is NonNullable<typeof a> & object => !!a && a !== main,
+            );
+            return (
+              <>
+                <ActionMenu actions={rest} />
+                <ActionButton
+                  variant="soft"
+                  size="sm"
+                  icon={main === restock ? PackageIcon : undefined}
+                  onClick={main.onClick}
+                  className="h-9"
+                >
+                  {t(main.label)}
+                </ActionButton>
+              </>
+            );
+          })()}
+        </span>
+      </div>
+    </div>
   );
 }
 
@@ -309,55 +408,59 @@ function CategoriesTab() {
   );
 }
 
-/* ---------- Stores ---------- */
+/* ---------- Brands ---------- */
 
-function StoresTab() {
-  const stores = useStoresAll();
-  const form = useStoresForm();
-  const remove = useStoresDelete();
-  const ed = useEditor<Store>();
-  const kindLabel = (k: string) =>
-    STORE_KINDS.find((x) => x.value === k)?.label ?? k;
+function BrandsTab() {
+  const brands = useBrandsAll();
+  const form = useBrandsForm();
+  const remove = useBrandsDelete();
+  const ed = useEditor<Brand>();
+  const [, setTab] = useSubTab("/beauty");
+  const [, setBrandId] = useBrandFilter();
+  const [, setCat] = useCategoryFilter();
   return (
     <>
-      <AddBar label="Add a store" onClick={() => ed.create()} />
+      <AddBar label="Add a brand" onClick={() => ed.create()} />
       <QueryView
-        query={stores}
-        empty="No stores yet. Save your usual stores to restock easily."
+        query={brands}
+        empty="No brands yet. They appear here as you add products."
       >
         {(rows) => (
           <div className="grid gap-3 md:grid-cols-2">
-            {rows.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => ed.edit(s)}
-                className="tap hv-card flex gap-3 p-4 text-left"
-              >
-                <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-sage/50 text-forest">
-                  <StorefrontIcon className="h-5 w-5" />
-                </span>
-                <span className="min-w-0">
-                  <b className="block text-sm">{s.name}</b>
-                  <span className="text-xs text-slate">
-                    {t(kindLabel(s.kind))}
-                    {s.platform && ` · ${s.platform}`}
+            {rows.map((b) => (
+              <div key={b.id} className="hv-card flex items-center gap-2 p-3">
+                <button
+                  type="button"
+                  disabled={!b.productCount}
+                  onClick={() => {
+                    void setCat(null);
+                    void setBrandId(b.id);
+                    void setTab("stock");
+                  }}
+                  className="tap flex min-w-0 flex-1 items-center gap-3 text-left"
+                >
+                  <span className="grid h-11 w-11 flex-none place-items-center rounded-2xl bg-sage/50 text-base font-extrabold text-forest">
+                    {b.name.slice(0, 1).toUpperCase()}
                   </span>
-                  {s.note && (
-                    <span className="mt-1 block text-xs text-slate">
-                      {s.note}
+                  <span className="min-w-0">
+                    <b className="block truncate text-sm">{b.name}</b>
+                    <span className="text-xs text-slate">
+                      {t("{n} products", { n: b.productCount })}
+                      {b.wishlistCount > 0 &&
+                        ` · ${t("{n} on the wishlist", { n: b.wishlistCount })}`}
                     </span>
-                  )}
-                  <span className="mt-2 flex flex-wrap gap-1">
-                    <Chip>{t("{n} products", { n: s.productCount })}</Chip>
-                    {s.wishlistCount > 0 && (
-                      <Chip className={tone.outline}>
-                        {s.wishlistCount} wishlist
-                      </Chip>
-                    )}
                   </span>
-                </span>
-              </button>
+                </button>
+                {b.storeUrl && <ShopLink url={b.storeUrl} />}
+                <button
+                  type="button"
+                  onClick={() => ed.edit(b)}
+                  aria-label={t("Edit {name}", { name: b.name })}
+                  className="tap hit grid h-9 w-9 flex-none place-items-center rounded-full text-slate hover:text-ink"
+                >
+                  <PencilSimpleIcon className="h-4 w-4" />
+                </button>
+              </div>
             ))}
           </div>
         )}
@@ -365,9 +468,9 @@ function StoresTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={ed.item ? "Edit store" : "New store"}
-        fields={storeFields}
-        initial={ed.item ?? { kind: "marketplace" }}
+        title={ed.item ? "Edit brand" : "New brand"}
+        fields={brandFields}
+        initial={ed.item ?? {}}
         onSubmit={ed.item ? form.update(ed.item.id) : form.create}
         onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
@@ -379,13 +482,11 @@ function StoresTab() {
 
 function WishlistTab() {
   const wish = useWishlistAll();
-  const stores = useStoresAll();
+  const brands = useBrandsAll();
   const form = useWishlistForm();
   const remove = useWishlistDelete();
   const purchase = useWishlistPurchase();
   const ed = useEditor<WishItem>();
-  const storeName = (id: string | null) =>
-    stores.data?.find((s) => s.id === id)?.name;
   return (
     <>
       <AddBar label="Add to the wishlist" onClick={() => ed.create()} />
@@ -414,13 +515,13 @@ function WishlistTab() {
                     <b className="block truncate text-sm">{w.name}</b>
                     <span className="block truncate text-xs text-slate">
                       {w.brand}
-                      {storeName(w.storeId) && ` · ${storeName(w.storeId)}`}
                     </span>
                   </button>
-                  <span className="mt-1.5">
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
                     <Chip className={PRIORITY[w.priority][1]}>
                       {t(PRIORITY[w.priority][0])}
                     </Chip>
+                    {w.brandStoreUrl && <ShopLink url={w.brandStoreUrl} />}
                   </span>
                   <span className="mt-auto flex items-center justify-between pt-2">
                     <b className="text-sm">
@@ -444,7 +545,7 @@ function WishlistTab() {
         open={ed.open}
         onClose={ed.close}
         title={ed.item ? "Edit wishlist item" : "New wishlist item"}
-        fields={wishFields(optionsOf(stores.data))}
+        fields={wishFields((brands.data ?? []).map((b) => b.name))}
         initial={ed.item ?? { category: "serum", priority: "want" }}
         onSubmit={ed.item ? form.update(ed.item.id) : form.create}
         onDelete={ed.item ? remove(ed.item.id) : undefined}

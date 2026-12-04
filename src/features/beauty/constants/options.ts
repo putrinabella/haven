@@ -23,14 +23,6 @@ export const categoryOptions: Option[] = (
   label: CATEGORIES[c][0],
 }));
 
-export const STORE_KINDS: Option[] = [
-  { value: "official_online", label: "Official store online" },
-  { value: "beauty_retailer", label: "Beauty retailer" },
-  { value: "local_drugstore", label: "Local shop / pharmacy" },
-  { value: "marketplace", label: "Marketplace" },
-  { value: "other", label: "Other" },
-];
-
 export const PRIORITY: Record<
   WishItem["priority"],
   [label: string, cls: string]

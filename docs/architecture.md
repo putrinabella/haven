@@ -118,8 +118,8 @@ One CRUD factory (`src/server/crud.ts`, `defineCrud`) generates list/create/get/
 household-owned table. Each feature declares its resources in `server/resources.ts` and route files only re-export:
 
 ```ts
-import { stores } from "@/features/beauty/server/resources";
-export const { GET, PATCH, DELETE } = stores.item;
+import { brands } from "@/features/beauty/server/resources";
+export const { GET, PATCH, DELETE } = brands.item;
 ```
 
 The factory covers search (`?search`, LIKE wildcards escaped), filters, pagination, ownership `check`s, private rows
@@ -130,10 +130,10 @@ All lists accept the household header/cookie, are capped at 500 rows or paginate
 
 | Module | Resource (`/api/v1/...`) | Notes |
 | --- | --- | --- |
-| Beauty | `beauty/products` (`?search&category&barcode&lowStock`, + `/{id}/use`, `/{id}/refill`) | a product is the catalog entry; openedCount, backupCount and isLowStock (backups < minStock) come from its units |
+| Beauty | `beauty/products` (`?search&category&barcode&brandId&lowStock`, + `/{id}/use`, `/{id}/refill`) | a product is the catalog entry, one per brand + name; openedCount, backupCount and isLowStock (backups < minStock) come from its units. POST takes a brand name (found or created, ignoring case) and optional first `stock`; refill adds `quantity` units, so restocking never duplicates a product |
 | | `beauty/units` (`?productId&status`, + `/{id}`) | one physical bottle: backup / opened / finished / expired / discarded; paoExpiresOn = opened + PAO months |
 | | `beauty/wishlist` (+ `/{id}/move-to-shelf`) | move claims the wish, then creates the product and its backup unit |
-| | `beauty/stores` (+ `/{id}`), `beauty/categories` | categories are a fixed list; a store in use cannot be deleted |
+| | `beauty/brands` (+ `/{id}`), `beauty/categories` | a brand has an optional purchase link (`storeUrl`); one in use cannot be deleted. Categories are a fixed list |
 | Food | `food/logs` (paginated, filters, `tag`) | ratingHis / ratingHer 1-5, isFavorite, price level 1-3, tags, https photo URL |
 | | `food/places` (+ `/{id}/visit`) | visit flips to visited and writes a log entry; double tap is safe |
 | | `food/recipes` (`?today` adds missingCount, + `/suggestions`, `/{id}/send-to-buy-list`) | suggestions rank recipes by pantry items to use soon minus missing ones (`food-core.ts`) |

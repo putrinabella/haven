@@ -3,7 +3,7 @@ import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { assets } from "@/features/assets/schema";
 import { parseAssetCode } from "@/features/assets/assets-core";
-import { beautyProducts, beautyWishlist } from "@/features/beauty/schema";
+import { beautyBrands, beautyProducts, beautyWishlist } from "@/features/beauty/schema";
 import { financeAccounts, financeBills, financeIncomePlans, financeTransactions } from "@/features/finance/schema";
 import { visibleIncome } from "@/features/finance/server/income";
 import { visibleAccount } from "@/features/finance/server/resources";
@@ -40,6 +40,8 @@ export async function search(ctx: { householdId: string; userId: string }, q: st
       .limit(limit)
       .then((rows) => rows.map((r) => ({ type, ...r }) as SearchHit));
 
+  const brandOf = (t: typeof beautyProducts | typeof beautyWishlist) =>
+    sql<string>`(select ${beautyBrands.name} from ${beautyBrands} where ${beautyBrands.id} = ${t.brandId})`;
   const code = parseAssetCode(q);
   const groups = await Promise.all([
     run("life.tasks", lifeTasks, lifeTasks.title, lifeTasks.dueOn, m(lifeTasks.title, lifeTasks.note)),
@@ -52,8 +54,8 @@ export async function search(ctx: { householdId: string; userId: string }, q: st
     run("food.places", foodPlaces, foodPlaces.name, foodPlaces.area, m(foodPlaces.name, foodPlaces.cuisine, foodPlaces.area, foodPlaces.mustTry)),
     run("food.recipes", foodRecipes, foodRecipes.name, null, m(foodRecipes.name)),
     run("food.pantry", foodPantryItems, foodPantryItems.name, foodPantryItems.quantity, m(foodPantryItems.name)),
-    run("beauty.products", beautyProducts, sql`${beautyProducts.brand} || ' ' || ${beautyProducts.name}`, null, m(beautyProducts.brand, beautyProducts.name)),
-    run("beauty.wishlist", beautyWishlist, sql`${beautyWishlist.brand} || ' ' || ${beautyWishlist.name}`, null, m(beautyWishlist.brand, beautyWishlist.name)),
+    run("beauty.products", beautyProducts, sql`${brandOf(beautyProducts)} || ' ' || ${beautyProducts.name}`, null, m(brandOf(beautyProducts), beautyProducts.name, beautyProducts.barcode)),
+    run("beauty.wishlist", beautyWishlist, sql`${brandOf(beautyWishlist)} || ' ' || ${beautyWishlist.name}`, null, m(brandOf(beautyWishlist), beautyWishlist.name)),
     run("finance.bills", financeBills, financeBills.name, financeBills.amount, m(financeBills.name, financeBills.note)),
     run("finance.incomePlans", financeIncomePlans, financeIncomePlans.name, financeIncomePlans.amount, m(financeIncomePlans.name), visibleIncome(ctx.userId)),
     // Subtitle is the label code (HAV-0003), so a scanned or typed code finds its asset.

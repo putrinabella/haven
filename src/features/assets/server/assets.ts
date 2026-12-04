@@ -9,9 +9,10 @@ import { sumMoney } from "@/server/money-core";
 import { forHousehold } from "@/server/soft-delete";
 import { formatAssetCode, nextService, warranty } from "../assets-core";
 import { assets as as_, assetServices as sv } from "../schema";
+import { subquery } from "@/server/sql-core";
 
-const lastServicedOn = sql<string | null>`(select max(${sv.servicedOn})::text from ${sv}
-  where ${sv.assetId} = ${as_.id} and ${sv.deletedAt} is null)`;
+const lastServicedOn = subquery(sql<string | null>`(select max(${sv.servicedOn})::text from ${sv}
+  where ${sv.assetId} = ${as_.id} and ${sv.deletedAt} is null)`);
 
 export const assetColumns = () => ({
   id: as_.id, codeNumber: as_.codeNumber, name: as_.name, brandModel: as_.brandModel, category: as_.category,

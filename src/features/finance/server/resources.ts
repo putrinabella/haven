@@ -36,6 +36,7 @@ import {
   transferCreate,
   transferQuery,
 } from "../validation";
+import { subquery } from "@/server/sql-core";
 
 /* ---- derived money expressions ---- */
 
@@ -43,7 +44,7 @@ const completedTxForAccount = (accountIdCol: unknown) =>
   sql`${tx.accountId} = ${accountIdCol} and ${tx.deletedAt} is null and ${tx.status} = 'completed'`;
 
 /** opening balance + completed income - completed expense + incoming transfers - outgoing transfers */
-export const accountBalance = sql<string>`(
+export const accountBalance = subquery(sql<string>`(
   ${financeAccounts.openingBalance}
   + coalesce((
       select sum(case when ${tx.type} = 'income' then ${tx.amount} else -${tx.amount} end)
@@ -60,10 +61,10 @@ export const accountBalance = sql<string>`(
       from ${tr}
       where ${tr.fromAccountId} = ${financeAccounts.id} and ${tr.deletedAt} is null
     ), 0)
-)`;
+)`);
 
 /** Completed expenses charged to a pocket within [from, to). */
-export const pocketSpent = (from: Date, to: Date) => sql<string>`coalesce((
+export const pocketSpent = (from: Date, to: Date) => subquery(sql<string>`coalesce((
   select sum(${tx.amount})
   from ${tx}
   where ${tx.pocketId} = ${financePockets.id}
@@ -72,14 +73,14 @@ export const pocketSpent = (from: Date, to: Date) => sql<string>`coalesce((
     and ${tx.type} = 'expense'
     and ${tx.occurredAt} >= ${from.toISOString()}::timestamptz
     and ${tx.occurredAt} < ${to.toISOString()}::timestamptz
-), 0)`;
+), 0)`);
 
 /** Saved so far = sum of non-deleted contributions. */
-export const goalSaved = sql<string>`coalesce((
+export const goalSaved = subquery(sql<string>`coalesce((
   select sum(${gc.amount})
   from ${gc}
   where ${gc.goalId} = ${financeGoals.id} and ${gc.deletedAt} is null
-), 0)`;
+), 0)`);
 
 /* ---- privacy: a private account or pocket is visible to its owner only ---- */
 

@@ -1,9 +1,21 @@
-import type { Field, Option } from "@/shared/ui/form";
-import { PRIORITY, STORE_KINDS, categoryOptions } from "./options";
+import type { Field, Values } from "@/shared/ui/form";
+import { PRIORITY, categoryOptions } from "./options";
+import type { StockInput } from "../products/products.types";
 import type { WishItem } from "../wishlist/wishlist.types";
 
-export const productFields = (stores: Option[]): Field[] => [
-  { name: "brand", label: "Brand", required: true, half: true },
+/** Brand: type a name; existing brands are suggested, a new name creates the brand. */
+const brandField = (brands: string[]): Field => ({
+  name: "brand",
+  label: "Brand",
+  required: true,
+  half: true,
+  suggestions: brands,
+  autoFocus: true,
+});
+
+/** The product itself (edit, and the first part of "New product"). */
+export const productFields = (brands: string[]): Field[] => [
+  brandField(brands),
   { name: "name", label: "Product name", required: true, half: true },
   {
     name: "category",
@@ -11,7 +23,9 @@ export const productFields = (stores: Option[]): Field[] => [
     type: "select",
     required: true,
     options: categoryOptions,
+    half: true,
   },
+  { name: "barcode", label: "Barcode", half: true },
   {
     name: "defaultPaoMonths",
     label: "PAO (months)",
@@ -20,6 +34,7 @@ export const productFields = (stores: Option[]): Field[] => [
     max: 60,
     half: true,
     hint: "Shelf life once opened.",
+    more: true,
   },
   {
     name: "minStock",
@@ -28,32 +43,92 @@ export const productFields = (stores: Option[]): Field[] => [
     min: 0,
     max: 99,
     half: true,
+    hint: "Backups to keep. Fewer shows Low Stock.",
+    more: true,
   },
-  { name: "defaultPrice", label: "Price", type: "money" },
-  { name: "storeId", label: "Buy at", type: "select", options: stores },
-  { name: "barcode", label: "Barcode" },
-  { name: "note", label: "Note", type: "textarea" },
+  { name: "defaultPrice", label: "Price", type: "money", more: true },
+  { name: "note", label: "Note", type: "textarea", more: true },
 ];
 
-export const storeFields: Field[] = [
-  { name: "name", label: "Store name", required: true },
+/** "New product" adds its first stock in the same step. */
+export const newProductFields = (brands: string[]): Field[] => [
+  ...productFields(brands),
   {
-    name: "kind",
-    label: "Type",
-    type: "select",
+    name: "stockQuantity",
+    label: "How many do you have?",
+    type: "number",
+    min: 0,
+    max: 20,
+    half: true,
+    hint: "Unopened ones. 0 for none yet.",
+  },
+  { name: "stockExpiry", label: "Expiry date", type: "date", half: true },
+  { name: "stockBatch", label: "Batch / lot number", more: true },
+];
+
+/** Builds the API body for "New product" from its form values. */
+export function newProductBody(v: Values) {
+  const { stockQuantity, stockExpiry, stockBatch, ...product } = v;
+  const quantity = Number(stockQuantity ?? 0);
+  return {
+    ...productBody(product),
+    stock:
+      quantity > 0
+        ? {
+            quantity,
+            expiryDate: (stockExpiry as string | null) ?? null,
+            batch: (stockBatch as string | null) ?? null,
+          }
+        : undefined,
+  };
+}
+
+/** Numbers come from the form as strings. */
+export const productBody = (v: Values) => ({
+  ...v,
+  minStock: Number(v.minStock ?? 1),
+  defaultPaoMonths:
+    v.defaultPaoMonths === null || v.defaultPaoMonths === undefined
+      ? null
+      : Number(v.defaultPaoMonths),
+});
+
+/** "Add stock" to a product you already have. */
+export const stockFields: Field[] = [
+  {
+    name: "quantity",
+    label: "How many?",
+    type: "number",
     required: true,
-    options: STORE_KINDS,
+    min: 1,
+    max: 20,
+    half: true,
+    autoFocus: true,
   },
-  {
-    name: "platform",
-    label: "Platform / link",
-    placeholder: "Shopee, Tokopedia…",
-  },
-  { name: "note", label: "Note", type: "textarea" },
+  { name: "expiryDate", label: "Expiry date", type: "date", half: true },
+  { name: "purchaseDate", label: "Bought on", type: "date", half: true },
+  { name: "price", label: "Price each", type: "money", half: true },
+  { name: "batch", label: "Batch / lot number", more: true },
+  { name: "note", label: "Note", type: "textarea", more: true },
 ];
 
-export const wishFields = (stores: Option[]): Field[] => [
-  { name: "brand", label: "Brand", required: true, half: true },
+export const stockBody = (v: Values): StockInput => ({
+  ...(v as Partial<StockInput>),
+  quantity: Number(v.quantity ?? 1),
+});
+
+export const brandFields: Field[] = [
+  { name: "name", label: "Brand name", required: true, autoFocus: true },
+  {
+    name: "storeUrl",
+    label: "Where to buy (link)",
+    placeholder: "https://…",
+    hint: "Optional: the brand's official store or a product page.",
+  },
+];
+
+export const wishFields = (brands: string[]): Field[] => [
+  brandField(brands),
   { name: "name", label: "Product name", required: true, half: true },
   {
     name: "category",
@@ -74,6 +149,5 @@ export const wishFields = (stores: Option[]): Field[] => [
     })),
   },
   { name: "estimatedPrice", label: "Estimated price", type: "money" },
-  { name: "storeId", label: "Buy at", type: "select", options: stores },
-  { name: "note", label: "Note", type: "textarea" },
+  { name: "note", label: "Note", type: "textarea", more: true },
 ];

@@ -30,14 +30,6 @@ export const unitStatus = z.enum([
   "discarded",
 ]);
 
-export const storeKind = z.enum([
-  "official_online",
-  "beauty_retailer",
-  "local_drugstore",
-  "marketplace",
-  "other",
-]);
-
 export const wishlistPriority = z.enum(["restock_soon", "high", "want"]);
 
 const barcode = z.string().trim().min(1).max(64);
@@ -48,20 +40,34 @@ const pao = z.number().int().min(1).max(60);
 const rating = z.number().int().min(1).max(5);
 const minStock = z.number().int().min(0).max(99);
 
-export const storeCreate = z.object({
-  name: z.string().trim().min(1).max(80),
-  kind: storeKind.default("other"),
-  platform: z.string().trim().max(120).nullable().optional(),
+const storeUrl = z.url().startsWith("http").max(500);
+
+export const brandCreate = z.object({
+  name: brand,
+  storeUrl: storeUrl.nullable().optional(),
+});
+
+export const brandUpdate = nonEmpty({
+  name: brand,
+  storeUrl: storeUrl.nullable(),
+});
+
+export const brandQuery = z.object({
+  search: z.string().trim().max(80).optional(),
+});
+
+/** Units bought together: how many, and what is printed on them. Shared by "add stock" and a new product. */
+const stockFields = {
+  quantity: z.number().int().min(1).max(20).default(1),
+  purchaseDate: dateOnly.nullable().optional(),
+  expiryDate: dateOnly.nullable().optional(),
+  paoMonths: pao.nullable().optional(),
+  price: nonNegativeMoney.nullable().optional(),
+  batch: z.string().trim().max(60).nullable().optional(),
   note: note.nullable().optional(),
-});
+};
 
-export const storeUpdate = nonEmpty({
-  name: z.string().trim().min(1).max(80),
-  kind: storeKind,
-  platform: z.string().trim().max(120).nullable(),
-  note: note.nullable(),
-});
-
+/** `brand` is a brand NAME: an existing brand of the household (any case) or a new one. */
 export const productCreate = z.object({
   barcode: barcode.nullable().optional(),
   brand,
@@ -70,9 +76,10 @@ export const productCreate = z.object({
   defaultPaoMonths: pao.nullable().optional(),
   defaultPrice: nonNegativeMoney.nullable().optional(),
   rating: rating.nullable().optional(),
-  storeId: id.nullable().optional(),
   minStock: minStock.default(1),
   note: note.nullable().optional(),
+  /** Stock on hand right away: `quantity` backup units. Omit for a product with no stock yet. */
+  stock: z.object(stockFields).optional(),
 });
 
 export const productUpdate = nonEmpty({
@@ -83,7 +90,6 @@ export const productUpdate = nonEmpty({
   defaultPaoMonths: pao.nullable(),
   defaultPrice: nonNegativeMoney.nullable(),
   rating: rating.nullable(),
-  storeId: id.nullable(),
   minStock,
   note: note.nullable(),
 });
@@ -93,6 +99,7 @@ export const productQuery = z.object({
   search: z.string().trim().max(120).optional(),
   category: category.optional(),
   barcode: barcode.optional(),
+  brandId: id.optional(),
   lowStock: queryBool.optional(),
 });
 
@@ -104,7 +111,8 @@ export const unitCreate = z.object({
   openedDate: dateOnly.nullable().optional(),
   paoMonths: pao.nullable().optional(),
   price: nonNegativeMoney.nullable().optional(),
-  storeId: id.nullable().optional(),
+  batch: z.string().trim().max(60).nullable().optional(),
+  note: note.nullable().optional(),
 });
 
 export const unitUpdate = nonEmpty({
@@ -114,7 +122,8 @@ export const unitUpdate = nonEmpty({
   openedDate: dateOnly.nullable(),
   paoMonths: pao.nullable(),
   price: nonNegativeMoney.nullable(),
-  storeId: id.nullable(),
+  batch: z.string().trim().max(60).nullable(),
+  note: note.nullable(),
 });
 
 export const unitQuery = z.object({
@@ -129,7 +138,6 @@ export const wishlistCreate = z.object({
   category,
   priority: wishlistPriority.default("want"),
   estimatedPrice: nonNegativeMoney.nullable().optional(),
-  storeId: id.nullable().optional(),
   note: note.nullable().optional(),
 });
 
@@ -140,8 +148,14 @@ export const wishlistUpdate = nonEmpty({
   category,
   priority: wishlistPriority,
   estimatedPrice: nonNegativeMoney.nullable(),
-  storeId: id.nullable(),
   note: note.nullable(),
+});
+
+/** "Add stock" to an existing product: `quantity` new units (backups unless `status` says opened). */
+export const addStockBody = z.object({
+  ...stockFields,
+  status: z.enum(["backup", "opened"]).default("backup"),
+  openedDate: dateOnly.nullable().optional(),
 });
 
 /** Scan-to-open action: sets status to `opened` with the chosen `openedDate`. */

@@ -8,5 +8,6 @@ export interface Unit {
   paoMonths: number | null;
   paoExpiresOn: string | null;
   price: string | null;
-  storeId: string | null;
+  batch: string | null;
+  note: string | null;
 }

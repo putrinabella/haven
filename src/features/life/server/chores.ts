@@ -9,10 +9,11 @@ import { choreSchedule } from "../chores-core";
 import { lifeChoreCompletions as cc, lifeChores as ch } from "../schema";
 import { choreCreate, choreUpdate } from "../validation";
 import { assertMember } from "@/server/households";
+import { subquery } from "@/server/sql-core";
 
-const lastDone = sql<string | null>`(select max(${cc.doneOn})::text from ${cc} where ${cc.choreId} = ${ch.id} and ${cc.deletedAt} is null)`;
-const lastDoneBy = sql<string | null>`(select ${cc.doneBy} from ${cc} where ${cc.choreId} = ${ch.id} and ${cc.deletedAt} is null
-  order by ${cc.doneOn} desc, ${cc.createdAt} desc limit 1)`;
+const lastDone = subquery(sql<string | null>`(select max(${cc.doneOn})::text from ${cc} where ${cc.choreId} = ${ch.id} and ${cc.deletedAt} is null)`);
+const lastDoneBy = subquery(sql<string | null>`(select ${cc.doneBy} from ${cc} where ${cc.choreId} = ${ch.id} and ${cc.deletedAt} is null
+  order by ${cc.doneOn} desc, ${cc.createdAt} desc limit 1)`);
 
 export const choreColumns = () => ({
   id: ch.id, name: ch.name, points: ch.points, everyDays: ch.everyDays, turnUserId: ch.turnUserId, iconSlug: ch.iconSlug,

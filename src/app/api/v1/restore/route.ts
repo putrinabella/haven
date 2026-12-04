@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { products, productUnits, stores, wishlist } from "@/features/beauty/server/resources";
+import { brands, products, productUnits, wishlist } from "@/features/beauty/server/resources";
 import { bills } from "@/features/finance/server/bills";
 import { incomePlans } from "@/features/finance/server/income";
 import { recurring } from "@/features/finance/server/recurring";
@@ -12,7 +12,7 @@ import { defineRoute } from "@/server/route";
 import { UNDOABLE, type UndoablePath } from "@/shared/utils/undo";
 
 const CRUD: Record<UndoablePath, { restore: (ctx: { householdId: string; userId: string }, id: string) => Promise<unknown> }> = {
-  "/beauty/stores": stores,
+  "/beauty/brands": brands,
   "/beauty/units": productUnits,
   "/beauty/products": products,
   "/beauty/wishlist": wishlist,

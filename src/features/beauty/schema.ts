@@ -42,27 +42,22 @@ export const beautyPriority = pgEnum("beauty_priority", [
   "want",
 ]);
 
-export const beautyStoreKind = pgEnum("beauty_store_kind", [
-  "official_online",
-  "beauty_retailer",
-  "local_drugstore",
-  "marketplace",
-  "other",
-]);
-
-export const beautyStores = pgTable(
-  "beauty_stores",
+/**
+ * Brands group the shelf (no stores: where to buy is a brand's optional link). Names are unique per
+ * household, ignoring case, so "Wardah" and "wardah" are one brand.
+ */
+export const beautyBrands = pgTable(
+  "beauty_brands",
   {
     ...baseColumns(),
     ...householdOwned(),
     name: varchar("name", { length: 80 }).notNull(),
-    kind: beautyStoreKind("kind").default("other").notNull(),
-    platform: varchar("platform", { length: 120 }),
-    note: text("note"),
+    /** Optional purchase link: the brand's official store or a product page. */
+    storeUrl: text("store_url"),
   },
   (t) => [
-    uniqueIndex("beauty_stores_household_name_uq")
-      .on(t.householdId, t.name)
+    uniqueIndex("beauty_brands_household_name_uq")
+      .on(t.householdId, sql`lower(${t.name})`)
       .where(activeOnly(t)),
   ],
 );
@@ -73,13 +68,14 @@ export const beautyProducts = pgTable(
     ...baseColumns(),
     ...householdOwned(),
     barcode: varchar("barcode", { length: 64 }),
-    brand: varchar("brand", { length: 80 }).notNull(),
+    brandId: uuid("brand_id")
+      .references(() => beautyBrands.id)
+      .notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     category: beautyCategory("category").notNull(),
     defaultPaoMonths: integer("default_pao_months"),
     defaultPrice: money("default_price"),
     rating: integer("rating"),
-    storeId: uuid("store_id").references(() => beautyStores.id),
     minStock: integer("min_stock").default(1).notNull(),
     note: text("note"),
   },
@@ -89,6 +85,7 @@ export const beautyProducts = pgTable(
       t.category,
     ),
     index("beauty_products_household_barcode_idx").on(t.householdId, t.barcode),
+    index("beauty_products_brand_idx").on(t.brandId),
     check(
       "beauty_products_default_pao_range",
       sql`${t.defaultPaoMonths} IS NULL OR ${t.defaultPaoMonths} BETWEEN 1 AND 60`,
@@ -115,7 +112,9 @@ export const beautyProductUnits = pgTable(
     openedDate: date("opened_date"),
     paoMonths: integer("pao_months"),
     price: money("price"),
-    storeId: uuid("store_id").references(() => beautyStores.id),
+    /** Batch / lot number printed on the pack. */
+    batch: varchar("batch", { length: 60 }),
+    note: text("note"),
   },
   (t) => [
     index("beauty_product_units_product_idx").on(t.productId),
@@ -136,12 +135,13 @@ export const beautyWishlist = pgTable(
     ...baseColumns(),
     ...householdOwned(),
     barcode: varchar("barcode", { length: 64 }),
-    brand: varchar("brand", { length: 80 }).notNull(),
+    brandId: uuid("brand_id")
+      .references(() => beautyBrands.id)
+      .notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     category: beautyCategory("category").notNull(),
     priority: beautyPriority("priority").default("want").notNull(),
     estimatedPrice: money("estimated_price"),
-    storeId: uuid("store_id").references(() => beautyStores.id),
     note: text("note"),
   },
   (t) => [index("beauty_wishlist_household_idx").on(t.householdId)],

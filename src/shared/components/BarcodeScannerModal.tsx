@@ -20,6 +20,14 @@ export default function BarcodeScannerModal({
 }: BarcodeScannerModalProps) {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const scannerId = "reusable-barcode-reader";
+  // Latest callbacks, read when a code is found: the camera starts once per opening, not on every
+  // re-render of the parent (which passes new inline functions each time).
+  const onScanRef = useRef(onScanSuccess);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onScanRef.current = onScanSuccess;
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -41,8 +49,8 @@ export default function BarcodeScannerModal({
             if (scannerRef.current?.isScanning) {
               await scannerRef.current.stop();
             }
-            onScanSuccess(decodedText);
-            onClose();
+            onScanRef.current(decodedText);
+            onCloseRef.current();
           },
           () => {}, // Frame error diabaikan
         );
@@ -59,7 +67,7 @@ export default function BarcodeScannerModal({
           .catch((err) => console.error("Gagal menghentikan scanner:", err));
       }
     };
-  }, [isOpen, onClose, onScanSuccess]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

@@ -20,7 +20,7 @@ import { assetServices, assets } from "@/features/assets/schema";
 import {
   beautyProducts,
   beautyProductUnits,
-  beautyStores,
+  beautyBrands,
   beautyWishlist,
 } from "@/features/beauty/schema";
 import {
@@ -77,11 +77,11 @@ export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
   { name: "finance_pockets", table: financePockets },
   { name: "finance_categories", table: financeCategories },
   { name: "finance_accounts", table: financeAccounts },
-  // beauty / food / life (rows referencing stores, categories, places, recipes and chores come before them)
+  // beauty / food / life (rows referencing brands, categories, places, recipes and chores come before them)
   { name: "beauty_product_units", table: beautyProductUnits },
   { name: "beauty_products", table: beautyProducts },
   { name: "beauty_wishlist", table: beautyWishlist },
-  { name: "beauty_stores", table: beautyStores },
+  { name: "beauty_brands", table: beautyBrands },
   { name: "food_logs", table: foodLogs },
   { name: "food_places", table: foodPlaces },
   { name: "food_meal_plans", table: foodMealPlans },

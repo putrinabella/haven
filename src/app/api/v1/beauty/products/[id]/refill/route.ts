@@ -5,64 +5,26 @@ import {
   beautyProductUnits as u,
 } from "@/features/beauty/schema";
 import {
+  addStock,
   productColumns,
   unitColumns,
 } from "@/features/beauty/server/resources";
-import { closeUnitBody, unitCreate } from "@/features/beauty/validation";
+import { addStockBody, closeUnitBody } from "@/features/beauty/validation";
 import { NotFoundError } from "@/server/errors";
 import { created, defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 import { idParam } from "@/server/validation";
 
-const addUnitBody = unitCreate.omit({ productId: true });
-
+/** "Add stock": `quantity` new units (backups unless `status` is opened). Returns the product and units. */
 export const POST = defineRoute(
   {
     name: "beauty.products.refill",
     auth: "household",
     params: idParam,
-    body: addUnitBody,
+    body: addStockBody,
   },
-  async ({ household, params, body }) => {
-    const [product] = await db
-      .select({
-        id: p.id,
-        defaultPaoMonths: p.defaultPaoMonths,
-        defaultPrice: p.defaultPrice,
-        storeId: p.storeId,
-      })
-      .from(p)
-      .where(and(forHousehold(p, household.householdId), eq(p.id, params.id)));
-
-    if (!product) throw new NotFoundError("Product not found");
-
-    const unitId = crypto.randomUUID();
-    await db.insert(u).values({
-      id: unitId,
-      householdId: household.householdId,
-      createdBy: household.userId,
-      productId: product.id,
-      status: body.status ?? "backup",
-      purchaseDate: body.purchaseDate ?? null,
-      expiryDate: body.expiryDate ?? null,
-      openedDate: body.openedDate ?? null,
-      paoMonths: body.paoMonths ?? product.defaultPaoMonths ?? null,
-      price: body.price ?? product.defaultPrice,
-      storeId: body.storeId ?? product.storeId,
-    });
-
-    const [productOut] = await db
-      .select(productColumns())
-      .from(p)
-      .where(and(forHousehold(p, household.householdId), eq(p.id, product.id)));
-
-    const [unitOut] = await db
-      .select(unitColumns())
-      .from(u)
-      .where(and(forHousehold(u, household.householdId), eq(u.id, unitId)));
-
-    return created({ product: productOut, unit: unitOut });
-  },
+  async ({ household, params, body }) =>
+    created(await addStock(household, params.id, body)),
 );
 
 export const PATCH = defineRoute(

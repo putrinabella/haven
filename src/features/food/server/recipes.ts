@@ -21,6 +21,7 @@ import {
   recipeUpdate,
   suggestionsQuery,
 } from "../validation";
+import { subquery } from "@/server/sql-core";
 
 export const recipeColumns = () => ({
   id: r.id,
@@ -29,7 +30,7 @@ export const recipeColumns = () => ({
   difficulty: r.difficulty,
   instructions: r.instructions,
   photoUrl: r.photoUrl,
-  ingredientCount: sql<number>`(select count(*)::int from ${ing} where ${ing.recipeId} = ${r.id})`,
+  ingredientCount: subquery(sql<number>`(select count(*)::int from ${ing} where ${ing.recipeId} = ${r.id})`),
   createdAt: r.createdAt,
 });
 
