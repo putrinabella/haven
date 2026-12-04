@@ -2,7 +2,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { pushService } from "@/shared/service/push.service";
 
-const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
+// Stray quotes or spaces from a copied .env value make the browser reject the key.
+const VAPID_PUBLIC_KEY = (process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "")
+  .trim()
+  .replace(/^["']|["']$/g, "");
 
 function urlBase64ToUint8Array(base64: string) {
   const padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -34,6 +37,25 @@ function saveToServer(sub: PushSubscription) {
 
 /** Re-saved once per app session (the server limits how often a device is saved). */
 let synced = false;
+
+/**
+ * Why the browser refused to turn push on, in plain words. Unknown errors keep the browser's own text
+ * so the cause can still be found.
+ */
+export function pushErrorMessage(e: unknown): string {
+  const name = (e as { name?: string } | null)?.name ?? "";
+  const msg = (e as { message?: string } | null)?.message ?? String(e);
+  if (
+    /applicationServerKey is not valid/i.test(msg) ||
+    name === "InvalidCharacterError"
+  )
+    return "The server's notification key is invalid. Check NEXT_PUBLIC_VAPID_PUBLIC_KEY.";
+  if (/push service error|push service not available/i.test(msg))
+    return 'This browser couldn\'t reach its push service. In Brave, turn on "Use Google services for push messaging" in settings; otherwise try Chrome.';
+  if (name === "NotAllowedError")
+    return "Notifications are blocked. Allow them in the browser settings, then reload.";
+  return `Couldn't turn on notifications: ${msg}`;
+}
 
 export type PushState =
   "unsupported" | "not-configured" | "needs-install" | "denied" | "off" | "on";

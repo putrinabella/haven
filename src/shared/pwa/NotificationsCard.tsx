@@ -3,7 +3,7 @@ import { t } from "@/shared/i18n";
 import { BellRingingIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
 import { ApiError } from "@/shared/service/apiFetch";
-import { usePush } from "./use-push";
+import { pushErrorMessage, usePush } from "./use-push";
 import ActionButton from "@/shared/components/ActionButton";
 
 const COPY: Record<string, string> = {
@@ -32,9 +32,8 @@ export function NotificationsCard() {
         toast("Notifications turned off on this device");
       } else if (await enable()) toast("Notifications on");
     } catch (e) {
-      toast(
-        e instanceof ApiError ? e.message : "Couldn't change notifications",
-      );
+      console.error("[push]", e);
+      toast(e instanceof ApiError ? e.message : pushErrorMessage(e));
     }
   }
 

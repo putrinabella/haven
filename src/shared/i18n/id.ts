@@ -191,7 +191,6 @@ export const ID: Record<string, string> = {
   "Copy it by hand: long-press the link": "Salin manual: tekan lama pada link",
   "Copy link": "Salin link",
   Cost: "Biaya",
-  "Couldn't change notifications": "Gagal mengubah notifikasi",
   "Couldn't create an invite": "Gagal membuat undangan",
   "Couldn't create the account.": "Gagal mendaftarkan akun.",
   "Couldn't create the household. Try again.":
@@ -531,6 +530,10 @@ export const ID: Record<string, string> = {
     "Tidak ada koneksi. Perubahan belum tersimpan.",
   "No date": "Tanpa tanggal",
   "No device registered yet": "Belum ada perangkat yang terdaftar",
+  "The server's notification key is invalid. Check NEXT_PUBLIC_VAPID_PUBLIC_KEY.":
+    "Kunci notifikasi server tidak valid. Periksa NEXT_PUBLIC_VAPID_PUBLIC_KEY.",
+  'This browser couldn\'t reach its push service. In Brave, turn on "Use Google services for push messaging" in settings; otherwise try Chrome.':
+    'Browser ini tidak bisa menghubungi layanan push-nya. Di Brave, nyalakan "Use Google services for push messaging" di pengaturan; atau coba Chrome.',
   "Couldn't reach this device. Turn notifications off and on again.":
     "Perangkat ini tidak bisa dihubungi. Matikan lalu nyalakan lagi notifikasinya.",
   "No events yet. Anniversaries, birthdays, doctor's visits…":
