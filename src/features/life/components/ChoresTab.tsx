@@ -121,7 +121,7 @@ export function ChoresTab() {
                   type="button"
                   aria-label={t("Done: {name}", { name: c.name })}
                   onClick={() => void done({ chore: c, doneOn: today })}
-                  className="tap grid h-9 w-9 flex-none place-items-center rounded-full bg-sage/60 text-forest"
+                  className="tap grid hit h-9 w-9 flex-none place-items-center rounded-full bg-sage/60 text-forest"
                 >
                   <CheckIcon className="h-4 w-4" weight="bold" />
                 </button>

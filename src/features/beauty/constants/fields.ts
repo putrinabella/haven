@@ -66,9 +66,8 @@ export const wishFields = (stores: Option[]): Field[] => [
   {
     name: "priority",
     label: "Priority",
-    type: "select",
+    type: "chips",
     required: true,
-    half: true,
     options: (Object.keys(PRIORITY) as WishItem["priority"][]).map((p) => ({
       value: p,
       label: PRIORITY[p][0],

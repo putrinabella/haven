@@ -43,7 +43,7 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="tap grid h-9 w-9 place-items-center rounded-full border border-line text-slate"
+        className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line text-slate"
       >
         <DotsThreeIcon className="h-5 w-5" weight="bold" />
       </button>

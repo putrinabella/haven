@@ -186,7 +186,7 @@ export function CalendarScreen() {
             <button
               type="button"
               onClick={() => shift(-1)}
-              className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+              className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
               aria-label={t("Previous month")}
             >
               <CaretLeftIcon className="h-4 w-4" />
@@ -204,7 +204,7 @@ export function CalendarScreen() {
             <button
               type="button"
               onClick={() => shift(1)}
-              className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+              className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
               aria-label={t("Next month")}
             >
               <CaretRightIcon className="h-4 w-4" />

@@ -53,7 +53,7 @@ export const buyFields: Field[] = [
   {
     name: "category",
     label: "Group",
-    type: "select",
+    type: "chips",
     required: true,
     options: BUY_CATEGORIES.map(([value, label]) => ({ value, label })),
   },
@@ -98,11 +98,12 @@ export const noteFields: Field[] = [
   {
     name: "tone",
     label: "Colour",
-    type: "select",
+    type: "chips",
     required: true,
-    options: (Object.keys(NOTE_TONES) as NoteTone[]).map((task) => ({
-      value: task,
-      label: NOTE_TONES[task][0],
+    options: (Object.keys(NOTE_TONES) as NoteTone[]).map((tone) => ({
+      value: tone,
+      label: NOTE_TONES[tone][0],
+      swatch: NOTE_TONES[tone][1],
     })),
   },
   { name: "isPinned", label: "Pin to top", type: "toggle" },
@@ -152,9 +153,8 @@ export const choreFields = (members: Option[]): Field[] => [
   {
     name: "points",
     label: "Weight",
-    type: "select",
+    type: "chips",
     required: true,
-    half: true,
     options: [
       { value: "1", label: "Light (1)" },
       { value: "2", label: "Medium (2)" },

@@ -34,9 +34,8 @@ export const logFields = (raters: RaterLabels): Field[] => [
   {
     name: "kind",
     label: "Type",
-    type: "select",
+    type: "chips",
     required: true,
-    half: true,
     options: KINDS.map(([value, label]) => ({ value, label })),
   },
   { name: "price", label: "Price", type: "money", half: true },
@@ -86,9 +85,8 @@ export const recipeFields: Field[] = [
   {
     name: "difficulty",
     label: "Difficulty",
-    type: "select",
+    type: "chips",
     required: true,
-    half: true,
     options: (Object.keys(DIFFICULTY) as Difficulty[]).map((d) => ({
       value: d,
       label: DIFFICULTY[d][0],

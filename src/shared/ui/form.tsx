@@ -16,7 +16,11 @@ import FormInput, {
 import IconRenderer from "@/shared/components/IconRenderer";
 import type { DeleteFn } from "@/shared/hooks/core/use-base-delete";
 import { Sheet } from "@/shared/layout/Sheet";
-import { ApiError } from "@/shared/service/apiFetch";
+import {
+  ApiError,
+  isOfflineError,
+  OFFLINE_MESSAGE,
+} from "@/shared/service/apiFetch";
 import type { UploadKind } from "@/shared/utils/photo";
 import { t } from "@/shared/i18n";
 import { Stars } from "./kit";
@@ -28,7 +32,12 @@ import { PhotoInput } from "./PhotoInput";
  * the API's field errors next to each input.
  */
 
-export type Option = { value: string; label: string };
+export type Option = {
+  value: string;
+  label: string;
+  /** Chips only: a colour dot shown before the label (note colours). */
+  swatch?: string;
+};
 
 export type Field = {
   name: string;
@@ -186,15 +195,17 @@ export function fromFormValues(fields: Field[], values: Values): Values {
 }
 
 const errorText = (e: unknown) =>
-  e instanceof ApiError
-    ? e.status === 409
-      ? e.message || t("Something with that name already exists.")
-      : e.status === 403
-        ? t("You don't have access to this.")
-        : e.status === 422 || e.status === 400
-          ? t("Check the highlighted fields.")
-          : e.message || t("Couldn't save.")
-    : t("Couldn't save. Try again.");
+  isOfflineError(e)
+    ? t(OFFLINE_MESSAGE)
+    : e instanceof ApiError
+      ? e.status === 409
+        ? e.message || t("Something with that name already exists.")
+        : e.status === 403
+          ? t("You don't have access to this.")
+          : e.status === 422 || e.status === 400
+            ? t("Check the highlighted fields.")
+            : e.message || t("Couldn't save.")
+      : t("Couldn't save. Try again.");
 
 const fieldErrorsOf = (e: unknown): Record<string, string[]> =>
   e instanceof ApiError ? (e.fieldErrors ?? {}) : {};
@@ -333,7 +344,7 @@ function FormBody({
       onSubmit={submit}
       className="grid grid-cols-2 gap-x-3 gap-y-3"
     >
-      {shown.filter((f) => !f.more).map(input)}
+      {pairHalves(shown.filter((f) => !f.more)).map(input)}
       {extras.length > 0 && (
         <button
           type="button"
@@ -348,7 +359,7 @@ function FormBody({
           {t(moreOpen ? "Fewer details" : "More details")}
         </button>
       )}
-      {moreOpen && extras.map(input)}
+      {moreOpen && pairHalves(extras).map(input)}
       {footer && <div className="col-span-2">{footer(values)}</div>}
       {error !== null && (
         <p className="col-span-2 text-sm font-semibold text-terra">
@@ -380,6 +391,23 @@ function FormBody({
       </div>
     </form>
   );
+}
+
+/**
+ * Half-width fields only sit side by side in pairs; one left without a partner (its neighbour is
+ * full width or hidden by `when`) takes the whole row instead of leaving a gap.
+ */
+function pairHalves(list: Field[]): Field[] {
+  const out = list.map((f) => ({ ...f }));
+  for (let i = 0; i < out.length; i++) {
+    if (!out[i].half) continue;
+    if (out[i + 1]?.half) {
+      i++; // this one and the next form a pair
+      continue;
+    }
+    out[i].half = false;
+  }
+  return out;
 }
 
 /** Native inputs go through FormInput; Haven's own pickers get the same frame via FormField. */
@@ -469,7 +497,7 @@ function FieldInput({
           size="lg"
         />
       ) : f.type === "color" ? (
-        <div role="radiogroup" className="flex flex-wrap gap-2">
+        <div role="radiogroup" className="flex flex-wrap gap-3">
           {COLORS.map((c) => (
             <button
               key={c}
@@ -478,7 +506,7 @@ function FieldInput({
               aria-checked={str === c}
               aria-label={c}
               onClick={() => onChange(str === c ? "" : c)}
-              className={`tap h-8 w-8 rounded-full border-4 ${str === c ? "border-ink/40" : "border-ivory"}`}
+              className={`tap h-11 w-11 rounded-full border-4 ${str === c ? "border-ink/40" : "border-ivory"}`}
               style={{ background: c }}
             />
           ))}
@@ -529,8 +557,15 @@ function Chips({
             role="radio"
             aria-checked={on}
             onClick={() => onChange(on && !required ? "" : o.value)}
-            className={`tap rounded-full border px-4 py-2 text-sm font-bold ${on ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
+            className={`tap flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold ${on ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
           >
+            {o.swatch && (
+              <i
+                aria-hidden="true"
+                className="h-4 w-4 rounded-full border border-ink/15"
+                style={{ background: o.swatch }}
+              />
+            )}
             {t(o.label)}
           </button>
         );

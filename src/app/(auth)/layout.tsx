@@ -1,5 +1,8 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- a tiny static SVG logo */
+import { useEffect } from "react";
+import { clearOfflineData } from "@/lib/query/offline";
+import { clearQueryCache } from "@/lib/query/provider";
 import { t } from "@/shared/i18n";
 
 export default function AuthLayout({
@@ -7,6 +10,12 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Signed out (or the session expired): nothing from the last account stays on this device.
+  useEffect(() => {
+    clearQueryCache();
+    void clearOfflineData();
+  }, []);
+
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-ivory px-4 py-10">
       <div className="mb-6 flex flex-col items-center text-center">

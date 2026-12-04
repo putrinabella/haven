@@ -71,7 +71,7 @@ export function InstallCard({ compact }: { compact?: boolean }) {
         <button
           type="button"
           onClick={dismiss}
-          className="tap grid h-8 w-8 flex-none place-items-center rounded-full text-slate"
+          className="tap grid hit h-8 w-8 flex-none place-items-center rounded-full text-slate"
           aria-label={t("Close")}
         >
           <XIcon className="h-4 w-4" />

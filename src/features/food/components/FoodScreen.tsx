@@ -576,7 +576,7 @@ function MealPlanTab() {
           <button
             type="button"
             onClick={() => setWeek(week - 1)}
-            className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+            className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
             aria-label={t("Previous week")}
           >
             <CaretLeftIcon className="h-4 w-4" />
@@ -589,7 +589,7 @@ function MealPlanTab() {
           <button
             type="button"
             onClick={() => setWeek(week + 1)}
-            className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+            className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
             aria-label={t("Next week")}
           >
             <CaretRightIcon className="h-4 w-4" />
@@ -655,7 +655,7 @@ function MealPlanTab() {
                         type="button"
                         onClick={() => clear(day)}
                         aria-label={t("Remove dish")}
-                        className="tap grid h-8 w-8 place-items-center rounded-full text-slate"
+                        className="tap grid hit h-8 w-8 place-items-center rounded-full text-slate"
                       >
                         <XIcon className="h-4 w-4" />
                       </button>

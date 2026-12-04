@@ -3,6 +3,7 @@ import { t } from "@/shared/i18n";
 import { SignOutIcon } from "@phosphor-icons/react";
 import { HouseholdSwitcher } from "@/features/household/components/HouseholdSwitcher";
 import { MembersCard } from "@/features/household/components/MembersCard";
+import { TrashCard } from "@/features/household/components/TrashCard";
 import { useLogout } from "@/shared/hooks/use-logout";
 import { InstallCard } from "@/shared/pwa/InstallCard";
 import { NotificationsCard } from "@/shared/pwa/NotificationsCard";
@@ -50,6 +51,7 @@ export function SettingsScreen() {
 
         <h3 className="pt-3 text-[15px] font-extrabold">{t("Household")}</h3>
         <HouseholdSwitcher />
+        <TrashCard />
 
         <h3 className="pt-3 text-[15px] font-extrabold">{t("Account")}</h3>
         <button

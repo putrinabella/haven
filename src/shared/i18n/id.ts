@@ -3,6 +3,22 @@
  * A missing key falls back to English. `{name}` placeholders must match the English key.
  */
 export const ID: Record<string, string> = {
+  "You're offline, so this wasn't saved. Try again once you're back online.":
+    "Kamu sedang offline, jadi ini belum tersimpan. Coba lagi setelah online.",
+  "You're offline.": "Kamu sedang offline.",
+  "Showing what was last loaded on this phone. Changes can be saved again once you're back online.":
+    "Menampilkan data terakhir yang tersimpan di HP ini. Perubahan bisa disimpan lagi setelah online.",
+  "Not saved on this phone yet. It loads once you're back online.":
+    "Belum tersimpan di HP ini. Akan muncul setelah kamu online.",
+  "Trash emptied: {n} items erased for good":
+    "Sampah dikosongkan: {n} item dihapus permanen",
+  "The trash was already empty": "Sampah sudah kosong",
+  "Empty the trash?": "Kosongkan sampah?",
+  "Everything deleted in this household is erased for good, for both of you. This can't be undone.":
+    "Semua yang sudah dihapus di rumah ini akan hilang permanen, untuk kalian berdua. Tidak bisa dibatalkan.",
+  "Empty trash": "Kosongkan sampah",
+  "Deleted things stay in the trash so they can be brought back. Empty it to erase them for good.":
+    "Yang dihapus masuk sampah dulu supaya bisa dikembalikan. Kosongkan untuk menghapusnya permanen.",
   "Your rating": "Nilaimu",
   "{name}'s rating": "Nilai dari {name}",
   "First rating": "Nilai pertama",

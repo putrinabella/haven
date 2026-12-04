@@ -114,6 +114,12 @@ Toast); each screen is a feature component (`src/features/<feature>/components/`
 desktop Chrome/Edge show an "Install" button in Settings and on Home; on iPhone use Share > Add to Home Screen.
 The service worker only registers in production builds (set `NEXT_PUBLIC_ENABLE_SW_DEV=1` to test it in dev).
 
+**Offline (read-only).** The service worker keeps the app's code and the pages you opened; TanStack Query keeps
+the last-loaded data in localStorage (`src/lib/query/offline.ts`, 3 days). Without signal the app opens with that
+copy and an offline banner; writes are refused at once with a clear message (`apiFetch`). Both copies are wiped
+on sign-out and whenever the login page opens. Test offline behaviour on a production build (`next start`): the
+dev server loads code differently.
+
 **Push notifications** (one-time setup):
 
 ```bash

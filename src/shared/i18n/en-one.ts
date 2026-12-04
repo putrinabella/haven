@@ -5,6 +5,8 @@
 export const EN_ONE: Record<string, string> = {
   "+{n} points": "+{n} point",
   "{n} active accounts": "{n} active account",
+  "Trash emptied: {n} items erased for good":
+    "Trash emptied: {n} item erased for good",
   "Estimated total ({n} items)": "Estimated total ({n} item)",
   "every {n} days": "every day",
   "Every {n} months · last": "Every month · last",

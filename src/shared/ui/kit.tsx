@@ -8,6 +8,7 @@ import {
   StarIcon,
 } from "@phosphor-icons/react";
 import { inputClass } from "@/shared/components/FormInput";
+import { isOfflineError, OFFLINE_MESSAGE } from "@/shared/service/apiFetch";
 import ActionButton from "@/shared/components/ActionButton";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { IndicatorEmpty } from "@/shared/components/IndicatorEmptyData";
@@ -162,7 +163,7 @@ export function QuickAdd({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const submit = async (e: FormEvent) => {
@@ -170,12 +171,16 @@ export function QuickAdd({
     const value = text.trim();
     if (!value || busy) return;
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await onAdd(value);
       setText("");
-    } catch {
-      setFailed(true);
+    } catch (err) {
+      setFailed(
+        isOfflineError(err)
+          ? t(OFFLINE_MESSAGE)
+          : t("Couldn't save. Try again."),
+      );
     } finally {
       setBusy(false);
       // Stay in the box so several items can be added in a row.
@@ -214,7 +219,7 @@ export function QuickAdd({
       </div>
       {failed && (
         <p role="alert" className="mt-1.5 text-sm font-semibold text-terra">
-          {t("Couldn't save. Try again.")}
+          {failed}
         </p>
       )}
     </form>
@@ -322,6 +327,8 @@ export function QueryView<T>({
     isLoading: boolean;
     isError: boolean;
     refetch: () => unknown;
+    /** "paused": waiting for the network (offline). */
+    fetchStatus?: string;
   };
   empty?: ReactNode;
   isEmpty?: (d: T) => boolean;
@@ -329,6 +336,13 @@ export function QueryView<T>({
   children: (data: T) => ReactNode;
 }) {
   if (query.isLoading) return <Loading rows={rows} />;
+  // Offline and never loaded on this device: not an error, it loads once the connection is back.
+  if (query.data === undefined && query.fetchStatus === "paused")
+    return (
+      <Empty>
+        {t("Not saved on this phone yet. It loads once you're back online.")}
+      </Empty>
+    );
   if (query.isError || query.data === undefined)
     return <IndicatorError onRetry={() => void query.refetch()} />;
   const blank =

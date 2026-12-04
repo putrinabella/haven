@@ -403,7 +403,7 @@ function Control({
           onClick={() => setReveal((r) => !r)}
           aria-label={tx(reveal ? "Hide password" : "Show password")}
           aria-pressed={reveal}
-          className="tap absolute inset-y-0 right-1.5 my-auto grid h-8 w-8 place-items-center rounded-full text-slate hover:text-ink"
+          className="tap absolute inset-y-0 right-1.5 my-auto grid hit h-8 w-8 place-items-center rounded-full text-slate hover:text-ink"
         >
           {reveal ? <EyeSlashIcon size={18} /> : <EyeIcon size={18} />}
         </button>

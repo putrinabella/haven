@@ -44,7 +44,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             <button
               type="button"
               onClick={onClose}
-              className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+              className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
               aria-label={t("Close")}
             >
               <XIcon className="h-4 w-4" />

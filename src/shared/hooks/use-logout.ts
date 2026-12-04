@@ -3,6 +3,8 @@
 import { t } from "@/shared/i18n";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
+import { clearOfflineData } from "@/lib/query/offline";
+import { clearQueryCache } from "@/lib/query/provider";
 import { confirmAlert } from "@/shared/utils/showAlert";
 
 export function useLogout() {
@@ -18,6 +20,9 @@ export function useLogout() {
     if (!confirmed) return;
 
     await authClient.signOut();
+    // The offline copy is private household data: never leave it behind on the device.
+    clearQueryCache();
+    await clearOfflineData();
     router.push("/login");
     router.refresh();
   };

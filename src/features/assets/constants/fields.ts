@@ -64,10 +64,9 @@ export const serviceFields = (
   {
     name: "kind",
     label: "Type",
-    type: "select",
+    type: "chips",
     required: true,
     options: SERVICE_KINDS,
-    half: true,
   },
   {
     name: "servicedOn",

@@ -1,6 +1,12 @@
-/* Haven service worker: install/offline fallback + Web Push. Kept small on purpose:
-   API data is never cached here (it is private and changes often); TanStack Query handles that. */
-const VERSION = "haven-v1";
+/* Haven service worker: offline app shell + Web Push. Kept small on purpose:
+   API data is never cached here (TanStack Query keeps the last-loaded lists in localStorage instead).
+   Offline, the app opens from the pages and code cached below and shows that saved data read-only. */
+const VERSION = "haven-v2";
+/* Pages you opened (one copy per path), so the installed app still opens without signal.
+   Wiped on sign-out together with the saved lists (src/lib/query/offline.ts uses the same name). */
+const PAGES = "haven-pages";
+/* The app's JavaScript, CSS and fonts. Their file names change with every release, so they never go stale. */
+const ASSETS = "haven-assets";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon.svg", "/icons/icon-192.png", "/icons/badge-96.png"];
 
@@ -12,16 +18,59 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(keys.filter((k) => ![VERSION, PAGES, ASSETS].includes(k)).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
-// Pages: network first, offline page when there is no network. Everything else goes straight to the network.
 self.addEventListener("fetch", (event) => {
   const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  // App code: cache first (hashed file names), filled as it is used.
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(req).then(
+        (hit) =>
+          hit ||
+          fetch(req).then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(ASSETS).then((c) => c.put(req, copy));
+            }
+            return res;
+          }),
+      ),
+    );
+    return;
+  }
+
   if (req.mode !== "navigate") return;
-  event.respondWith(fetch(req).catch(() => caches.match(OFFLINE_URL)));
+  // Pages: network first. A good answer is kept (by path: ?tab= is read in the page itself);
+  // redirects (signed out) are never kept. Offline: the saved page, else Home, else the offline page.
+  const key = url.origin + url.pathname;
+  event.respondWith(
+    fetch(req)
+      .then((res) => {
+        if (res.ok && !res.redirected && res.type === "basic") {
+          const copy = res.clone();
+          caches.open(PAGES).then((c) => c.put(key, copy));
+        }
+        return res;
+      })
+      .catch(async () => {
+        const pages = await caches.open(PAGES);
+        return (
+          (await pages.match(key)) ||
+          (await pages.match(url.origin + "/")) ||
+          (await caches.match(OFFLINE_URL))
+        );
+      }),
+  );
 });
 
 self.addEventListener("push", (event) => {

@@ -10,6 +10,7 @@ import {
   PlantIcon,
 } from "@phosphor-icons/react";
 import { useFirstName, useReminders } from "@/shared/hooks/use-session";
+import { OfflineBanner } from "./OfflineBanner";
 import { HouseholdGate } from "./HouseholdGate";
 import {
   MAIN_TABS,
@@ -52,6 +53,7 @@ export function AppShell({
             paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 120px)",
           }}
         >
+          <OfflineBanner />
           <HouseholdGate onboarding={onboarding}>{children}</HouseholdGate>
         </main>
       </div>

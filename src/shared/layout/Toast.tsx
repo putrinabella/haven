@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 
-import { ApiError } from "@/shared/service/apiFetch";
+import { ApiError, isOfflineError } from "@/shared/service/apiFetch";
 
 export interface ToastAction {
   label: string;
@@ -79,6 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 /** What to tell the user about a failed write; null for errors that are not ours to explain. */
 function failureMessage(reason: unknown): string | null {
+  if (isOfflineError(reason)) return (reason as ApiError).message;
   if (reason instanceof ApiError)
     return reason.status >= 500
       ? t("Couldn't save. Try again in a moment.")

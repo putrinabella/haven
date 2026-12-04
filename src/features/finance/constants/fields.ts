@@ -30,10 +30,9 @@ export const accountFields: Field[] = [
   {
     name: "type",
     label: "Type",
-    type: "select",
+    type: "chips",
     required: true,
     options: ACCOUNT_TYPES,
-    half: true,
   },
   {
     name: "openingBalance",
@@ -69,7 +68,7 @@ export const categoryFields: Field[] = [
   {
     name: "type",
     label: "Type",
-    type: "select",
+    type: "chips",
     required: true,
     options: [
       { value: "expense", label: "Expense" },
@@ -256,7 +255,7 @@ export const billFields = (l: Lookups): Field[] => [
   {
     name: "responsibleUserId",
     label: "Who pays",
-    type: "select",
+    type: "chips",
     options: l.members,
   },
   {
@@ -324,18 +323,16 @@ export const incomeFields = (l: Lookups): Field[] => [
   {
     name: "kind",
     label: "Type",
-    type: "select",
+    type: "chips",
     required: true,
     options: INCOME_KINDS,
-    half: true,
   },
   {
     name: "receiverUserId",
     label: "Received by",
-    type: "select",
+    type: "chips",
     required: true,
     options: l.members,
-    half: true,
   },
   {
     name: "amount",
