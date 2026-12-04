@@ -40,8 +40,14 @@ export function NotificationsCard() {
 
   async function sendTest() {
     try {
-      const { sent } = await test();
-      toast(sent ? "Test notification sent" : "No device registered yet");
+      const { devices, sent } = await test();
+      toast(
+        sent
+          ? "Test notification sent"
+          : devices
+            ? "Couldn't reach this device. Turn notifications off and on again."
+            : "No device registered yet",
+      );
     } catch (e) {
       toast(
         e instanceof ApiError ? e.message : "Couldn't send a test notification",

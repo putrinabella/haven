@@ -10,5 +10,9 @@ export const pushService = {
   unsubscribe: (endpoint: string) =>
     resourceClient.send("DELETE", "/push/subscriptions", { endpoint }),
   /** Sends a test notification to every device of this account. */
-  test: () => resourceClient.send<{ sent: number }>("POST", "/push/test"),
+  test: () =>
+    resourceClient.send<{ devices: number; sent: number }>(
+      "POST",
+      "/push/test",
+    ),
 };

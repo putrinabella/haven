@@ -531,6 +531,8 @@ export const ID: Record<string, string> = {
     "Tidak ada koneksi. Perubahan belum tersimpan.",
   "No date": "Tanpa tanggal",
   "No device registered yet": "Belum ada perangkat yang terdaftar",
+  "Couldn't reach this device. Turn notifications off and on again.":
+    "Perangkat ini tidak bisa dihubungi. Matikan lalu nyalakan lagi notifikasinya.",
   "No events yet. Anniversaries, birthdays, doctor's visits…":
     "Belum ada acara. Anniversary, ulang tahun, kontrol dokter…",
   "No events.": "Tidak ada acara.",

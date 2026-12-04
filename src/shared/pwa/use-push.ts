@@ -10,6 +10,31 @@ function urlBase64ToUint8Array(base64: string) {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
 
+/** Whether a browser subscription was made with this server's current key (keys can be regenerated). */
+function sameKey(sub: PushSubscription) {
+  const key = sub.options?.applicationServerKey;
+  if (!key) return true; // not exposed by this browser: assume it matches
+  const a = new Uint8Array(key);
+  const b = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+/** Saves (or refreshes) this device on the server. The server upserts by endpoint, so repeating is safe. */
+function saveToServer(sub: PushSubscription) {
+  const json = sub.toJSON() as {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+  };
+  return pushService.subscribe({
+    endpoint: json.endpoint,
+    keys: json.keys,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+  });
+}
+
+/** Re-saved once per app session (the server limits how often a device is saved). */
+let synced = false;
+
 export type PushState =
   "unsupported" | "not-configured" | "needs-install" | "denied" | "off" | "on";
 
@@ -26,7 +51,21 @@ async function detectPushState(): Promise<PushState> {
   if (!VAPID_PUBLIC_KEY) return "not-configured";
   if (Notification.permission === "denied") return "denied";
   const reg = await navigator.serviceWorker.getRegistration("/");
-  return (await reg?.pushManager.getSubscription()) ? "on" : "off";
+  const sub = await reg?.pushManager.getSubscription();
+  // Made with an old key: the push service would refuse our messages, so it counts as off.
+  if (!sub || !sameKey(sub)) return "off";
+  // The browser has it, but saving it may have failed before (offline, server not set up yet): save it
+  // again so "on" really means the server can reach this device. If that fails, show "off": switching it
+  // on then shows the reason.
+  if (!synced) {
+    try {
+      await saveToServer(sub);
+      synced = true;
+    } catch {
+      return "off";
+    }
+  }
+  return "on";
 }
 
 /**
@@ -62,21 +101,17 @@ export function usePush() {
           updateViaCache: "none",
         }));
       await navigator.serviceWorker.ready;
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-        }));
-      const json = sub.toJSON() as {
-        endpoint: string;
-        keys: { p256dh: string; auth: string };
-      };
-      await pushService.subscribe({
-        endpoint: json.endpoint,
-        keys: json.keys,
-        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && !sameKey(sub)) {
+        await sub.unsubscribe();
+        sub = null;
+      }
+      sub ??= await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
       });
+      await saveToServer(sub);
+      synced = true;
       setState("on");
       return true;
     } finally {
