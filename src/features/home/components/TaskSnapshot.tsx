@@ -25,13 +25,13 @@ export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
     return (
       <Link
         href="/life"
-        className="tap hv-card block p-4 text-center text-sm text-slate"
+        className="tap hv-card mt-3 block p-4 text-center text-sm text-slate"
       >
         {t("No open tasks. Add one in Life")}
       </Link>
     );
   return (
-    <div className="hv-card p-2">
+    <div className="hv-card mt-3 p-2">
       {tasks.map((task) => (
         <div
           key={task.id}

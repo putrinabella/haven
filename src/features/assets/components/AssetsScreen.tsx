@@ -81,15 +81,10 @@ export function AssetsScreen() {
   return (
     <div className="fade-in">
       <SubTabs section="/assets" />
-      <button
-        type="button"
-        onClick={() => setScan(true)}
-        className="tap mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surf px-4 py-2 text-sm font-bold text-forest"
-      >
-        <ScanIcon className="h-4 w-4" /> {t("Scan label")}
-      </button>
       <TabBoundary key={tab}>
-        {tab === "list" && <AssetList onOpen={setOpenId} />}
+        {tab === "list" && (
+          <AssetList onOpen={setOpenId} onScan={() => setScan(true)} />
+        )}
         {tab === "svc" && <ServiceTab onOpen={setOpenId} />}
         {tab === "warr" && <WarrantyTab onOpen={setOpenId} />}
         {tab === "label" && <LabelsTab />}
@@ -146,7 +141,14 @@ function AssetCard({ a, onOpen }: { a: Asset; onOpen: (id: string) => void }) {
   );
 }
 
-function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
+function AssetList({
+  onOpen,
+  onScan,
+}: {
+  onOpen: (id: string) => void;
+  /** Scan a printed QR label to open its asset (same place as Scan in Beauty). */
+  onScan: () => void;
+}) {
   const { today, tz } = useToday();
   const assets = useAssetsAll();
   const form = useAssetsForm();
@@ -154,7 +156,17 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
   const [cat, setCat] = useState("");
   return (
     <>
-      <AddBar label="Add an asset" onClick={() => ed.create()} />
+      <AddBar label="Add an asset" onClick={() => ed.create()}>
+        <ActionButton
+          variant="soft"
+          size="lg"
+          icon={ScanIcon}
+          onClick={onScan}
+          aria-label={t("Scan label")}
+        >
+          {t("Scan")}
+        </ActionButton>
+      </AddBar>
       <QueryView
         query={assets}
         isEmpty={(d) => !d.items.length}

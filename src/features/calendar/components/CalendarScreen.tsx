@@ -2,7 +2,13 @@
 import { dateLocale, t } from "@/shared/i18n";
 import { useState } from "react";
 import Link from "next/link";
-import { CaretLeftIcon, CaretRightIcon, PlusIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  FunnelSimpleIcon,
+  PlusIcon,
+} from "@phosphor-icons/react";
 import { eventFields } from "@/features/life/constants/fields";
 import { useEventsForm } from "@/features/life/events/hooks/useEventsForm";
 import { PHASES } from "@/features/cycle/constants/copy";
@@ -141,6 +147,8 @@ export function CalendarScreen() {
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState(today);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [showFilters, setShowFilters] = useState(false);
+  const hiddenCount = GROUPS.filter((g) => hidden[g.key]).length;
   const [adding, setAdding] = useState(false);
   const events = useEventsForm();
 
@@ -179,7 +187,7 @@ export function CalendarScreen() {
   };
 
   return (
-    <div className="fade-in lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+    <div className="fade-in lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-x-6">
       <div>
         <div className="hv-card p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -267,57 +275,9 @@ export function CalendarScreen() {
               );
             })}
           </div>
-          {/* Key for the day cells; the dot colours are the chips below. */}
-          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate">
-            <span className="flex items-center gap-1">
-              <i className="h-3 w-3 rounded-full ring-2 ring-forest" />
-              {t("Today")}
-            </span>
-            <span className="flex items-center gap-1">
-              <i className="h-3 w-3 rounded-full bg-forest" />
-              {t("Selected")}
-            </span>
-            <span className="flex items-center gap-1">
-              <i className="h-3 w-3 rounded-full bg-blush" /> {t("Period")}
-            </span>
-            <span className="flex items-center gap-1">
-              <i className="h-3 w-3 rounded-full border border-dashed border-terra/60 bg-blush" />
-              {t("Expected period")}
-            </span>
-            <span className="flex items-center gap-1">
-              <i
-                className="h-3 w-3 rounded-full"
-                style={{ background: "var(--color-mint)" }}
-              />{" "}
-              {t("Fertile window")}
-            </span>
-          </div>
-        </div>
-        <p className="mt-3 text-xs font-bold text-slate">
-          {t("Dots on the calendar · tap to hide or show")}
-        </p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {GROUPS.map((g) => (
-            <button
-              key={g.key}
-              type="button"
-              aria-pressed={!hidden[g.key]}
-              onClick={() => setHidden({ ...hidden, [g.key]: !hidden[g.key] })}
-              className={`tap flex flex-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${hidden[g.key] ? "border-line bg-surf text-slate/60 line-through" : "border-line bg-surf text-ink"}`}
-            >
-              <i
-                className="h-2.5 w-2.5 rounded-full"
-                style={{
-                  background: hidden[g.key] ? "var(--color-line)" : g.color,
-                }}
-              />
-              {t(g.label)}
-            </button>
-          ))}
         </div>
       </div>
-
-      <div className="mt-4 lg:mt-0">
+      <div className="mt-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-0">
         <div className="mb-2.5 flex items-center justify-between">
           <h2 className="text-base font-extrabold">
             {selected === today
@@ -433,6 +393,76 @@ export function CalendarScreen() {
           });
         }}
       />
+      {/* Filters and the key: folded away so the day's agenda sits right under the month. */}
+      <div className="mt-4 lg:col-start-1 lg:row-start-2">
+        <button
+          type="button"
+          onClick={() => setShowFilters((v) => !v)}
+          aria-expanded={showFilters}
+          className="tap inline-flex items-center gap-1.5 rounded-full border border-line bg-surf px-3.5 py-2 text-xs font-bold text-forest"
+        >
+          <FunnelSimpleIcon className="h-4 w-4" />
+          {hiddenCount
+            ? t("Filter · {n} hidden", { n: hiddenCount })
+            : t("Filter")}
+          <CaretDownIcon
+            className={`h-3.5 w-3.5 transition-transform ${showFilters ? "rotate-180" : ""}`}
+          />
+        </button>
+        {showFilters && (
+          <div className="hv-card mt-2 p-4">
+            {/* Key for the day cells. */}
+            <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs text-slate">
+              <span className="flex items-center gap-1">
+                <i className="h-3 w-3 rounded-full ring-2 ring-forest" />
+                {t("Today")}
+              </span>
+              <span className="flex items-center gap-1">
+                <i className="h-3 w-3 rounded-full bg-forest" />
+                {t("Selected")}
+              </span>
+              <span className="flex items-center gap-1">
+                <i className="h-3 w-3 rounded-full bg-blush" /> {t("Period")}
+              </span>
+              <span className="flex items-center gap-1">
+                <i className="h-3 w-3 rounded-full border border-dashed border-terra/60 bg-blush" />
+                {t("Expected period")}
+              </span>
+              <span className="flex items-center gap-1">
+                <i
+                  className="h-3 w-3 rounded-full"
+                  style={{ background: "var(--color-mint)" }}
+                />{" "}
+                {t("Fertile window")}
+              </span>
+            </div>
+            <p className="mt-3 text-xs font-bold text-slate">
+              {t("Dots on the calendar · tap to hide or show")}
+            </p>
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {GROUPS.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  aria-pressed={!hidden[g.key]}
+                  onClick={() =>
+                    setHidden({ ...hidden, [g.key]: !hidden[g.key] })
+                  }
+                  className={`tap flex flex-none items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${hidden[g.key] ? "border-line bg-surf text-slate/60 line-through" : "border-line bg-surf text-ink"}`}
+                >
+                  <i
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{
+                      background: hidden[g.key] ? "var(--color-line)" : g.color,
+                    }}
+                  />
+                  {t(g.label)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

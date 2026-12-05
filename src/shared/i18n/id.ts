@@ -1176,4 +1176,12 @@ export const ID: Record<string, string> = {
   "A price is needed to record the expense": "Perlu harga untuk mencatat pengeluaran",
   "The same barcode is in the list twice": "Barcode yang sama ada dua kali di daftar",
   "Nothing to add": "Tidak ada yang ditambahkan",
+  "Stock": "Stok",
+  "Plan": "Rencana",
+  "Filter": "Filter",
+  "Filter · {n} hidden": "Filter · {n} disembunyikan",
+  "No tasks yet. Add one above.": "Belum ada tugas. Tambahkan di atas.",
+  "Add something to buy": "Tambah barang untuk dibeli",
+  "Settings sections": "Bagian pengaturan",
+  "Backup": "Cadangan",
 };

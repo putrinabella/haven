@@ -159,6 +159,10 @@ body {
   .hs::-webkit-scrollbar {
     display: none;
   }
+  /* Suggestion lists (<datalist>): Chrome adds a dropdown arrow that looks like a <select>. */
+  input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
   .fade-in {
     animation: haven-fade 0.25s ease;
   }

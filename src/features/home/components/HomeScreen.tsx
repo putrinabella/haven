@@ -49,27 +49,11 @@ export function HomeScreen() {
 
   return (
     <div className="fade-in lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      {/* What needs doing today comes first; the rest is for browsing. */}
       <div>
         <Safe>
           <Hero data={data} />
         </Safe>
-        <Shortcuts />
-        <Safe>
-          <CycleMini cycle={data.cycle} />
-        </Safe>
-        <Safe>
-          <DinnerMini dinner={data.dinner} />
-        </Safe>
-        <Safe>
-          <BillsMini bills={data.bills} />
-        </Safe>
-        <Safe>
-          <MoneyMini data={data} />
-        </Safe>
-        {/* Below the daily cards: useful once, not every morning. */}
-        <InstallCard compact />
-      </div>
-      <div>
         <Section
           title="Today’s Snapshot"
           action={
@@ -78,11 +62,29 @@ export function HomeScreen() {
             </Link>
           }
         />
+        {/* Each card spaces itself from the one above; the first sits right under the heading. */}
+        <div className="[&>*:first-child]:mt-0">
+          <Safe>
+            <BillsMini bills={data.bills} />
+          </Safe>
+          <Safe>
+            <TaskSnapshot tasks={data.tasks} />
+          </Safe>
+          <Safe>
+            <CycleMini cycle={data.cycle} />
+          </Safe>
+          <Safe>
+            <BeautyMini beauty={data.beauty} />
+          </Safe>
+        </div>
+      </div>
+      <div>
+        <Shortcuts />
         <Safe>
-          <TaskSnapshot tasks={data.tasks} />
+          <DinnerMini dinner={data.dinner} />
         </Safe>
         <Safe>
-          <BeautyMini beauty={data.beauty} />
+          <MoneyMini data={data} />
         </Safe>
         <Section
           title="Recent Activity"
@@ -95,6 +97,8 @@ export function HomeScreen() {
         <Safe>
           <Activity items={data.activity} />
         </Safe>
+        {/* Useful once, not every morning. */}
+        <InstallCard compact />
       </div>
     </div>
   );
@@ -431,7 +435,15 @@ function BillsMini({ bills }: { bills: HomeData["bills"] }) {
       href="/finance?tab=bills"
       className="tap hv-card mt-3 block w-full p-4 text-left"
       style={
-        urgent ? { background: "#FDF4F0", borderColor: "#F0C9BC" } : undefined
+        urgent
+          ? {
+              // Theme colours, so the warning tint also works in dark mode.
+              background:
+                "color-mix(in srgb, var(--color-blush) 55%, var(--color-surf))",
+              borderColor:
+                "color-mix(in srgb, var(--color-terra) 40%, var(--color-line))",
+            }
+          : undefined
       }
     >
       <div className="mb-1 flex items-center justify-between">

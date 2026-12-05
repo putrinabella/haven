@@ -81,7 +81,10 @@ export function OverviewTab() {
                 <p className="mt-2 text-xs font-semibold text-slate">
                   {t("Expense")}
                 </p>
-                <p className="text-lg font-extrabold text-terra">
+                {/* Red only when it is a warning: spending more than came in, or a budget is over. */}
+                <p
+                  className={`text-lg font-extrabold ${Number(s.totals.expense) > Number(s.totals.income) || s.budgets.some((b) => b.level === "over") ? "text-terra" : ""}`}
+                >
                   {formatMoney(s.totals.expense)}
                 </p>
               </div>

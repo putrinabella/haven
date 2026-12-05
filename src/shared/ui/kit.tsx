@@ -145,7 +145,7 @@ export function AddBar({
 }
 
 /**
- * Type and press Enter to add: the fast path for lists (to-do, buy list). The sliders button opens the
+ * Type and tap + (or the keyboard's return key) to add: the fast path for lists (to-do, buy list). The sliders button opens the
  * full form, carrying over what was typed, for extras like a due date or price.
  */
 export function QuickAdd({
@@ -197,7 +197,8 @@ export function QuickAdd({
           onChange={(e) => setText(e.target.value)}
           aria-label={t(label)}
           placeholder={t(placeholder)}
-          enterKeyHint="done"
+          // Return adds and keeps the keyboard up for the next item.
+          enterKeyHint="enter"
           maxLength={200}
           className={`${inputClass} min-w-0 flex-1 py-3 text-base`}
         />

@@ -112,14 +112,11 @@ function Todos() {
     <>
       <QuickAdd
         label="Add a task"
-        placeholder="Add a task, then press Enter"
+        placeholder="Add a task"
         onAdd={(title) => form.create({ title, priority: "medium" })}
         onDetails={(title) => ed.create(title ? { title } : undefined)}
       />
-      <QueryView
-        query={tasks}
-        empty="No tasks yet. Type one above and press Enter."
-      >
+      <QueryView query={tasks} empty="No tasks yet. Add one above.">
         {(rows) => {
           const open = rows.filter((task) => !task.completedAt);
           const done = rows.filter((task) => task.completedAt);
@@ -242,7 +239,7 @@ function BuyList() {
     <>
       <QuickAdd
         label="Add to the buy list"
-        placeholder="Add an item, then press Enter"
+        placeholder="Add something to buy"
         onAdd={(name) => form.create({ name, category: "groceries" })}
         onDetails={(name) => ed.create(name ? { name } : undefined)}
       />
