@@ -1,6 +1,6 @@
 "use client";
 import { dateLocale, t } from "@/shared/i18n";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   CaretDownIcon,
@@ -179,7 +179,17 @@ export function CalendarScreen() {
     (i) => i.layer !== "cycle",
   );
   const selCycle = cycleOf(selected);
+  // For an empty day: the next few things after it this month, so the list is never a dead end.
+  const upcoming = items
+    .filter((i) => i.layer !== "cycle" && i.date > selected)
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 3);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
+  const goToday = () => {
+    setOffset(0);
+    setSelected(today);
+  };
   const shift = (n: number) => {
     setOffset(offset + n);
     const d = new Date(base.getFullYear(), base.getMonth() + offset + n, 1);
@@ -201,7 +211,7 @@ export function CalendarScreen() {
             </button>
             <button
               type="button"
-              onClick={() => (setOffset(0), setSelected(today))}
+              onClick={goToday}
               className="text-base font-extrabold"
             >
               {first.toLocaleDateString(dateLocale(), {
@@ -223,8 +233,24 @@ export function CalendarScreen() {
               <span key={w}>{w}</span>
             ))}
           </div>
+          {/* Swipe sideways on the days to change month, like a paper calendar. */}
           <div
-            className={`mt-1 grid grid-cols-7 gap-1 ${cal.isFetching && !cal.data ? "animate-pulse" : ""}`}
+            className={`mt-1 grid touch-pan-y grid-cols-7 gap-1 ${cal.isFetching && !cal.data ? "animate-pulse" : ""}`}
+            onTouchStart={(e) => {
+              touchStart.current = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            }}
+            onTouchEnd={(e) => {
+              const start = touchStart.current;
+              touchStart.current = null;
+              if (!start) return;
+              const dx = e.changedTouches[0].clientX - start.x;
+              const dy = e.changedTouches[0].clientY - start.y;
+              if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5)
+                shift(dx < 0 ? 1 : -1);
+            }}
           >
             {cells.map((day, i) => {
               if (!day) return <span key={`x${i}`} />;
@@ -278,26 +304,37 @@ export function CalendarScreen() {
         </div>
       </div>
       <div className="mt-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:mt-0">
-        <div className="mb-2.5 flex items-center justify-between">
-          <h2 className="text-base font-extrabold">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <h2 className="min-w-0 truncate text-base font-extrabold">
             {selected === today
               ? t("Today")
               : new Date(`${selected}T00:00:00`).toLocaleDateString(
                   dateLocale(),
                   {
-                    weekday: "long",
+                    weekday: "short",
                     day: "numeric",
-                    month: "long",
+                    month: "short",
                   },
                 )}
           </h2>
-          <button
-            type="button"
-            onClick={() => setAdding(true)}
-            className="tap inline-flex items-center gap-1 text-xs font-bold text-forest"
-          >
-            <PlusIcon className="h-3.5 w-3.5" weight="bold" /> {t("Event")}
-          </button>
+          <div className="flex flex-none items-center gap-2">
+            {selected !== today && (
+              <button
+                type="button"
+                onClick={goToday}
+                className="tap rounded-full border border-line bg-surf px-3 py-1.5 text-xs font-bold text-slate"
+              >
+                {t("Back to today")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3 py-1.5 text-xs font-bold text-white"
+            >
+              <PlusIcon className="h-3.5 w-3.5" weight="bold" /> {t("Event")}
+            </button>
+          </div>
         </div>
         {selCycle?.phase && (
           <div
@@ -369,9 +406,46 @@ export function CalendarScreen() {
                 })}
               </div>
             ) : (
-              <p className="py-8 text-center text-sm text-slate">
-                {t("Nothing on this day.")}
-              </p>
+              <div>
+                <p className="hv-card p-4 text-center text-sm text-slate">
+                  {t("Nothing on this day.")}
+                </p>
+                {upcoming.length > 0 && (
+                  <>
+                    <h3 className="mt-4 mb-2 text-sm font-extrabold">
+                      {t("Coming up")}
+                    </h3>
+                    <div className="hv-card divide-y divide-line">
+                      {upcoming.map((i, k) => (
+                        <button
+                          key={`${i.layer}${i.id}${k}`}
+                          type="button"
+                          onClick={() => setSelected(i.date)}
+                          className="tap flex w-full items-center gap-3 p-3.5 text-left"
+                        >
+                          <i
+                            className="h-2.5 w-2.5 flex-none rounded-full"
+                            style={{ background: colorOf(i.layer) }}
+                          />
+                          <b className="min-w-0 flex-1 truncate text-sm">
+                            {describe(i).title}
+                          </b>
+                          <span className="flex-none text-xs text-slate">
+                            {new Date(`${i.date}T00:00:00`).toLocaleDateString(
+                              dateLocale(),
+                              {
+                                weekday: "short",
+                                day: "numeric",
+                                month: "short",
+                              },
+                            )}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             )
           }
         </QueryView>

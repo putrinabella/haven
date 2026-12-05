@@ -1,7 +1,7 @@
 "use client";
 import { t } from "@/shared/i18n";
 import Link from "next/link";
-import { CheckIcon } from "@phosphor-icons/react";
+import { CheckIcon, PlusIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
 import { formatDay } from "@/shared/utils/format";
 import { useDashboardCompleteTask } from "../dashboard/hooks/useDashboardCompleteTask";
@@ -18,25 +18,26 @@ const PRIORITY_LABEL: Record<string, string> = {
   low: "Relaxed",
 };
 
-export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
+/** Open tasks as rows of the Today panel, each with a tick-off circle. */
+export function TaskRows({ tasks }: { tasks: HomeData["tasks"] }) {
   const complete = useDashboardCompleteTask();
   const toast = useToast();
   if (!tasks.length)
     return (
       <Link
         href="/life"
-        className="tap hv-card mt-3 block p-4 text-center text-sm text-slate"
+        className="tap flex items-center gap-3 px-4 py-3 text-sm text-slate"
       >
+        <span className="grid h-6 w-6 flex-none place-items-center rounded-full border border-dashed border-line">
+          <PlusIcon className="h-3.5 w-3.5" />
+        </span>
         {t("No open tasks. Add one in Life")}
       </Link>
     );
   return (
-    <div className="hv-card mt-3 p-2">
+    <>
       {tasks.map((task) => (
-        <div
-          key={task.id}
-          className="flex items-center gap-3 rounded-2xl p-2.5"
-        >
+        <div key={task.id} className="flex items-center gap-3 px-4 py-3">
           <button
             type="button"
             className="ck tap"
@@ -67,6 +68,6 @@ export function TaskSnapshot({ tasks }: { tasks: HomeData["tasks"] }) {
           </span>
         </div>
       ))}
-    </div>
+    </>
   );
 }
