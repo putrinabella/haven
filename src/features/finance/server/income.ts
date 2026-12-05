@@ -51,6 +51,7 @@ export const incomePlans = defineCrud({
   name: "finance.incomePlans",
   label: "Income plan",
   table: ip,
+  trash: { title: () => ip.name, amount: () => ip.amount },
   columns: incomeColumns,
   create: incomePlanCreate,
   update: incomePlanUpdate,

@@ -33,6 +33,13 @@ Pure logic lives in `*-core.ts` files with no framework imports so it can be tes
   children-before-parents using the registry in `src/server/purge-core.ts`. A row still referenced by a live row
   (FK 23503) is reported as `blocked`, never forced.
 - Adding a feature table: add it to the purge registry, otherwise its trash is never purged (a test covers ordering).
+- Trash page (Settings → Trash): `GET /api/v1/trash` lists every undoable collection's soft-deleted rows the member
+  may see, newest first (registry `TRASH` in `src/server/trash.ts`; each resource sets `trash.title` in `defineCrud`).
+  `POST /trash/restore { path, id }` brings one back at any age (any member); the Undo toast's `POST /restore` stays
+  limited to 15 minutes. `POST /trash/purge { path, id }` erases one for good (owner): 404 when it is not in the
+  trash, 409 while a live row still uses it; `purgeDependents` removes what its delete took along (bill payments,
+  income receipts). Emptying the whole trash in the app asks five sums in a row first (`trash-gate-core.ts`).
+- Adding an undoable collection: add it to `UNDOABLE`, to `TRASH`, and give its `defineCrud` a `trash.title`.
 
 ## Identity and household tables
 
@@ -60,6 +67,8 @@ auth schema, which Neon manages).
 | `GET/POST /households/{id}/invites`, `DELETE .../{inviteId}` | admin+ |
 | `POST /invitations/accept` `{ token }` | signed in |
 | `POST /households/{id}/purge-deleted` | owner |
+| `GET /trash`, `POST /trash/restore` | member |
+| `POST /trash/purge` | owner |
 
 Rules (tested in `tenancy-core.test.ts`): a household always keeps at least one owner; admins can only remove
 members; the invite token is returned once at creation and never stored in plain text.

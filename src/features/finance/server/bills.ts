@@ -34,6 +34,7 @@ export const bills = defineCrud({
   name: "finance.bills",
   label: "Bill",
   table: b,
+  trash: { title: () => b.name, amount: () => b.amount },
   columns: billColumns,
   create: billCreate,
   update: billUpdate,

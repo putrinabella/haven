@@ -54,6 +54,7 @@ export const tasks = defineCrud({
   name: "life.tasks",
   label: "Task",
   table: lifeTasks,
+  trash: { title: () => lifeTasks.title },
   columns: () => ({
     id: lifeTasks.id,
     title: lifeTasks.title,
@@ -95,6 +96,7 @@ export const buyItems = defineCrud({
   name: "life.buyItems",
   label: "Buy item",
   table: lifeBuyItems,
+  trash: { title: () => lifeBuyItems.name },
   columns: () => ({
     id: lifeBuyItems.id,
     name: lifeBuyItems.name,
@@ -130,6 +132,7 @@ export const events = defineCrud({
   name: "life.events",
   label: "Event",
   table: lifeEvents,
+  trash: { title: () => lifeEvents.title },
   columns: () => ({
     id: lifeEvents.id,
     title: lifeEvents.title,
@@ -172,6 +175,7 @@ export const notes = defineCrud({
   name: "life.notes",
   label: "Note",
   table: lifeNotes,
+  trash: { title: () => lifeNotes.title },
   columns: () => ({
     id: lifeNotes.id,
     title: lifeNotes.title,
@@ -199,6 +203,7 @@ export const memories = defineCrud({
   name: "life.memories",
   label: "Memory",
   table: lifeMemories,
+  trash: { title: () => lifeMemories.title },
   columns: () => ({
     id: lifeMemories.id,
     title: lifeMemories.title,

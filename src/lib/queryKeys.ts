@@ -19,6 +19,7 @@ export const queryKeys = {
   household: {
     members: createQueryKeys("household", "members"),
     invites: createQueryKeys("household", "invites"),
+    trash: createQueryKeys("household", "trash"),
   },
   settings: {
     profile: createQueryKeys("settings", "profile"),

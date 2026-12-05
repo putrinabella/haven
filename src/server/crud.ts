@@ -1,10 +1,11 @@
 import "server-only";
-import { and, count, eq, gt, ilike, isNotNull, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gt, ilike, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable, SelectedFields } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { db } from "@/db";
 import { recordActivity } from "./activity";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
+import { isForeignKeyViolation } from "./purge-core";
 import { isUniqueViolation } from "./db-errors";
 import { created, defineRoute, noContent, paginated } from "./route";
 import { forHousehold, restoreValues } from "./soft-delete";
@@ -73,6 +74,16 @@ export interface CrudConfig<
    * read and write, so another member's private row is a plain 404.
    */
   visible?: (userId: string) => SQL;
+  /**
+   * How a deleted row shows in the trash list: its name, and an amount when the name alone is not
+   * enough (a transaction). Without it the row is listed by its kind only.
+   */
+  trash?: { title: () => SQL | AnyPgColumn; amount?: () => SQL | AnyPgColumn };
+  /**
+   * Statements hard deleting the trashed rows `cascade` took along (they still point at this row),
+   * run in one batch right before the row itself is deleted for good.
+   */
+  purgeDependents?: (ctx: Ctx, id: string) => BatchStatement[];
   /** Adds a "created" entry to the household activity feed (kind `${name}.created`). */
   activity?: { iconSlug: string; created: (row: Row) => string };
 }
@@ -264,7 +275,7 @@ export function defineCrud<
    * Undo a delete made in the last UNDO_WINDOW_MS (the "Dihapus · Batal" toast), with whatever its
    * cascade removed. Older deletes stay in the trash. Returns the row as the API shows it.
    */
-  const restore = async (ctx: Ctx, id: string) => {
+  const restore = async (ctx: Ctx, id: string, opts: { anyAge?: boolean } = {}) => {
     const [row] = await db
       .select({ deletedAt: table.deletedAt })
       .from(table)
@@ -273,7 +284,7 @@ export function defineCrud<
           eq(table.householdId, ctx.householdId),
           eq(table.id, id),
           isNotNull(table.deletedAt),
-          gt(table.deletedAt, new Date(Date.now() - UNDO_WINDOW_MS)),
+          opts.anyAge ? undefined : gt(table.deletedAt, new Date(Date.now() - UNDO_WINDOW_MS)),
           cfg.visible?.(ctx.userId),
         ),
       )
@@ -293,8 +304,44 @@ export function defineCrud<
   const dump = (ctx: Ctx, limit = MAX_DUMP_ROWS) =>
     db.select().from(table).where(scoped(ctx)).orderBy(table.id).limit(limit) as Promise<Row[]>;
 
-  return { collection, item, restore, dump };
+  /** This resource's rows in the trash (any age) that the member may see, newest first. */
+  const trashed = (ctx: Ctx, limit = MAX_TRASH_ROWS) =>
+    db
+      .select({
+        id: table.id,
+        title: (cfg.trash?.title() ?? sql<string>`''`) as SQL<string | null>,
+        amount: (cfg.trash?.amount?.() ?? sql<null>`null`) as SQL<string | null>,
+        deletedAt: table.deletedAt,
+        deletedBy: table.deletedBy,
+      })
+      .from(table)
+      .where(and(eq(table.householdId, ctx.householdId), isNotNull(table.deletedAt), cfg.visible?.(ctx.userId)))
+      .orderBy(desc(table.deletedAt))
+      .limit(limit) as Promise<{ id: string; title: string | null; amount: string | null; deletedAt: Date; deletedBy: string | null }[]>;
+
+  /**
+   * Erases one row from the trash for good, with what its delete took along. A row that is not in the
+   * trash is a 404; one that something live still points at is a 409 and stays in the trash.
+   */
+  const purgeOne = async (ctx: Ctx, id: string) => {
+    const inTrash = and(eq(table.householdId, ctx.householdId), eq(table.id, id), isNotNull(table.deletedAt), cfg.visible?.(ctx.userId));
+    const [row] = await db.select({ id: table.id }).from(table).where(inTrash).limit(1);
+    if (!row) throw new NotFoundError(`${cfg.label} not found in the trash`);
+    const main = db.delete(table).where(inTrash);
+    const extra = cfg.purgeDependents?.(ctx, id) ?? [];
+    try {
+      await (extra.length ? db.batch([...extra, main] as never) : main);
+    } catch (e) {
+      if (!isForeignKeyViolation(e)) throw e;
+      throw new ConflictError(`Something else still uses this ${cfg.label.toLowerCase()}. Restore or delete that first.`);
+    }
+  };
+
+  return { collection, item, restore, dump, trashed, purgeOne };
 }
+
+/** Upper bound per table in the trash list. */
+export const MAX_TRASH_ROWS = 200;
 
 /** Upper bound per table in a backup; far above what a household writes. */
 export const MAX_DUMP_ROWS = 100_000;

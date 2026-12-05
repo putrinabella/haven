@@ -146,6 +146,7 @@ export const products = defineCrud({
   name: "beauty.products",
   label: "Product",
   table: p,
+  trash: { title: () => subquery(sql<string>`coalesce((select ${b.name} from ${b} where ${b.id} = ${p.brandId}) || ' ', '') || ${p.name}`) },
   columns: productColumns,
   create: productCreate,
   update: productUpdate,
@@ -425,6 +426,7 @@ export const productUnits = defineCrud({
   name: "beauty.productUnits",
   label: "Product unit",
   table: u,
+  trash: { title: () => subquery(sql<string>`(select ${p.name} from ${p} where ${p.id} = ${u.productId})`), amount: () => u.price },
   columns: unitColumns,
   create: unitCreate,
   update: unitUpdate,
@@ -451,6 +453,7 @@ export const wishlist = defineCrud({
   name: "beauty.wishlist",
   label: "Wishlist item",
   table: w,
+  trash: { title: () => w.name },
   columns: () => ({
     id: w.id,
     barcode: w.barcode,
@@ -484,6 +487,7 @@ export const brands = defineCrud({
   name: "beauty.brands",
   label: "Brand",
   table: b,
+  trash: { title: () => b.name },
   columns: () => ({
     id: b.id,
     name: b.name,

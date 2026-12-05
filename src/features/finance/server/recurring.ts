@@ -22,6 +22,7 @@ export const recurring = defineCrud({
   name: "finance.recurring",
   label: "Recurring transaction",
   table: r,
+  trash: { title: () => r.name, amount: () => r.amount },
   columns,
   create: recurringCreate,
   update: recurringUpdate,

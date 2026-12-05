@@ -24,7 +24,7 @@ import {
  * household owner sees it, matching the API. Emptying it is slow on purpose: read what happens,
  * answer five sums in a row, then wait a few seconds before the final button unlocks.
  */
-export function TrashCard() {
+export function TrashCard({ count }: { count: number }) {
   const { data: households } = useHouseholds();
   const house = activeHousehold(households);
   const [open, setOpen] = useState(false);
@@ -34,7 +34,8 @@ export function TrashCard() {
     <div className="hv-card p-4">
       <p className="text-sm text-slate">
         {t(
-          "Deleted things stay in the trash so they can be brought back. Empty it to erase them for good.",
+          "Emptying the trash erases all {n} things above for good, for both of you.",
+          { n: count },
         )}
       </p>
       <ActionButton

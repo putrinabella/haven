@@ -1,10 +1,11 @@
 import "server-only";
-import { and, asc, count, eq, gt, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { addToBuyList } from "@/features/life/server/buy-list";
 import { recordActivity } from "@/server/activity";
-import { containsPattern, UNDO_WINDOW_MS } from "@/server/crud";
-import { NotFoundError } from "@/server/errors";
+import { containsPattern, MAX_TRASH_ROWS, UNDO_WINDOW_MS } from "@/server/crud";
+import { ConflictError, NotFoundError } from "@/server/errors";
+import { isForeignKeyViolation } from "@/server/purge-core";
 import { created, defineRoute, noContent, paginated } from "@/server/route";
 import { forHousehold, restoreValues, softDeleteValues } from "@/server/soft-delete";
 import { idParam } from "@/server/validation";
@@ -307,8 +308,11 @@ export const recipes = {
     ),
   },
 
-  /** Undo a delete from the last few minutes (ingredients were never deleted with it). */
-  async restore(ctx: { householdId: string; userId: string }, id: string) {
+  /**
+   * Undo a delete from the last few minutes (ingredients were never deleted with it). From the trash
+   * page `anyAge` brings back an older delete too.
+   */
+  async restore(ctx: { householdId: string; userId: string }, id: string, opts: { anyAge?: boolean } = {}) {
     const rows = await db
       .update(r)
       .set(restoreValues())
@@ -317,12 +321,36 @@ export const recipes = {
           eq(r.householdId, ctx.householdId),
           eq(r.id, id),
           isNotNull(r.deletedAt),
-          gt(r.deletedAt, new Date(Date.now() - UNDO_WINDOW_MS)),
+          opts.anyAge ? undefined : gt(r.deletedAt, new Date(Date.now() - UNDO_WINDOW_MS)),
         ),
       )
       .returning({ id: r.id });
     if (!rows.length) throw new NotFoundError("Recipe not found in the trash");
     return getRecipe(ctx.householdId, id);
+  },
+
+  /** Recipes in the trash, newest first. */
+  trashed(ctx: { householdId: string; userId: string }, limit = MAX_TRASH_ROWS) {
+    return db
+      .select({ id: r.id, title: r.name, amount: sql<string | null>`null`, deletedAt: r.deletedAt, deletedBy: r.deletedBy })
+      .from(r)
+      .where(and(eq(r.householdId, ctx.householdId), isNotNull(r.deletedAt)))
+      .orderBy(desc(r.deletedAt))
+      .limit(limit) as Promise<{ id: string; title: string | null; amount: string | null; deletedAt: Date; deletedBy: string | null }[]>;
+  },
+
+  /** Erases a recipe in the trash for good (its ingredients go with it). 409 while a meal plan uses it. */
+  async purgeOne(ctx: { householdId: string; userId: string }, id: string) {
+    try {
+      const rows = await db
+        .delete(r)
+        .where(and(eq(r.householdId, ctx.householdId), eq(r.id, id), isNotNull(r.deletedAt)))
+        .returning({ id: r.id });
+      if (!rows.length) throw new NotFoundError("Recipe not found in the trash");
+    } catch (e) {
+      if (!isForeignKeyViolation(e)) throw e;
+      throw new ConflictError("Something else still uses this recipe. Restore or delete that first.");
+    }
   },
 
   /**

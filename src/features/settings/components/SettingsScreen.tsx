@@ -9,12 +9,13 @@ import {
   ListChecksIcon,
   PaintBrushIcon,
   SignOutIcon,
+  TrashIcon,
   UsersThreeIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import { HouseholdSwitcher } from "@/features/household/components/HouseholdSwitcher";
 import { MembersCard } from "@/features/household/components/MembersCard";
-import { TrashCard } from "@/features/household/components/TrashCard";
+import { TrashSection } from "@/features/household/components/TrashSection";
 import { useLogout } from "@/shared/hooks/use-logout";
 import { InstallCard } from "@/shared/pwa/InstallCard";
 import { NotificationsCard } from "@/shared/pwa/NotificationsCard";
@@ -33,6 +34,7 @@ const SECTIONS = [
   "notifications",
   "reminders",
   "household",
+  "trash",
   "backup",
 ] as const;
 type SectionKey = (typeof SECTIONS)[number];
@@ -64,10 +66,17 @@ const META: Record<
   },
   household: {
     title: "Household and members",
-    sub: "Invite someone, switch household, trash",
+    sub: "Invite someone, switch household",
     Icon: UsersThreeIcon,
     bg: "var(--color-mist)",
     fg: "var(--color-slate)",
+  },
+  trash: {
+    title: "Trash",
+    sub: "Bring deleted things back or erase them",
+    Icon: TrashIcon,
+    bg: "var(--color-blush)",
+    fg: "var(--color-terra)",
   },
   backup: {
     title: "Export and backup",
@@ -198,9 +207,10 @@ function SectionBody({ section }: { section: SectionKey }) {
         <div className="space-y-3">
           <MembersCard />
           <HouseholdSwitcher />
-          <TrashCard />
         </div>
       );
+    case "trash":
+      return <TrashSection />;
     case "backup":
       return <ExportCard />;
   }

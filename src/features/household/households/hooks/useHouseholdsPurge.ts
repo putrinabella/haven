@@ -7,6 +7,7 @@ import { householdsService } from "../households.service";
 export function useHouseholdsPurge() {
   return useBaseAction({
     mutationFn: householdsService.purgeDeleted,
+    refresh: ["household"],
     message: (r) => {
       const n = Object.values(r.purged).reduce((a, b) => a + b, 0);
       return n

@@ -39,6 +39,7 @@ export const chores = defineCrud({
   name: "life.chores",
   label: "Chore",
   table: ch,
+  trash: { title: () => ch.name },
   columns: choreColumns,
   create: choreCreate,
   update: choreUpdate,
