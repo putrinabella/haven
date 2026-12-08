@@ -5,8 +5,8 @@ import {
   CheckIcon,
   LockSimpleIcon,
 } from "@phosphor-icons/react";
-import { useMemberOptions } from "@/features/household/api";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Chip, IconTile, QueryView, Section } from "@/shared/ui/kit";
@@ -17,19 +17,20 @@ import {
   percent,
   relativeDays,
 } from "@/shared/utils/format";
-import {
-  DUE_TONE,
-  useFinanceCrud,
-  useIncomePlans,
-  useMoneyOverview,
-  type IncomePlan,
-} from "../api";
-import { INCOME_KINDS, incomeFields } from "./forms";
+import { DUE_TONE } from "../constants/options";
+import { useIncomePlansAll } from "../income-plans/hooks/useIncomePlansAll";
+import { useIncomePlansDelete } from "../income-plans/hooks/useIncomePlansDelete";
+import { useIncomePlansForm } from "../income-plans/hooks/useIncomePlansForm";
+import { useIncomePlansReceive } from "../income-plans/hooks/useIncomePlansReceive";
+import { useIncomePlansUndoReceive } from "../income-plans/hooks/useIncomePlansUndoReceive";
+import type { IncomePlan } from "../income-plans/income-plans.types";
+import { useOverviewAll } from "../overview/hooks/useOverviewAll";
+import { INCOME_KINDS, incomeFields } from "../constants/fields";
 import { useLookups } from "./FinanceScreen";
 
 /** "Our money": this month's budget, income, who helped with household spending; then income plans. */
 export function MoneyTab() {
-  const overview = useMoneyOverview();
+  const overview = useOverviewAll();
   const { nameOf } = useMemberOptions();
   return (
     <div className="lg:grid lg:grid-cols-2 lg:gap-6">
@@ -153,10 +154,13 @@ export function MoneyTab() {
 
 function IncomePlans() {
   const { today, tz } = useToday();
-  const plans = useIncomePlans();
+  const plans = useIncomePlansAll();
   const lookups = useLookups();
   const { nameOf, me } = useMemberOptions();
-  const crud = useFinanceCrud("/finance/income-plans");
+  const form = useIncomePlansForm();
+  const remove = useIncomePlansDelete();
+  const receive = useIncomePlansReceive();
+  const undoReceive = useIncomePlansUndoReceive();
   const ed = useEditor<IncomePlan>();
   const kindLabel = (k: string) =>
     INCOME_KINDS.find((x) => x.value === k)?.label.split(" (")[0] ?? k;
@@ -220,12 +224,7 @@ function IncomePlans() {
                       <button
                         type="button"
                         onClick={() =>
-                          crud.action(
-                            "DELETE",
-                            `/${p.id}/receipts/${receipt.id}`,
-                            undefined,
-                            "Receipt cancelled",
-                          )
+                          undoReceive({ id: p.id, receiptId: receipt.id })
                         }
                         className="tap inline-flex items-center gap-1 rounded-full border border-line px-3 py-2 text-xs font-bold text-slate"
                       >
@@ -237,12 +236,10 @@ function IncomePlans() {
                       <button
                         type="button"
                         onClick={() =>
-                          crud.action(
-                            "POST",
-                            `/${p.id}/receive`,
-                            { today, tz, period: next.period },
-                            "Income recorded",
-                          )
+                          receive({
+                            id: p.id,
+                            body: { today, tz, period: next.period },
+                          })
                         }
                         className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3.5 py-2 text-xs font-bold text-white"
                       >
@@ -279,9 +276,9 @@ function IncomePlans() {
               ? { categoryId: null }
               : { fromAccountId: null }),
           };
-          return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+          return form.save(ed.item?.id, body);
         }}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </div>
   );

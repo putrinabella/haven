@@ -1,43 +1,22 @@
 "use client";
 import { t } from "@/shared/i18n";
-import { useQueryClient } from "@tanstack/react-query";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { QueryView } from "@/shared/ui/kit";
-import {
-  REMINDERS,
-  useMeCrud,
-  useSettings,
-  type ReminderKind,
-  type Settings,
-} from "../api";
-
-const KEY = ["settings", "prefs"];
+import { REMINDERS } from "../constants/reminders";
+import { usePreferencesAll } from "../preferences/hooks/usePreferencesAll";
+import { usePreferencesForm } from "../preferences/hooks/usePreferencesForm";
+import type { ReminderKind } from "../preferences/preferences.types";
 
 /** Which reminder kinds appear in Home and the morning push digest, for this account (all devices). */
 export function ReminderPrefsCard() {
-  const settings = useSettings();
-  const crud = useMeCrud();
-  const qc = useQueryClient();
-  /** Flip the switch at once; put it back if saving fails (the failure toast says why). */
-  const set = async (kind: ReminderKind, on: boolean) => {
-    const prev = qc.getQueryData<Settings>(KEY);
-    if (prev)
-      qc.setQueryData<Settings>(KEY, {
-        ...prev,
-        reminders: { ...prev.reminders, [kind]: on },
-      });
-    try {
-      await crud.action(
-        "PATCH",
-        "/settings",
-        { reminders: { [kind]: on } },
-        null,
-      );
-    } catch (e) {
-      if (prev) qc.setQueryData(KEY, prev);
-      throw e;
-    }
-  };
+  const settings = usePreferencesAll();
+  const save = usePreferencesForm();
+  /** Flips the switch at once; it flips back if saving fails (the failure toast says why). */
+  const set = (kind: ReminderKind, on: boolean) =>
+    save({ reminders: { [kind]: on } }, (prev) => ({
+      ...prev,
+      reminders: { ...prev.reminders, [kind]: on },
+    }));
 
   return (
     <QueryView query={settings} rows={3}>
@@ -54,7 +33,7 @@ export function ReminderPrefsCard() {
               <span className="flex-1 text-sm font-semibold">{t(label)}</span>
               <input
                 type="checkbox"
-                className="toggle toggle-success toggle-sm"
+                className="toggle toggle-primary toggle-sm"
                 checked={s.reminders[kind]}
                 onChange={(e) => void set(kind, e.target.checked)}
               />

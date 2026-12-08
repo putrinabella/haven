@@ -74,7 +74,7 @@ export const logQuery = z.object({
   kind: kind.optional(),
   placeId: id.optional(),
   favorite: queryBool.optional(),
-  minRating: rating.optional(),
+  minRating: z.coerce.number().int().min(1).max(5).optional(),
   /** One tag, exact match. */
   tag: z.string().trim().min(1).max(30).optional(),
 });

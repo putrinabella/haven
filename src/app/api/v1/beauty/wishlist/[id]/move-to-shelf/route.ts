@@ -53,13 +53,12 @@ export const POST = defineRoute(
         householdId: household.householdId,
         createdBy: household.userId,
         barcode: body.barcode ?? wish.barcode ?? null,
-        brand: wish.brand,
+        brandId: wish.brandId,
         name: wish.name,
         category: wish.category,
         defaultPaoMonths: paoMonths,
         defaultPrice: price,
         rating: null,
-        storeId: wish.storeId,
         minStock: body.minStock ?? 1,
         note: wish.note,
       });
@@ -73,7 +72,6 @@ export const POST = defineRoute(
         openedDate: openedDateSql,
         paoMonths,
         price,
-        storeId: wish.storeId,
       });
     } catch (e) {
       await db.delete(u).where(eq(u.id, unitId));

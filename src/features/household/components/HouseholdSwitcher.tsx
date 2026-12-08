@@ -3,7 +3,7 @@ import { t } from "@/shared/i18n";
 import { CheckCircleIcon, HouseIcon } from "@phosphor-icons/react";
 import { useHouseholds } from "@/shared/hooks/use-session";
 import { useToast } from "@/shared/layout/Toast";
-import { useSwitchHousehold } from "../api";
+import { useHouseholdsSwitch } from "../households/hooks/useHouseholdsSwitch";
 
 const ROLE: Record<string, string> = {
   owner: "Owner",
@@ -14,7 +14,7 @@ const ROLE: Record<string, string> = {
 /** Every household the user belongs to; tapping one makes it the active household. */
 export function HouseholdSwitcher() {
   const { data: households } = useHouseholds();
-  const sw = useSwitchHousehold();
+  const sw = useHouseholdsSwitch();
   const toast = useToast();
   return (
     <div className="hv-card divide-y divide-line">

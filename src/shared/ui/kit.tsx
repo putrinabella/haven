@@ -1,7 +1,14 @@
 "use client";
 import { t, tx } from "@/shared/i18n";
-import type { ReactNode } from "react";
-import { CheckIcon, PlusIcon, StarIcon } from "@phosphor-icons/react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  CheckIcon,
+  PlusIcon,
+  SlidersHorizontalIcon,
+  StarIcon,
+} from "@phosphor-icons/react";
+import { inputClass } from "@/shared/components/FormInput";
+import { isOfflineError, OFFLINE_MESSAGE } from "@/shared/service/apiFetch";
 import ActionButton from "@/shared/components/ActionButton";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { IndicatorEmpty } from "@/shared/components/IndicatorEmptyData";
@@ -90,7 +97,7 @@ export function Bar({
 export function IconTile({
   slug,
   fallback = "circle",
-  bg = "rgba(199,214,189,.5)",
+  bg = "color-mix(in srgb, var(--color-sage) 50%, transparent)",
   fg = "var(--color-forest)",
   size = "md",
 }: {
@@ -115,10 +122,13 @@ export function IconTile({
 export function AddBar({
   label,
   onClick,
+  href,
   children,
 }: {
   label: string;
-  onClick: () => void;
+  /** Opens a form here, or `href` goes to a page instead. */
+  onClick?: () => void;
+  href?: string;
   children?: ReactNode;
 }) {
   return (
@@ -128,12 +138,96 @@ export function AddBar({
         size="lg"
         icon={PlusIcon}
         onClick={onClick}
+        to={href}
         className="flex-1"
       >
         {t(label)}
       </ActionButton>
       {children}
     </div>
+  );
+}
+
+/**
+ * Type and tap + (or the keyboard's return key) to add: the fast path for lists (to-do, buy list). The sliders button opens the
+ * full form, carrying over what was typed, for extras like a due date or price.
+ */
+export function QuickAdd({
+  label,
+  placeholder,
+  onAdd,
+  onDetails,
+}: {
+  /** Accessible name of the input, e.g. "Add a task". */
+  label: string;
+  placeholder: string;
+  /** Saves the typed text; reject to keep the text so nothing is lost. */
+  onAdd: (text: string) => Promise<unknown>;
+  onDetails: (text: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value || busy) return;
+    setBusy(true);
+    setFailed(null);
+    try {
+      await onAdd(value);
+      setText("");
+    } catch (err) {
+      setFailed(
+        isOfflineError(err)
+          ? t(OFFLINE_MESSAGE)
+          : t("Couldn't save. Try again."),
+      );
+    } finally {
+      setBusy(false);
+      // Stay in the box so several items can be added in a row.
+      input.current?.focus();
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="mb-3">
+      <div className="flex gap-2">
+        <input
+          ref={input}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-label={t(label)}
+          placeholder={t(placeholder)}
+          // Return adds and keeps the keyboard up for the next item.
+          enterKeyHint="enter"
+          maxLength={200}
+          className={`${inputClass} min-w-0 flex-1 py-3 text-base`}
+        />
+        <ActionButton
+          type="submit"
+          icon={PlusIcon}
+          size="lg"
+          loading={busy}
+          disabled={!text.trim()}
+          aria-label={t(label)}
+        />
+        <ActionButton
+          variant="ghost"
+          size="lg"
+          icon={SlidersHorizontalIcon}
+          onClick={() => onDetails(text.trim())}
+          aria-label={t("Add with details")}
+        />
+      </div>
+      {failed && (
+        <p role="alert" className="mt-1.5 text-sm font-semibold text-terra">
+          {failed}
+        </p>
+      )}
+    </form>
   );
 }
 
@@ -238,6 +332,8 @@ export function QueryView<T>({
     isLoading: boolean;
     isError: boolean;
     refetch: () => unknown;
+    /** "paused": waiting for the network (offline). */
+    fetchStatus?: string;
   };
   empty?: ReactNode;
   isEmpty?: (d: T) => boolean;
@@ -245,6 +341,13 @@ export function QueryView<T>({
   children: (data: T) => ReactNode;
 }) {
   if (query.isLoading) return <Loading rows={rows} />;
+  // Offline and never loaded on this device: not an error, it loads once the connection is back.
+  if (query.data === undefined && query.fetchStatus === "paused")
+    return (
+      <Empty>
+        {t("Not saved on this phone yet. It loads once you're back online.")}
+      </Empty>
+    );
   if (query.isError || query.data === undefined)
     return <IndicatorError onRetry={() => void query.refetch()} />;
   const blank =

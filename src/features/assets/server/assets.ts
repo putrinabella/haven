@@ -1,17 +1,15 @@
 import "server-only";
 import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { financeTransactions } from "@/features/finance/schema";
-import { validateTransactionRefs, type Viewer } from "@/features/finance/server/resources";
-import { zonedDayToInstant } from "@/server/date-core";
 import { NotFoundError } from "@/server/errors";
 import { sumMoney } from "@/server/money-core";
 import { forHousehold } from "@/server/soft-delete";
 import { formatAssetCode, nextService, warranty } from "../assets-core";
 import { assets as as_, assetServices as sv } from "../schema";
+import { subquery } from "@/server/sql-core";
 
-const lastServicedOn = sql<string | null>`(select max(${sv.servicedOn})::text from ${sv}
-  where ${sv.assetId} = ${as_.id} and ${sv.deletedAt} is null)`;
+const lastServicedOn = subquery(sql<string | null>`(select max(${sv.servicedOn})::text from ${sv}
+  where ${sv.assetId} = ${as_.id} and ${sv.deletedAt} is null)`);
 
 export const assetColumns = () => ({
   id: as_.id, codeNumber: as_.codeNumber, name: as_.name, brandModel: as_.brandModel, category: as_.category,
@@ -65,23 +63,3 @@ export const listServices = (householdId: string, assetId?: string) =>
 
 export const serviceTotal = (rows: { cost: string | null }[]) => sumMoney(rows.map((r) => r.cost));
 
-/**
- * The insert of an expense transaction for "also record it in Finance", checked like any transaction.
- * Returned as a batch item plus its id so the caller can insert its own row in the same batch.
- */
-export async function expenseInsert(
-  v: Viewer,
-  target: { accountId: string; categoryId: string; pocketId?: string | null; scope: "household" | "personal" },
-  amount: string,
-  description: string,
-  day: string,
-  tz: string,
-) {
-  await validateTransactionRefs(v, { ...target, type: "expense" });
-  const id = crypto.randomUUID();
-  const op = db.insert(financeTransactions).values({
-    id, householdId: v.householdId, createdBy: v.userId, accountId: target.accountId, pocketId: target.pocketId ?? null,
-    categoryId: target.categoryId, type: "expense", amount, scope: target.scope, description, occurredAt: zonedDayToInstant(day, tz),
-  });
-  return { id, op };
-}

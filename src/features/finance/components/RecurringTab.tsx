@@ -1,20 +1,24 @@
 "use client";
 import { t } from "@/shared/i18n";
 import { RepeatIcon } from "@phosphor-icons/react";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Chip, QueryView, tone } from "@/shared/ui/kit";
 import { formatMoney } from "@/shared/utils/format";
-import { useFinanceCrud, useRecurring, type Recurring } from "../api";
+import { useRecurringAll } from "../recurring/hooks/useRecurringAll";
+import { useRecurringDelete } from "../recurring/hooks/useRecurringDelete";
+import { useRecurringForm } from "../recurring/hooks/useRecurringForm";
+import type { Recurring } from "../recurring/recurring.types";
 import { useLookups } from "./FinanceScreen";
-import { recurringFields } from "./forms";
+import { recurringFields } from "../constants/fields";
 
 /** Rent, subscriptions, salary: posted as a real transaction on the same day every month. */
 export function RecurringTab() {
   const { today } = useToday();
-  const rows = useRecurring();
-  const crud = useFinanceCrud("/finance/recurring");
+  const rows = useRecurringAll();
+  const form = useRecurringForm();
+  const remove = useRecurringDelete();
   const ed = useEditor<Recurring>();
   const l = useLookups();
   const catName = (id: string) =>
@@ -24,13 +28,13 @@ export function RecurringTab() {
     <>
       <p className="mb-3 text-sm text-slate">
         {t(
-          "Recorded automatically as a transaction on its day each month. Delete that transaction to skip a month; it won't be recorded again.",
+          "Recorded for you on its day each month, no tapping needed. Good for salary or a fixed transfer. Delete that month's transaction to skip it.",
         )}
       </p>
-      <AddBar label="Add a recurring transaction" onClick={() => ed.create()} />
+      <AddBar label="Add an automatic entry" onClick={() => ed.create()} />
       <QueryView
         query={rows}
-        empty="None yet. For example: rent on the 1st, Netflix on the 15th."
+        empty="None yet. For example: salary on the 25th, an auto-debit on the 1st."
       >
         {(list) => (
           <div className="hv-card divide-y divide-line">
@@ -70,9 +74,7 @@ export function RecurringTab() {
       <FormSheet
         open={ed.open}
         onClose={ed.close}
-        title={
-          ed.item ? "Edit recurring transaction" : "New recurring transaction"
-        }
+        title={ed.item ? "Edit automatic entry" : "New automatic entry"}
         fields={recurringFields(l)}
         initial={
           ed.item ?? {
@@ -85,9 +87,9 @@ export function RecurringTab() {
         }
         onSubmit={(v) => {
           const body = { ...v, dayOfMonth: Number(v.dayOfMonth) };
-          return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+          return form.save(ed.item?.id, body);
         }}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { assetServices } from "@/features/assets/schema";
 import { assertOwnedRef, defineCrud } from "@/server/crud";
@@ -36,6 +36,7 @@ import {
   transferCreate,
   transferQuery,
 } from "../validation";
+import { subquery } from "@/server/sql-core";
 
 /* ---- derived money expressions ---- */
 
@@ -43,7 +44,7 @@ const completedTxForAccount = (accountIdCol: unknown) =>
   sql`${tx.accountId} = ${accountIdCol} and ${tx.deletedAt} is null and ${tx.status} = 'completed'`;
 
 /** opening balance + completed income - completed expense + incoming transfers - outgoing transfers */
-export const accountBalance = sql<string>`(
+export const accountBalance = subquery(sql<string>`(
   ${financeAccounts.openingBalance}
   + coalesce((
       select sum(case when ${tx.type} = 'income' then ${tx.amount} else -${tx.amount} end)
@@ -60,10 +61,10 @@ export const accountBalance = sql<string>`(
       from ${tr}
       where ${tr.fromAccountId} = ${financeAccounts.id} and ${tr.deletedAt} is null
     ), 0)
-)`;
+)`);
 
 /** Completed expenses charged to a pocket within [from, to). */
-export const pocketSpent = (from: Date, to: Date) => sql<string>`coalesce((
+export const pocketSpent = (from: Date, to: Date) => subquery(sql<string>`coalesce((
   select sum(${tx.amount})
   from ${tx}
   where ${tx.pocketId} = ${financePockets.id}
@@ -72,14 +73,14 @@ export const pocketSpent = (from: Date, to: Date) => sql<string>`coalesce((
     and ${tx.type} = 'expense'
     and ${tx.occurredAt} >= ${from.toISOString()}::timestamptz
     and ${tx.occurredAt} < ${to.toISOString()}::timestamptz
-), 0)`;
+), 0)`);
 
 /** Saved so far = sum of non-deleted contributions. */
-export const goalSaved = sql<string>`coalesce((
+export const goalSaved = subquery(sql<string>`coalesce((
   select sum(${gc.amount})
   from ${gc}
   where ${gc.goalId} = ${financeGoals.id} and ${gc.deletedAt} is null
-), 0)`;
+), 0)`);
 
 /* ---- privacy: a private account or pocket is visible to its owner only ---- */
 
@@ -316,6 +317,7 @@ export const accounts = defineCrud({
   name: "finance.accounts",
   label: "Account",
   table: financeAccounts,
+  trash: { title: () => financeAccounts.name },
   columns: () => ({
     id: financeAccounts.id,
     name: financeAccounts.name,
@@ -350,6 +352,7 @@ export const pockets = defineCrud({
   name: "finance.pockets",
   label: "Pocket",
   table: financePockets,
+  trash: { title: () => financePockets.name },
   columns: () => ({
     id: financePockets.id,
     name: financePockets.name,
@@ -376,6 +379,7 @@ export const categories = defineCrud({
   name: "finance.categories",
   label: "Category",
   table: financeCategories,
+  trash: { title: () => financeCategories.name },
   columns: () => ({
     id: financeCategories.id,
     name: financeCategories.name,
@@ -409,6 +413,16 @@ export const transactions = defineCrud({
   name: "finance.transactions",
   label: "Transaction",
   table: tx,
+  // Listed by its note, or its category when there is none.
+  trash: {
+    title: () => subquery(sql<string | null>`coalesce(nullif(${tx.description}, ''), (select ${financeCategories.name} from ${financeCategories} where ${financeCategories.id} = ${tx.categoryId}))`),
+    amount: () => tx.amount,
+  },
+  // The bill payment or income receipt its delete took along still points at it.
+  purgeDependents: (ctx, id) => [
+    db.delete(financeBillPayments).where(and(eq(financeBillPayments.householdId, ctx.householdId), eq(financeBillPayments.transactionId, id), isNotNull(financeBillPayments.deletedAt))),
+    db.delete(financeIncomeReceipts).where(and(eq(financeIncomeReceipts.householdId, ctx.householdId), eq(financeIncomeReceipts.transactionId, id), isNotNull(financeIncomeReceipts.deletedAt))),
+  ],
   columns: () => ({
     id: tx.id,
     accountId: tx.accountId,
@@ -511,6 +525,11 @@ export const transfers = defineCrud({
   name: "finance.transfers",
   label: "Transfer",
   table: tr,
+  trash: { title: () => tr.description, amount: () => tr.amount },
+  // The allowance receipt its delete took along still points at it.
+  purgeDependents: (ctx, id) => [
+    db.delete(financeIncomeReceipts).where(and(eq(financeIncomeReceipts.householdId, ctx.householdId), eq(financeIncomeReceipts.transferId, id), isNotNull(financeIncomeReceipts.deletedAt))),
+  ],
   columns: () => ({
     id: tr.id,
     fromAccountId: tr.fromAccountId,
@@ -591,6 +610,7 @@ export const goals = defineCrud({
   name: "finance.goals",
   label: "Goal",
   table: financeGoals,
+  trash: { title: () => financeGoals.name },
   columns: () => ({
     id: financeGoals.id,
     name: financeGoals.name,

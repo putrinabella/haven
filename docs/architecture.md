@@ -9,7 +9,7 @@ modules; run `bun run check` and `bun run build` before relying on it (see "Veri
 | --- | --- | --- |
 | Pages / UI | `src/app`, `src/features/*`, `src/shared/*` | May not import `@/db` or `@/server` from `src/shared` (ESLint-enforced). |
 | API (REST) | `src/app/api/v1/**/route.ts` | Every handler is wrapped in `defineRoute`. |
-| Server actions | `"use server"` files | Every export is `defineAction` / `defineHouseholdAction` (guard test enforces it). |
+| Server actions | none | Not used: writes go through REST routes. A guard test fails if a `"use server"` file appears. |
 | Server core | `src/server/*` | auth, tenancy, rate limit, soft delete, purge. `server-only`. |
 | Database | `src/db/*`, `src/features/*/schema.ts` | Drizzle schema; migrations in `src/db/migrations/`. |
 
@@ -33,6 +33,13 @@ Pure logic lives in `*-core.ts` files with no framework imports so it can be tes
   children-before-parents using the registry in `src/server/purge-core.ts`. A row still referenced by a live row
   (FK 23503) is reported as `blocked`, never forced.
 - Adding a feature table: add it to the purge registry, otherwise its trash is never purged (a test covers ordering).
+- Trash page (Settings → Trash): `GET /api/v1/trash` lists every undoable collection's soft-deleted rows the member
+  may see, newest first (registry `TRASH` in `src/server/trash.ts`; each resource sets `trash.title` in `defineCrud`).
+  `POST /trash/restore { path, id }` brings one back at any age (any member); the Undo toast's `POST /restore` stays
+  limited to 15 minutes. `POST /trash/purge { path, id }` erases one for good (owner): 404 when it is not in the
+  trash, 409 while a live row still uses it; `purgeDependents` removes what its delete took along (bill payments,
+  income receipts). Emptying the whole trash in the app asks five sums in a row first (`trash-gate-core.ts`).
+- Adding an undoable collection: add it to `UNDOABLE`, to `TRASH`, and give its `defineCrud` a `trash.title`.
 
 ## Identity and household tables
 
@@ -60,6 +67,8 @@ auth schema, which Neon manages).
 | `GET/POST /households/{id}/invites`, `DELETE .../{inviteId}` | admin+ |
 | `POST /invitations/accept` `{ token }` | signed in |
 | `POST /households/{id}/purge-deleted` | owner |
+| `GET /trash`, `POST /trash/restore` | member |
+| `POST /trash/purge` | owner |
 
 Rules (tested in `tenancy-core.test.ts`): a household always keeps at least one owner; admins can only remove
 members; the invite token is returned once at creation and never stored in plain text.
@@ -118,8 +127,8 @@ One CRUD factory (`src/server/crud.ts`, `defineCrud`) generates list/create/get/
 household-owned table. Each feature declares its resources in `server/resources.ts` and route files only re-export:
 
 ```ts
-import { stores } from "@/features/beauty/server/resources";
-export const { GET, PATCH, DELETE } = stores.item;
+import { brands } from "@/features/beauty/server/resources";
+export const { GET, PATCH, DELETE } = brands.item;
 ```
 
 The factory covers search (`?search`, LIKE wildcards escaped), filters, pagination, ownership `check`s, private rows
@@ -130,10 +139,11 @@ All lists accept the household header/cookie, are capped at 500 rows or paginate
 
 | Module | Resource (`/api/v1/...`) | Notes |
 | --- | --- | --- |
-| Beauty | `beauty/products` (`?search&category&barcode&lowStock`, + `/{id}/use`, `/{id}/refill`) | a product is the catalog entry; openedCount, backupCount and isLowStock (backups < minStock) come from its units |
+| Beauty | `beauty/products` (`?search&category&barcode&brandId&lowStock`, + `/{id}/use`, `/{id}/refill`) | a product is the catalog entry, one per brand + name; openedCount, backupCount and isLowStock (backups < minStock) come from its units. POST takes a brand name (found or created, ignoring case) and optional first `stock`; refill adds `quantity` units, so restocking never duplicates a product |
 | | `beauty/units` (`?productId&status`, + `/{id}`) | one physical bottle: backup / opened / finished / expired / discarded; paoExpiresOn = opened + PAO months |
 | | `beauty/wishlist` (+ `/{id}/move-to-shelf`) | move claims the wish, then creates the product and its backup unit |
-| | `beauty/stores` (+ `/{id}`), `beauty/categories` | categories are a fixed list; a store in use cannot be deleted |
+| | `beauty/lookup` (`?barcode`), `beauty/haul`, `beauty/spend` (`?today`), `beauty/products/{id}/buy-list` | lookup: shelf, then wishlist, then Open Beauty Facts (server side, barcode only). Haul saves restocks and new products in one batch. Stock, new products and hauls can also write a Finance expense (`finance/server/expense.ts`, shared with Assets). Cost per month of use = price / months between opened and `closedOn` (`beauty-core.ts`) |
+| | `beauty/brands` (+ `/{id}`), `beauty/categories` | a brand has an optional purchase link (`storeUrl`); one in use cannot be deleted. Categories are a fixed list |
 | Food | `food/logs` (paginated, filters, `tag`) | ratingHis / ratingHer 1-5, isFavorite, price level 1-3, tags, https photo URL |
 | | `food/places` (+ `/{id}/visit`) | visit flips to visited and writes a log entry; double tap is safe |
 | | `food/recipes` (`?today` adds missingCount, + `/suggestions`, `/{id}/send-to-buy-list`) | suggestions rank recipes by pantry items to use soon minus missing ones (`food-core.ts`) |
@@ -141,10 +151,10 @@ All lists accept the household header/cookie, are capped at 500 rows or paginate
 | | `food/meal-plan` (GET range, PUT one slot, DELETE), `/autofill`, `/send-to-buy-list` | one meal per day and slot; buy list skips what the pantry has |
 | Life | `life/tasks` | priority, completedAt/By (By defaults to the caller); `assignedTo` must be a member, null = both |
 | | `life/buy-items` | checkedAt/By like tasks; recipes and the meal plan add to it without duplicates |
-| | `life/events` (`?from&to`), `life/notes`, `life/memories` | `repeatsYearly` events (anniversaries, birthdays) are expanded per occurrence by the calendar |
+| | `life/events` (`?from&to`), `life/notes`, `life/memories` | `repeatsYearly` events (anniversaries, birthdays) are expanded per occurrence by the calendar; notes are `format: "plain"` (shown as typed) or `"rich"` (the note editor's small markup: `**b**` `*i*` `__u__` `==highlight==`, `- ` and `1. ` lists, see `life/note-format-core.ts`) |
 | | `life/chores` (+ `/{id}/done`, `/history`, `/completions/{id}`, `/balance?from&to`) | due every N days; done rotates the turn to the next member; balance = points per member |
 | Assets | `assets` (`?today&category&q`), `/{id}`, `/by-code/{code}`, `/{id}/services`, `/{id}/services/{serviceId}` | label code HAV-0001 never reused; warranty and next service derived; purchase and services can record a Finance expense in the same batch |
-| Cycle | `cycle/profile`, `/today`, `/predictions`, `/periods`, `/logs/{date}`, `/intimacy`, `/care/{item}`, `/heads-up` | see below |
+| Cycle | `cycle/profile`, `/today`, `/periods`, `/logs/{date}`, `/intimacy`, `/care/{item}`, `/heads-up` | see below |
 
 **Cycle privacy.** One tracked member per household (the "subject"). Only the subject writes periods, logs and
 settings. Other members see what `partnerAccess` allows: `guide_only` = today's phase, next period, partner guide

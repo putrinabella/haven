@@ -13,7 +13,7 @@ import {
   ShoppingCartIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
@@ -30,31 +30,42 @@ import {
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, formatMoney, relativeDays } from "@/shared/utils/format";
+import { DIFFICULTY, KINDS, PANTRY_CATEGORIES } from "../constants/options";
 import {
-  DIFFICULTY,
-  KINDS,
-  PANTRY_CATEGORIES,
-  ingredientsText,
   logFields,
-  numberify,
   pantryFields,
-  parseIngredients,
   placeFields,
   recipeFields,
-  useFoodCrud,
-  useLogs,
-  useMealPlan,
-  usePantry,
-  usePlaces,
-  useRecipe,
-  useRecipes,
-  useSuggestions,
   visitFields,
-  type FoodLog,
-  type PantryItem,
-  type Place,
-  type Recipe,
-} from "../api";
+} from "../constants/fields";
+import { ingredientsText, numberify, parseIngredients } from "../utils/parse";
+import { useLogsAll } from "../logs/hooks/useLogsAll";
+import { useLogsDelete } from "../logs/hooks/useLogsDelete";
+import { useRaterLabels } from "../logs/hooks/useRaterLabels";
+import { useLogsForm } from "../logs/hooks/useLogsForm";
+import type { FoodLog } from "../logs/logs.types";
+import { useMealPlanAll } from "../meal-plan/hooks/useMealPlanAll";
+import { useMealPlanAutofill } from "../meal-plan/hooks/useMealPlanAutofill";
+import { useMealPlanClear } from "../meal-plan/hooks/useMealPlanClear";
+import { useMealPlanSendToBuyList } from "../meal-plan/hooks/useMealPlanSendToBuyList";
+import { useMealPlanSet } from "../meal-plan/hooks/useMealPlanSet";
+import { usePantryAll } from "../pantry/hooks/usePantryAll";
+import { usePantryDelete } from "../pantry/hooks/usePantryDelete";
+import { usePantryForm } from "../pantry/hooks/usePantryForm";
+import { usePantryUsedUp } from "../pantry/hooks/usePantryUsedUp";
+import type { PantryItem } from "../pantry/pantry.types";
+import { usePlacesAll } from "../places/hooks/usePlacesAll";
+import { usePlacesDelete } from "../places/hooks/usePlacesDelete";
+import { usePlacesForm } from "../places/hooks/usePlacesForm";
+import { usePlacesVisit } from "../places/hooks/usePlacesVisit";
+import type { Place } from "../places/places.types";
+import { useRecipesAll } from "../recipes/hooks/useRecipesAll";
+import { useRecipesDelete } from "../recipes/hooks/useRecipesDelete";
+import { useRecipesDetail } from "../recipes/hooks/useRecipesDetail";
+import { useRecipesForm } from "../recipes/hooks/useRecipesForm";
+import { useRecipesSendToBuyList } from "../recipes/hooks/useRecipesSendToBuyList";
+import { useRecipesSuggestions } from "../recipes/hooks/useRecipesSuggestions";
+import type { Recipe } from "../recipes/recipes.types";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function FoodScreen() {
@@ -84,13 +95,15 @@ const addDays = (day: string, n: number) => {
 function FoodLogTab() {
   const { today } = useToday();
   const [size, setSize] = useState(20);
-  const logs = useLogs(size);
-  const crud = useFoodCrud("/food/logs");
+  const logs = useLogsAll(size);
+  const form = useLogsForm();
+  const remove = useLogsDelete();
   const ed = useEditor<FoodLog>();
+  const raters = useRaterLabels();
   const kindLabel = (k: string) => KINDS.find(([v]) => v === k)?.[1] ?? k;
   const submit = (v: Record<string, unknown>) => {
     const body = numberify(v, ["ratingHis", "ratingHer"]);
-    return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+    return form.save(ed.item?.id, body);
   };
   return (
     <>
@@ -178,10 +191,10 @@ function FoodLogTab() {
         open={ed.open}
         onClose={ed.close}
         title={ed.item ? "Edit meal" : "Log a meal"}
-        fields={logFields}
+        fields={logFields(raters)}
         initial={ed.item ?? { eatenOn: today, kind: "meal", isFavorite: false }}
         onSubmit={submit}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -191,10 +204,13 @@ function FoodLogTab() {
 
 function PlacesTab() {
   const { today } = useToday();
-  const places = usePlaces();
-  const crud = useFoodCrud("/food/places");
+  const places = usePlacesAll();
+  const form = usePlacesForm();
+  const remove = usePlacesDelete();
+  const saveVisit = usePlacesVisit();
   const ed = useEditor<Place>();
   const visit = useEditor<Place>();
+  const raters = useRaterLabels();
   const [showVisited, setShowVisited] = useState(false);
   return (
     <>
@@ -305,23 +321,24 @@ function PlacesTab() {
         title={ed.item ? "Edit place" : "New place to try"}
         fields={placeFields}
         initial={ed.item ?? { isFavorite: false }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
       <FormSheet
         open={visit.open}
         onClose={visit.close}
         title={t("Visit: {name}", { name: visit.item?.name ?? "" })}
-        fields={visitFields}
+        fields={visitFields(raters)}
         initial={{ isFavorite: visit.item?.isFavorite ?? false }}
         submitLabel="Save to the Food Log"
         onSubmit={(v) =>
-          crud.action(
-            "POST",
-            `/${visit.item!.id}/visit`,
-            { ...numberify(v, ["ratingHis", "ratingHer"]), eatenOn: today },
-            "Added to the Food Log",
-          )
+          saveVisit({
+            id: visit.item!.id,
+            body: {
+              ...numberify(v, ["ratingHis", "ratingHer"]),
+              eatenOn: today,
+            },
+          })
         }
       />
     </>
@@ -332,11 +349,12 @@ function PlacesTab() {
 
 function RecipesTab() {
   const { today } = useToday();
-  const recipes = useRecipes();
-  const crud = useFoodCrud("/food/recipes");
+  const recipes = useRecipesAll();
+  const form = useRecipesForm();
+  const remove = useRecipesDelete();
   const ed = useEditor<Recipe>();
   const [openId, setOpenId] = useState<string>();
-  const editing = useRecipe(ed.open ? ed.item?.id : undefined);
+  const editing = useRecipesDetail(ed.open ? ed.item?.id : undefined);
 
   const submit = (v: Record<string, unknown>) => {
     const { ingredientsText: text, ...rest } = v;
@@ -345,7 +363,7 @@ function RecipesTab() {
       prepMinutes: rest.prepMinutes === null ? null : Number(rest.prepMinutes),
       ingredients: parseIngredients(text),
     };
-    return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+    return form.save(ed.item?.id, body);
   };
 
   return (
@@ -418,7 +436,7 @@ function RecipesTab() {
               : { difficulty: "easy" }
           }
           onSubmit={submit}
-          onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+          onDelete={ed.item ? remove(ed.item.id) : undefined}
         />
       )}
     </>
@@ -436,8 +454,8 @@ function RecipeSheet({
   onEdit: (r: Recipe) => void;
   today: string;
 }) {
-  const recipe = useRecipe(id);
-  const crud = useFoodCrud("/food/recipes");
+  const recipe = useRecipesDetail(id);
+  const sendToBuyList = useRecipesSendToBuyList();
   const r = recipe.data;
   return (
     <Sheet open={!!id} onClose={onClose} title={r?.name ?? t("Recipe")}>
@@ -506,16 +524,7 @@ function RecipeSheet({
             block
             size="lg"
             disabled={!r.missingCount}
-            onClick={() =>
-              crud
-                .action(
-                  "POST",
-                  `/${r.id}/send-to-buy-list?today=${today}`,
-                  undefined,
-                  "Ingredients added to the Buy List",
-                )
-                .then(onClose)
-            }
+            onClick={() => sendToBuyList({ id: r.id, today }).then(onClose)}
             className="mt-5"
           >
             {r.missingCount
@@ -544,29 +553,21 @@ function MealPlanTab() {
   const [week, setWeek] = useState(0);
   const from = addDays(today, week * 7);
   const to = addDays(from, 6);
-  const plan = useMealPlan(from, to);
-  const suggestions = useSuggestions();
-  const recipes = useRecipes();
-  const crud = useFoodCrud("/food/meal-plan");
+  const plan = useMealPlanAll(from, to);
+  const suggestions = useRecipesSuggestions();
+  const recipes = useRecipesAll();
+  const setMeal = useMealPlanSet();
+  const clearMeal = useMealPlanClear();
+  const autofill = useMealPlanAutofill();
+  const sendToBuyList = useMealPlanSendToBuyList();
   const [picking, setPicking] = useState<string | null>(null);
   const days = Array.from({ length: 7 }, (_, i) => addDays(from, i));
 
   const set = (day: string, recipeId: string) =>
-    crud
-      .action(
-        "PUT",
-        "",
-        { plannedOn: day, slot: "dinner", recipeId },
-        "Dish saved",
-      )
-      .then(() => setPicking(null));
-  const clear = (day: string) =>
-    crud.action(
-      "DELETE",
-      `?plannedOn=${day}&slot=dinner`,
-      undefined,
-      "Dish removed",
+    setMeal({ plannedOn: day, slot: "dinner", recipeId }).then(() =>
+      setPicking(null),
     );
+  const clear = (day: string) => clearMeal({ plannedOn: day, slot: "dinner" });
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-6">
@@ -575,7 +576,7 @@ function MealPlanTab() {
           <button
             type="button"
             onClick={() => setWeek(week - 1)}
-            className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+            className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
             aria-label={t("Previous week")}
           >
             <CaretLeftIcon className="h-4 w-4" />
@@ -588,7 +589,7 @@ function MealPlanTab() {
           <button
             type="button"
             onClick={() => setWeek(week + 1)}
-            className="tap grid h-9 w-9 place-items-center rounded-full border border-line bg-surf"
+            className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line bg-surf"
             aria-label={t("Next week")}
           >
             <CaretRightIcon className="h-4 w-4" />
@@ -598,14 +599,7 @@ function MealPlanTab() {
           <ActionButton
             icon={MagicWandIcon}
             variant="soft"
-            onClick={() =>
-              crud.action(
-                "POST",
-                "/autofill",
-                { from, to, today, slot: "dinner" },
-                "This week's menu is filled",
-              )
-            }
+            onClick={() => autofill({ from, to, today, slot: "dinner" })}
             className="flex-1"
           >
             {t("Autofill")}
@@ -614,14 +608,7 @@ function MealPlanTab() {
             icon={BasketIcon}
             variant="ghost"
             disabled={!plan.data?.missingIngredients.length}
-            onClick={() =>
-              crud.action(
-                "POST",
-                "/send-to-buy-list",
-                { from, to, today },
-                "Ingredients added to the Buy List",
-              )
-            }
+            onClick={() => sendToBuyList({ from, to, today })}
             className="flex-1"
           >
             {t("To the Buy List")}
@@ -668,7 +655,7 @@ function MealPlanTab() {
                         type="button"
                         onClick={() => clear(day)}
                         aria-label={t("Remove dish")}
-                        className="tap grid h-8 w-8 place-items-center rounded-full text-slate"
+                        className="tap grid hit h-8 w-8 place-items-center rounded-full text-slate"
                       >
                         <XIcon className="h-4 w-4" />
                       </button>
@@ -771,8 +758,10 @@ const PANTRY_TONE: Record<PantryItem["status"], string> = {
 };
 
 function PantryTab() {
-  const pantry = usePantry();
-  const crud = useFoodCrud("/food/pantry");
+  const pantry = usePantryAll();
+  const form = usePantryForm();
+  const remove = usePantryDelete();
+  const usedUp = usePantryUsedUp();
   const ed = useEditor<PantryItem>();
   const status = (p: PantryItem) =>
     p.status === "expired"
@@ -846,16 +835,7 @@ function PantryTab() {
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              crud.action(
-                                "POST",
-                                `/${p.id}/used-up`,
-                                { addToBuyList: true },
-                                t("{name} used up, added to the Buy List", {
-                                  name: p.name,
-                                }),
-                              )
-                            }
+                            onClick={() => usedUp(p)}
                             className="tap rounded-full border border-line px-2.5 py-1.5 text-xs font-bold text-slate"
                           >
                             {t("Used up")}
@@ -876,8 +856,8 @@ function PantryTab() {
         title={ed.item ? "Edit item" : "Add an item"}
         fields={pantryFields}
         initial={ed.item ?? { category: "produce" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );

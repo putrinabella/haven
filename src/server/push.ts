@@ -110,18 +110,18 @@ export async function notifyPartners(
   }
 }
 
-/** Test notification to the caller's own devices. */
+/** Test notification to the caller's own devices: how many are registered and how many it reached. */
 export async function notifySelf(
   userId: string,
   payload: PushPayload,
-): Promise<number> {
-  if (!pushConfigured()) return 0;
+): Promise<{ devices: number; sent: number }> {
+  if (!pushConfigured()) return { devices: 0, sent: 0 };
   const subs = await db
     .select()
     .from(pushSubscriptions)
     .where(eq(pushSubscriptions.userId, userId));
   const sent = await Promise.all(subs.map((s) => sendTo(s, payload)));
-  return sent.filter(Boolean).length;
+  return { devices: subs.length, sent: sent.filter(Boolean).length };
 }
 
 /**

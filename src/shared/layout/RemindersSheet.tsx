@@ -63,7 +63,7 @@ export function RemindersSheet({
         })}
       </div>
       <ActionButton
-        to="/settings#notifications"
+        to="/settings?section=reminders"
         onClick={onClose}
         variant="soft"
         size="lg"

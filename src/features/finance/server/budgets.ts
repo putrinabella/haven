@@ -5,13 +5,14 @@ import { forHousehold } from "@/server/soft-delete";
 import { budgetStatus } from "../budget-core";
 import { financeCategories as c, financeTransactions as tx } from "../schema";
 import { visibleTransaction } from "./resources";
+import { subquery } from "@/server/sql-core";
 
 /**
  * Expense categories that have a monthly budget, with what was spent in [from, to) by transactions the
  * member can see. Shared by GET /finance/summary and the "budget" reminders.
  */
 export async function categoryBudgets(householdId: string, userId: string, from: Date, to: Date) {
-  const spent = sql<string>`coalesce((
+  const spent = subquery(sql<string>`coalesce((
     select sum(${tx.amount}) from ${tx}
     where ${tx.categoryId} = ${c.id}
       and ${and(
@@ -22,7 +23,7 @@ export async function categoryBudgets(householdId: string, userId: string, from:
         gte(tx.occurredAt, from),
         lt(tx.occurredAt, to),
       )}
-  ), 0)::text`;
+  ), 0)::text`);
   const rows = await db
     .select({
       categoryId: c.id,

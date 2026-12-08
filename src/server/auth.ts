@@ -16,13 +16,6 @@ export async function getUser() {
   }
 }
 
-/** For Server Actions / route handlers: throws if there is no session. */
-export async function requireUser() {
-  const user = await getUser();
-  if (!user) throw new UnauthorizedError();
-  return user;
-}
-
 /** For pages and layouts: redirects to /login if there is no session. */
 export async function requirePageUser() {
   const user = await getUser();

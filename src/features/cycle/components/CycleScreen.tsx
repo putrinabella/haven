@@ -1,4 +1,5 @@
 "use client";
+import { confirmAlert } from "@/shared/utils/showAlert";
 import { t } from "@/shared/i18n";
 import { useState } from "react";
 import {
@@ -9,10 +10,9 @@ import {
   PaperPlaneTiltIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
-import { useMemberOptions } from "@/features/household/api";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
-import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, type Field } from "@/shared/ui/form";
@@ -34,17 +34,25 @@ import {
   MOODS,
   PHASES,
   SYMPTOMS,
-  useCycleCrud,
-  useCycleToday,
-  useIntimacy,
-  usePeriods,
-  useProfile,
-  type DayLog,
-  type Intimacy,
-  type Period,
-  type Profile,
-  type TodayData,
-} from "../api";
+} from "../constants/copy";
+import { useCareToggle } from "../care/hooks/useCareToggle";
+import { useHeadsUpSend } from "../heads-up/hooks/useHeadsUpSend";
+import { useIntimacyAll } from "../intimacy/hooks/useIntimacyAll";
+import { useIntimacyDelete } from "../intimacy/hooks/useIntimacyDelete";
+import { useIntimacyForm } from "../intimacy/hooks/useIntimacyForm";
+import type { Intimacy } from "../intimacy/intimacy.types";
+import { useLogsForm } from "../logs/hooks/useLogsForm";
+import type { DayLog } from "../logs/logs.types";
+import { usePeriodsAll } from "../periods/hooks/usePeriodsAll";
+import { usePeriodsDelete } from "../periods/hooks/usePeriodsDelete";
+import { usePeriodsForm } from "../periods/hooks/usePeriodsForm";
+import type { Period } from "../periods/periods.types";
+import { useProfileAll } from "../profile/hooks/useProfileAll";
+import { useProfileForm } from "../profile/hooks/useProfileForm";
+import { useProfileStop } from "../profile/hooks/useProfileStop";
+import type { Profile } from "../profile/profile.types";
+import { useTodayAll } from "../today/hooks/useTodayAll";
+import type { TodayData } from "../today/today.types";
 import ActionButton from "@/shared/components/ActionButton";
 import FormInput from "@/shared/components/FormInput";
 
@@ -108,8 +116,8 @@ const numbers = (v: Record<string, unknown>) => ({
 });
 
 export function CycleScreen() {
-  const profile = useProfile();
-  const today = useCycleToday(!!profile.data);
+  const profile = useProfileAll();
+  const today = useTodayAll(!!profile.data);
   const [tab] = useSubTab("/cycle");
 
   if (profile.isLoading) return <Loading rows={3} />;
@@ -159,7 +167,7 @@ export function CycleScreen() {
 
 function Setup() {
   const { today } = useToday();
-  const crud = useCycleCrud("/cycle/profile");
+  const start = useProfileForm("Cycle tracking started");
   const [open, setOpen] = useState(false);
   return (
     <div className="fade-in mx-auto max-w-md">
@@ -209,9 +217,7 @@ function Setup() {
           goal: "track",
         }}
         submitLabel="Start"
-        onSubmit={(v) =>
-          crud.action("PUT", "", numbers(v), "Cycle tracking started")
-        }
+        onSubmit={(v) => start(numbers(v))}
       />
     </div>
   );
@@ -219,13 +225,13 @@ function Setup() {
 
 function NoPeriodYet({ profile }: { profile: Profile }) {
   const { today } = useToday();
-  const crud = useCycleCrud("/cycle/periods");
+  const periods = usePeriodsForm();
   return (
     <div className="hv-card mt-2 p-6 text-center">
       <p className="font-bold">{t("No period data yet.")}</p>
       {profile.role === "subject" ? (
         <ActionButton
-          onClick={() => crud.create({ startedOn: today })}
+          onClick={() => periods.create({ startedOn: today })}
           className="mt-3"
         >
           {t("Period started today")}
@@ -351,8 +357,8 @@ function TodayTab({ data }: { data: TodayData }) {
   const { today } = useToday();
   const f = data.forecast!;
   const p = PHASES[f.today.phase];
-  const periods = useCycleCrud("/cycle/periods");
-  const headsUp = useCycleCrud("/cycle/heads-up");
+  const periods = usePeriodsForm();
+  const sendHeadsUp = useHeadsUpSend();
   const subject = data.profile.role === "subject";
   const sent = data.profile.headsUpSentFor === f.nextPeriodOn;
   return (
@@ -405,14 +411,7 @@ function TodayTab({ data }: { data: TodayData }) {
               icon={PaperPlaneTiltIcon}
               size="lg"
               disabled={sent}
-              onClick={() =>
-                headsUp.action(
-                  "POST",
-                  "",
-                  { today },
-                  "Heads-up sent to your partner",
-                )
-              }
+              onClick={() => sendHeadsUp(today)}
             >
               {sent ? t("Heads-up sent") : t("Send a heads-up to your partner")}
             </ActionButton>
@@ -428,7 +427,7 @@ function TodayTab({ data }: { data: TodayData }) {
 function GuideTab({ data }: { data: TodayData }) {
   const f = data.forecast!;
   const g = GUIDE[f.guideKey];
-  const crud = useCycleCrud("/cycle/care");
+  const toggleCare = useCareToggle();
   const { nameOf } = useMemberOptions();
   const care = data.care;
   const done = care?.items.filter((i) => i.checked).length ?? 0;
@@ -473,12 +472,11 @@ function GuideTab({ data }: { data: TodayData }) {
                 key={i.item}
                 type="button"
                 onClick={() =>
-                  crud.action(
-                    "PUT",
-                    `/${i.item}`,
-                    { cycleKey: care.cycleKey, checked: !i.checked },
-                    i.checked ? null : "So sweet 💚",
-                  )
+                  toggleCare({
+                    item: i.item,
+                    cycleKey: care.cycleKey,
+                    checked: !i.checked,
+                  })
                 }
                 className="tap flex w-full items-center gap-3 p-2.5 text-left"
               >
@@ -532,10 +530,9 @@ function LogTab({ data }: { data: TodayData }) {
 
 function DayLogEditor({ log }: { log: DayLog | null }) {
   const { today } = useToday();
-  const crud = useCycleCrud("/cycle/logs");
+  const saveLog = useLogsForm();
   const [note, setNote] = useState(log?.note ?? "");
-  const save = (patch: Partial<DayLog>) =>
-    crud.action("PUT", `/${today}`, patch, "Saved");
+  const save = (patch: Partial<DayLog>) => saveLog({ day: today, body: patch });
   const chips = <T extends string>(
     list: [T, string][],
     on: (v: T) => boolean,
@@ -605,8 +602,9 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
 }
 
 function Periods({ subject }: { subject: boolean }) {
-  const periods = usePeriods(true);
-  const crud = useCycleCrud("/cycle/periods");
+  const periods = usePeriodsAll();
+  const form = usePeriodsForm();
+  const remove = usePeriodsDelete();
   const ed = useEditor<Period>();
   return (
     <>
@@ -700,8 +698,8 @@ function Periods({ subject }: { subject: boolean }) {
           { name: "note", label: "Note" },
         ]}
         initial={ed.item ?? {}}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -715,8 +713,9 @@ const PROTECTION: Record<Intimacy["protection"], string> = {
 
 function IntimacyLog() {
   const { today } = useToday();
-  const list = useIntimacy(true);
-  const crud = useCycleCrud("/cycle/intimacy");
+  const list = useIntimacyAll();
+  const form = useIntimacyForm();
+  const remove = useIntimacyDelete();
   const ed = useEditor<Intimacy>();
   return (
     <>
@@ -783,15 +782,8 @@ function IntimacyLog() {
           { name: "note", label: "Note" },
         ]}
         initial={ed.item ?? { occurredOn: today, protection: "not_recorded" }}
-        // No PATCH for this log: an edit replaces the entry.
-        onSubmit={(v) =>
-          ed.item
-            ? crud
-                .action("DELETE", `/${ed.item.id}`, undefined, null)
-                .then(() => crud.create(v))
-            : crud.create(v)
-        }
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -802,9 +794,23 @@ function IntimacyLog() {
 function RemindersTab({ data }: { data: TodayData }) {
   const { today } = useToday();
   const f = data.forecast!;
-  const crud = useCycleCrud("/cycle/profile");
+  const save = useProfileForm();
+  const stop = useProfileStop();
   const [edit, setEdit] = useState(false);
-  const [confirmStop, setConfirmStop] = useState(false);
+  const confirmStop = async () => {
+    if (
+      await confirmAlert({
+        title: t("Stop tracking?"),
+        text: t(
+          "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.",
+        ),
+        confirmButtonText: "Stop and delete everything",
+        confirmButtonColor: "error",
+        cancelButtonText: "Keep tracking",
+      })
+    )
+      await stop();
+  };
   const subject = data.profile.role === "subject";
   const diff = (day: string) =>
     Math.round(
@@ -882,44 +888,18 @@ function RemindersTab({ data }: { data: TodayData }) {
           </div>
           <button
             type="button"
-            onClick={() => setConfirmStop(true)}
+            onClick={confirmStop}
             className="tap mx-auto mt-6 block text-xs font-bold text-terra underline underline-offset-2"
           >
             {t("Stop tracking")}
           </button>
-          <Sheet
-            open={confirmStop}
-            onClose={() => setConfirmStop(false)}
-            title="Stop tracking?"
-          >
-            <p className="text-sm text-slate">
-              {t(
-                "This deletes the cycle profile and every logged period, note and intimate moment for both of you. It can't be undone.",
-              )}
-            </p>
-            <div className="mt-5 flex flex-col gap-2">
-              <ActionButton onClick={() => setConfirmStop(false)}>
-                {t("Keep tracking")}
-              </ActionButton>
-              <ActionButton
-                variant="danger"
-                onClick={() =>
-                  crud
-                    .action("DELETE", "", undefined, "Tracking stopped")
-                    .then(() => setConfirmStop(false))
-                }
-              >
-                {t("Stop and delete everything")}
-              </ActionButton>
-            </div>
-          </Sheet>
           <FormSheet
             open={edit}
             onClose={() => setEdit(false)}
             title="Cycle settings"
             fields={settingsFields}
             initial={data.profile}
-            onSubmit={(v) => crud.action("PUT", "", numbers(v), "Saved")}
+            onSubmit={(v) => save(numbers(v))}
           />
         </>
       )}

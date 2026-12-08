@@ -15,8 +15,10 @@ export function HouseholdGate({
   children: ReactNode;
   onboarding: ReactNode;
 }) {
-  const { data, isLoading, isError, refetch } = useHouseholds();
-  if (isLoading) return <ShellSkeleton />;
+  const { data, isPending, isError, refetch } = useHouseholds();
+  // isPending, not isLoading: offline with nothing saved the request is paused (not loading),
+  // and that must not fall through to "create your first household".
+  if (isPending && !isError) return <ShellSkeleton />;
   if (isError)
     return (
       <IndicatorError

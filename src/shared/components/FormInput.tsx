@@ -75,6 +75,8 @@ export type FormInputProps = {
   autoFocus?: boolean;
   /** Phosphor icon shown inside text-like inputs. */
   icon?: ElementType;
+  /** Text inputs: values offered while typing (the phone's suggestion bar); any other text is fine too. */
+  suggestions?: string[];
   helpText?: ReactNode;
   error?: string | string[];
   rows?: number;
@@ -281,6 +283,7 @@ function Control({
   autoComplete,
   autoFocus,
   icon: Icon,
+  suggestions,
   rows = 4,
   accept,
   disablePast,
@@ -371,9 +374,17 @@ function Control({
   const isMoney = type === "money";
   const isDate = type === "date";
   const lead = isMoney ? "Rp" : null;
+  const listId = suggestions?.length && id ? `${id}-suggestions` : undefined;
 
   return (
     <div className="relative">
+      {listId && (
+        <datalist id={listId}>
+          {suggestions!.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      )}
       {(Icon || lead) && (
         <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-sm font-bold text-slate">
           {Icon ? <Icon size={18} aria-hidden /> : lead}
@@ -392,6 +403,7 @@ function Control({
         minLength={minLength}
         maxLength={maxLength}
         pattern={pattern}
+        list={listId}
         onChange={(e) =>
           onChange?.(isMoney ? moneyParse(e.target.value) : e.target.value)
         }
@@ -403,7 +415,7 @@ function Control({
           onClick={() => setReveal((r) => !r)}
           aria-label={tx(reveal ? "Hide password" : "Show password")}
           aria-pressed={reveal}
-          className="tap absolute inset-y-0 right-1.5 my-auto grid h-8 w-8 place-items-center rounded-full text-slate hover:text-ink"
+          className="tap absolute inset-y-0 right-1.5 my-auto grid hit h-8 w-8 place-items-center rounded-full text-slate hover:text-ink"
         >
           {reveal ? <EyeSlashIcon size={18} /> : <EyeIcon size={18} />}
         </button>
@@ -453,7 +465,7 @@ function Toggle({
         aria-describedby={describedBy}
         onChange={(e) => onChange?.(e.target.checked)}
         className={
-          type === "switch" ? "toggle toggle-success toggle-sm" : "sr-only"
+          type === "switch" ? "toggle toggle-primary toggle-sm" : "sr-only"
         }
       />
     </label>

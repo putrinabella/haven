@@ -1,34 +1,23 @@
 "use client";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { PaginatedResponse, PaginatedParams } from "@/shared/types/common";
+import type { Paginated, PaginatedParams } from "@/shared/types/common";
+import { useBaseAll } from "./use-base-all";
 
-interface UseBaseListProps<T, P extends PaginatedParams> {
-  queryKey: readonly unknown[];
-  fetcher: (params: P) => Promise<PaginatedResponse<T>>;
-  params: P;
-  enabled?: boolean;
-}
-
-export function useBaseList<T, P extends PaginatedParams>({
+/** One page of a paginated endpoint; the previous page stays on screen while the next loads. */
+export function useBaseList<T, P extends PaginatedParams = PaginatedParams>({
   queryKey,
   fetcher,
   params,
   enabled = true,
-}: UseBaseListProps<T, P>) {
-  const query = useQuery({
+}: {
+  queryKey: readonly unknown[];
+  fetcher: (params: P) => Promise<Paginated<T>>;
+  params: P;
+  enabled?: boolean;
+}) {
+  return useBaseAll({
     queryKey,
-    queryFn: () => fetcher(params),
+    fetcher: () => fetcher(params),
     enabled,
-    placeholderData: keepPreviousData,
+    keepPrevious: true,
   });
-  return {
-    data: query.data?.items ?? [],
-    total: query.data?.total ?? 0,
-    lastPage: query.data?.last_page ?? 1,
-    perPage: query.data?.per_page ?? 10,
-    page: query.data?.current_page ?? params.page ?? 1,
-    loading: query.isLoading,
-    error: query.isError,
-    refetch: query.refetch,
-  };
 }

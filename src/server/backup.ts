@@ -4,7 +4,7 @@ import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { households, householdMembers, profiles } from "@/db/schema";
 import { assets, assetServices } from "@/features/assets/schema";
-import { products, productUnits, stores, wishlist } from "@/features/beauty/server/resources";
+import { brands, products, productUnits, wishlist } from "@/features/beauty/server/resources";
 import { cycleAccess } from "@/features/cycle/server/access";
 import { cycleCareChecks, cycleDayLogs, cycleIntimacyLogs, cyclePeriods, cycleProfiles } from "@/features/cycle/schema";
 import {
@@ -52,7 +52,7 @@ export async function householdBackup(ctx: Ctx) {
     "food.places": places, "food.logs": logs, "food.pantry": pantry,
     "life.tasks": tasks, "life.buyItems": buyItems, "life.events": events, "life.notes": notes,
     "life.memories": memories, "life.chores": chores,
-    "beauty.stores": stores, "beauty.products": products, "beauty.units": productUnits, "beauty.wishlist": wishlist,
+    "beauty.brands": brands, "beauty.products": products, "beauty.units": productUnits, "beauty.wishlist": wishlist,
   } as const;
 
   const plansVisible = sql`exists (select 1 from ${financeIncomePlans} where ${financeIncomePlans.id} = ${financeIncomeReceipts.planId} and ${visibleIncome(ctx.userId)})`;

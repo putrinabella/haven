@@ -1,7 +1,7 @@
 "use client";
 import IconRenderer from "@/shared/components/IconRenderer";
 import { timeAgo } from "@/shared/utils/format";
-import type { ActivityEntry } from "../api";
+import type { ActivityEntry } from "../activity/activity.types";
 
 /** Activity rows (icon, what happened, who, when), used on Home and on /activity. */
 export function ActivityList({ items }: { items: ActivityEntry[] }) {

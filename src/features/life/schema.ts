@@ -7,6 +7,11 @@ export const buyCategory = pgEnum("life_buy_category", ["groceries", "household"
 export const eventCategory = pgEnum("life_event_category", ["money", "bills", "date", "health", "home", "family", "anniversary", "other"]);
 export const taskPriority = pgEnum("life_task_priority", ["high", "medium", "low"]);
 export const noteTone = pgEnum("life_note_tone", ["sage", "gold", "rain", "clay"]);
+/**
+ * How a note body is written: "plain" is shown exactly as typed (every note before formatting existed);
+ * "rich" uses the small markup of the note editor (bold, italic, underline, highlight, lists).
+ */
+export const noteFormat = pgEnum("life_note_format", ["plain", "rich"]);
 
 export const lifeTasks = pgTable(
   "life_tasks",
@@ -69,6 +74,7 @@ export const lifeNotes = pgTable(
     title: varchar("title", { length: 160 }).notNull(),
     body: text("body").notNull(),
     tone: noteTone("tone").default("sage").notNull(),
+    format: noteFormat("format").default("plain").notNull(),
     iconSlug: varchar("icon_slug", { length: 40 }),
     isPinned: boolean("is_pinned").default(false).notNull(),
   },

@@ -3,7 +3,7 @@ import { and, desc, eq, ilike, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { assets } from "@/features/assets/schema";
 import { parseAssetCode } from "@/features/assets/assets-core";
-import { beautyProducts, beautyWishlist } from "@/features/beauty/schema";
+import { beautyBrands, beautyProducts, beautyWishlist } from "@/features/beauty/schema";
 import { financeAccounts, financeBills, financeIncomePlans, financeTransactions } from "@/features/finance/schema";
 import { visibleIncome } from "@/features/finance/server/income";
 import { visibleAccount } from "@/features/finance/server/resources";
@@ -11,6 +11,12 @@ import { foodLogs, foodPantryItems, foodPlaces, foodRecipes } from "@/features/f
 import { lifeBuyItems, lifeChores, lifeEvents, lifeMemories, lifeNotes, lifeTasks } from "@/features/life/schema";
 import type { CrudTable } from "@/server/crud";
 import { forHousehold } from "@/server/soft-delete";
+
+// A formatted note's snippet drops its markup (see note-format-core): list markers at line starts, then
+// **, __, ==, * markers, keeping escaped characters. Plain notes are shown as typed.
+const RICH_LIST_MARK = String.raw`^(- |\d+\. )`;
+const RICH_INLINE_MARK = String.raw`\\([\\*_=.\-])|\*\*|__|==|\*`;
+const RICH_KEEP = String.raw`\1`;
 
 export interface SearchHit {
   type: string;
@@ -40,10 +46,12 @@ export async function search(ctx: { householdId: string; userId: string }, q: st
       .limit(limit)
       .then((rows) => rows.map((r) => ({ type, ...r }) as SearchHit));
 
+  const brandOf = (t: typeof beautyProducts | typeof beautyWishlist) =>
+    sql<string>`(select ${beautyBrands.name} from ${beautyBrands} where ${beautyBrands.id} = ${t.brandId})`;
   const code = parseAssetCode(q);
   const groups = await Promise.all([
     run("life.tasks", lifeTasks, lifeTasks.title, lifeTasks.dueOn, m(lifeTasks.title, lifeTasks.note)),
-    run("life.notes", lifeNotes, lifeNotes.title, sql`left(${lifeNotes.body}, 120)`, m(lifeNotes.title, lifeNotes.body)),
+    run("life.notes", lifeNotes, lifeNotes.title, sql`left(case when ${lifeNotes.format} = 'rich' then regexp_replace(regexp_replace(${lifeNotes.body}, ${RICH_LIST_MARK}, '', 'gn'), ${RICH_INLINE_MARK}, ${RICH_KEEP}, 'g') else ${lifeNotes.body} end, 120)`, m(lifeNotes.title, lifeNotes.body)),
     run("life.events", lifeEvents, lifeEvents.title, lifeEvents.location, m(lifeEvents.title, lifeEvents.location, lifeEvents.note)),
     run("life.memories", lifeMemories, lifeMemories.title, lifeMemories.locationName, m(lifeMemories.title, lifeMemories.caption, lifeMemories.locationName)),
     run("life.buyItems", lifeBuyItems, lifeBuyItems.name, lifeBuyItems.quantity, m(lifeBuyItems.name)),
@@ -52,8 +60,8 @@ export async function search(ctx: { householdId: string; userId: string }, q: st
     run("food.places", foodPlaces, foodPlaces.name, foodPlaces.area, m(foodPlaces.name, foodPlaces.cuisine, foodPlaces.area, foodPlaces.mustTry)),
     run("food.recipes", foodRecipes, foodRecipes.name, null, m(foodRecipes.name)),
     run("food.pantry", foodPantryItems, foodPantryItems.name, foodPantryItems.quantity, m(foodPantryItems.name)),
-    run("beauty.products", beautyProducts, sql`${beautyProducts.brand} || ' ' || ${beautyProducts.name}`, null, m(beautyProducts.brand, beautyProducts.name)),
-    run("beauty.wishlist", beautyWishlist, sql`${beautyWishlist.brand} || ' ' || ${beautyWishlist.name}`, null, m(beautyWishlist.brand, beautyWishlist.name)),
+    run("beauty.products", beautyProducts, sql`${brandOf(beautyProducts)} || ' ' || ${beautyProducts.name}`, null, m(brandOf(beautyProducts), beautyProducts.name, beautyProducts.barcode)),
+    run("beauty.wishlist", beautyWishlist, sql`${brandOf(beautyWishlist)} || ' ' || ${beautyWishlist.name}`, null, m(brandOf(beautyWishlist), beautyWishlist.name)),
     run("finance.bills", financeBills, financeBills.name, financeBills.amount, m(financeBills.name, financeBills.note)),
     run("finance.incomePlans", financeIncomePlans, financeIncomePlans.name, financeIncomePlans.amount, m(financeIncomePlans.name), visibleIncome(ctx.userId)),
     // Subtitle is the label code (HAV-0003), so a scanned or typed code finds its asset.

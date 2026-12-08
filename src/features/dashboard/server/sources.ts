@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { assets, assetServices } from "@/features/assets/schema";
 import { formatAssetCode, nextService, warranty } from "@/features/assets/assets-core";
 import { beautyProducts as bp, beautyProductUnits as bu } from "@/features/beauty/schema";
-import { backupCountSql } from "@/features/beauty/server/resources";
+import { backupCountSql, productBrandSql } from "@/features/beauty/server/resources";
 import { cycleAccess, forecastFor, shapeForecast } from "@/features/cycle/server/access";
 import { occurrenceIn } from "@/features/finance/bills-core";
 import { financeGoals } from "@/features/finance/schema";
@@ -16,6 +16,7 @@ import { listChoreRows, withSchedule } from "@/features/life/server/chores";
 import { annualIn, eachDay, monthOf } from "@/server/date-core";
 import { NotFoundError } from "@/server/errors";
 import { forHousehold } from "@/server/soft-delete";
+import { subquery } from "@/server/sql-core";
 
 /*
  * Read-only building blocks shared by the cross-module screens (home, calendar, reminders). Each one is
@@ -92,7 +93,7 @@ const liveUnits = (householdId: string) =>
 const unitExpiryColumns = {
   id: bu.id,
   productId: bp.id,
-  brand: bp.brand,
+  brand: productBrandSql,
   name: bp.name,
   status: bu.status,
   effectiveExpiresOn: unitExpiresOn,
@@ -106,13 +107,13 @@ export async function beautyAlerts(householdId: string, by: string) {
       .from(bu)
       .innerJoin(bp, eq(bp.id, bu.productId))
       .where(and(liveUnits(householdId), lte(unitExpiresOn, by)))
-      .orderBy(asc(unitExpiresOn), asc(bp.brand))
+      .orderBy(asc(unitExpiresOn), asc(productBrandSql))
       .limit(100),
     db
-      .select({ id: bp.id, brand: bp.brand, name: bp.name, backupCount: backupCountSql, minStock: bp.minStock })
+      .select({ id: bp.id, brand: productBrandSql, name: bp.name, backupCount: backupCountSql, minStock: bp.minStock })
       .from(bp)
       .where(and(forHousehold(bp, householdId), sql`${backupCountSql} < ${bp.minStock}`))
-      .orderBy(asc(bp.brand), asc(bp.name))
+      .orderBy(asc(productBrandSql), asc(bp.name))
       .limit(100),
   ]);
   return { expiring: expiring as (typeof expiring[number] & { effectiveExpiresOn: string })[], low };
@@ -136,8 +137,8 @@ export const pantryExpiringBy = (householdId: string, from: string | null, by: s
 
 /** Every asset with its warranty and next service for `today`. */
 export async function assetSchedule(householdId: string, today: string) {
-  const last = sql<string | null>`(select max(${assetServices.servicedOn})::text from ${assetServices}
-    where ${assetServices.assetId} = ${assets.id} and ${assetServices.deletedAt} is null)`;
+  const last = subquery(sql<string | null>`(select max(${assetServices.servicedOn})::text from ${assetServices}
+    where ${assetServices.assetId} = ${assets.id} and ${assetServices.deletedAt} is null)`);
   const rows = await db
     .select({ id: assets.id, codeNumber: assets.codeNumber, name: assets.name, purchasedOn: assets.purchasedOn, warrantyMonths: assets.warrantyMonths, serviceIntervalMonths: assets.serviceIntervalMonths, lastServicedOn: last })
     .from(assets)

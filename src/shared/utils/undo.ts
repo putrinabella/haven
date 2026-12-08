@@ -3,7 +3,7 @@
  * and the client, which only offers "Batal" for these.
  */
 export const UNDOABLE = [
-  "/beauty/stores",
+  "/beauty/brands",
   "/beauty/units",
   "/beauty/products",
   "/beauty/wishlist",

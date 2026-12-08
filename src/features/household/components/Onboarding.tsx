@@ -1,12 +1,12 @@
 "use client";
-import { getLang, t } from "@/shared/i18n";
+import { t } from "@/shared/i18n";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
 import { HouseIcon, LinkIcon } from "@phosphor-icons/react";
-import { api } from "@/shared/service/api";
 import { ApiError } from "@/shared/service/apiFetch";
-import { tokenFromInput, useAcceptInvite } from "../api";
+import { useHouseholdsForm } from "../households/hooks/useHouseholdsForm";
+import { useInvitesAccept } from "../invites/hooks/useInvitesAccept";
+import { tokenFromInput } from "../utils/invite";
 import ActionButton from "@/shared/components/ActionButton";
 import FormInput from "@/shared/components/FormInput";
 
@@ -21,31 +21,21 @@ export function Onboarding() {
 }
 
 function CreateHousehold() {
-  const qc = useQueryClient();
+  const create = useHouseholdsForm();
   const [name, setName] = useState(() => t("Our Home"));
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
     try {
-      const h = await api.send<{ id: string }>("POST", "/households", { name });
-      await api.send("PUT", "/households/active", { householdId: h.id });
-      await api.send("POST", "/onboarding/defaults", {
-        language: getLang(),
-        currency: "IDR",
-      });
-      await qc.invalidateQueries();
+      await create.mutateAsync(name);
     } catch (err) {
       setError(
         err instanceof ApiError
           ? err.message
           : t("Couldn't create the household. Try again."),
       );
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -82,7 +72,7 @@ function CreateHousehold() {
         type="submit"
         block
         size="lg"
-        loading={busy}
+        loading={create.isPending}
         loadingLabel={t("Setting up…")}
         className="mt-4"
       >
@@ -99,7 +89,7 @@ function CreateHousehold() {
 
 function JoinWithLink() {
   const router = useRouter();
-  const accept = useAcceptInvite();
+  const accept = useInvitesAccept();
   const [value, setValue] = useState("");
   return (
     <form

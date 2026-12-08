@@ -13,9 +13,12 @@ export interface MenuAction {
 export function ActionMenu({
   actions,
   label = "More actions",
+  placement = "up",
 }: {
   actions: MenuAction[];
   label?: string;
+  /** "down" for menus near the top of the screen, e.g. in a page header. */
+  placement?: "up" | "down";
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
@@ -43,14 +46,14 @@ export function ActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="tap grid h-9 w-9 place-items-center rounded-full border border-line text-slate"
+        className="tap grid hit h-9 w-9 place-items-center rounded-full border border-line text-slate"
       >
         <DotsThreeIcon className="h-5 w-5" weight="bold" />
       </button>
       {open && (
         <span
           role="menu"
-          className="absolute right-0 bottom-11 z-30 flex min-w-40 flex-col overflow-hidden rounded-2xl border border-line bg-surf py-1 shadow-lg"
+          className={`absolute right-0 ${placement === "down" ? "top-11" : "bottom-11"} z-30 flex min-w-40 flex-col overflow-hidden rounded-2xl border border-line bg-surf py-1 shadow-lg`}
         >
           {actions.map((a) => (
             <button

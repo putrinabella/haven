@@ -7,9 +7,9 @@ import {
   BellIcon,
   CaretLeftIcon,
   MagnifyingGlassIcon,
-  PlantIcon,
 } from "@phosphor-icons/react";
 import { useFirstName, useReminders } from "@/shared/hooks/use-session";
+import { OfflineBanner } from "./OfflineBanner";
 import { HouseholdGate } from "./HouseholdGate";
 import {
   MAIN_TABS,
@@ -22,6 +22,7 @@ import {
 import { RemindersSheet } from "./RemindersSheet";
 import { SearchSheet } from "./SearchSheet";
 import { LookSync } from "@/shared/theme/LookSync";
+import { Logo } from "./Logo";
 
 /**
  * Mobile first: phones get a sticky header and the five-tab bottom nav (like the prototype).
@@ -52,6 +53,7 @@ export function AppShell({
             paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 120px)",
           }}
         >
+          <OfflineBanner />
           <HouseholdGate onboarding={onboarding}>{children}</HouseholdGate>
         </main>
       </div>
@@ -63,17 +65,6 @@ export function AppShell({
         onClose={() => setSheet(null)}
       />
     </div>
-  );
-}
-
-function Logo({ className = "h-11 w-11" }: { className?: string }) {
-  return (
-    <span
-      className={`grid flex-none place-items-center rounded-2xl bg-forest text-white ${className}`}
-      style={{ boxShadow: "0 5px 0 -1px #2F5237" }}
-    >
-      <PlantIcon className="h-6 w-6" />
-    </span>
   );
 }
 
@@ -89,7 +80,9 @@ function Header({
   const name = useFirstName();
   const { data: reminders } = useReminders();
   const count = reminders?.length ?? 0;
-  const mod = isModule(pathname);
+  // Pages inside a module (a note) have their own back link, so the header adds no second one.
+  const nested = pathname.split("/").filter(Boolean).length > 1;
+  const mod = isModule(pathname) && !nested;
   const initial = name.charAt(0).toUpperCase();
 
   return (
@@ -171,7 +164,7 @@ function BottomNav({ pathname }: { pathname: string }) {
       className="fixed inset-x-0 bottom-0 z-40 flex justify-around rounded-t-[26px] border-t border-line bg-surf px-2 pt-2 md:hidden"
       style={{
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 6px)",
-        boxShadow: "0 -10px 24px -14px rgb(63 107 71 / 0.3)",
+        boxShadow: "0 -10px 24px -14px var(--hv-shadow)",
       }}
     >
       {MAIN_TABS.map(({ href, label, Icon }) => {

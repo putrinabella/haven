@@ -2,19 +2,13 @@
 import { t } from "@/shared/i18n";
 import { useState } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useDebounce } from "@/shared/hooks/use-debounce";
-import { api } from "@/shared/service/api";
+import { queryKeys } from "@/lib/queryKeys";
+import { useBaseAll } from "@/shared/hooks/core/use-base-all";
+import { searchService } from "@/shared/service/search.service";
 import { Sheet } from "./Sheet";
 import FormInput from "@/shared/components/FormInput";
-
-interface SearchHit {
-  type: string;
-  id: string;
-  title: string;
-  subtitle: string | null;
-}
 
 const TYPE_LINK: Record<string, [label: string, href: string]> = {
   "finance.bills": ["Bills", "/finance?tab=bills"],
@@ -43,9 +37,9 @@ export function SearchSheet({
 }) {
   const [q, setQ] = useState("");
   const term = useDebounce(q.trim(), 250);
-  const { data, isFetching } = useQuery({
-    queryKey: ["search", term],
-    queryFn: () => api.get<{ hits: SearchHit[] }>("/search", { q: term }),
+  const { data, isFetching } = useBaseAll({
+    queryKey: queryKeys.search.list({ q: term }),
+    fetcher: () => searchService.find(term),
     enabled: open && term.length >= 2,
   });
   return (
@@ -78,7 +72,10 @@ export function SearchSheet({
           </p>
         )}
         {data?.hits.map((h) => {
-          const [label, href] = TYPE_LINK[h.type] ?? ["", "/"];
+          const [label, listHref] = TYPE_LINK[h.type] ?? ["", "/"];
+          // A note opens on its own page; everything else on its list.
+          const href =
+            h.type === "life.notes" ? `/life/notes/${h.id}` : listHref;
           return (
             <Link
               key={`${h.type}-${h.id}`}

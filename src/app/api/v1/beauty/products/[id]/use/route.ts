@@ -27,7 +27,6 @@ export const POST = defineRoute(
         id: p.id,
         defaultPaoMonths: p.defaultPaoMonths,
         defaultPrice: p.defaultPrice,
-        storeId: p.storeId,
       })
       .from(p)
       .where(and(forHousehold(p, household.householdId), eq(p.id, params.id)));
@@ -49,7 +48,8 @@ export const POST = defineRoute(
           eq(u.status, "backup"),
         ),
       )
-      .orderBy(asc(u.createdAt))
+      // The one that expires first (no date last), then the oldest.
+      .orderBy(sql`${u.expiryDate} asc nulls last`, asc(u.createdAt))
       .limit(1);
 
     let activeUnitId: string;
@@ -78,7 +78,6 @@ export const POST = defineRoute(
         openedDate: openedDateSql,
         paoMonths,
         price: product.defaultPrice,
-        storeId: product.storeId,
       });
     }
 

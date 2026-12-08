@@ -1,6 +1,6 @@
 "use client";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
-import { t } from "@/shared/i18n";
+import { dateLocale, t } from "@/shared/i18n";
 import Link from "next/link";
 import {
   BasketIcon,
@@ -16,7 +16,6 @@ import {
   SparkleIcon,
   SunIcon,
   WalletIcon,
-  WarningIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import { ActivityList } from "./ActivityList";
@@ -29,13 +28,14 @@ import {
   percent,
   relativeDays,
 } from "@/shared/utils/format";
-import { useRecurringRun } from "@/features/finance/api";
-import { useHome, type HomeData } from "../api";
-import { TaskSnapshot } from "./TaskSnapshot";
+import { useRecurringRun } from "@/features/finance/recurring/hooks/useRecurringRun";
+import { useDashboardAll } from "../dashboard/hooks/useDashboardAll";
+import type { HomeData } from "../dashboard/dashboard.types";
+import { TaskRows } from "./TaskSnapshot";
 import { IndicatorError } from "@/shared/components/IndicatorError";
 
 export function HomeScreen() {
-  const { data, isLoading, isError, refetch } = useHome();
+  const { data, isLoading, isError, refetch } = useDashboardAll();
   useRecurringRun();
   if (isLoading) return <ShellSkeleton />;
   if (isError || !data)
@@ -48,40 +48,28 @@ export function HomeScreen() {
 
   return (
     <div className="fade-in lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+      {/* What needs doing today comes first; the rest is for browsing. */}
       <div>
         <Safe>
           <Hero data={data} />
         </Safe>
-        <Shortcuts />
         <Safe>
-          <CycleMini cycle={data.cycle} />
+          <TodayPanel data={data} />
         </Safe>
-        <Safe>
-          <DinnerMini dinner={data.dinner} />
-        </Safe>
-        <Safe>
-          <BillsMini bills={data.bills} />
-        </Safe>
-        <Safe>
-          <MoneyMini data={data} />
-        </Safe>
-        {/* Below the daily cards: useful once, not every morning. */}
-        <InstallCard compact />
       </div>
       <div>
-        <Section
-          title="Today’s Snapshot"
-          action={
-            <Link href="/life" className="text-xs font-bold text-forest">
-              {t("{n} left", { n: data.tasks.length })}
-            </Link>
-          }
-        />
+        <Shortcuts />
+        {/* Browsing, not to-dos: half-width tiles so they don't read as more tasks. */}
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <Safe>
+            <DinnerTile dinner={data.dinner} />
+          </Safe>
+          <Safe>
+            <IncomeTile data={data} />
+          </Safe>
+        </div>
         <Safe>
-          <TaskSnapshot tasks={data.tasks} />
-        </Safe>
-        <Safe>
-          <BeautyMini beauty={data.beauty} />
+          <CycleSetup cycle={data.cycle} />
         </Safe>
         <Section
           title="Recent Activity"
@@ -94,6 +82,8 @@ export function HomeScreen() {
         <Safe>
           <Activity items={data.activity} />
         </Safe>
+        {/* Useful once, not every morning. */}
+        <InstallCard compact />
       </div>
     </div>
   );
@@ -128,6 +118,7 @@ function MiniCard({
   title,
   sub,
   tone,
+  children,
 }: {
   href: string;
   icon: Icon;
@@ -137,6 +128,7 @@ function MiniCard({
   title: string;
   sub?: string;
   tone?: React.CSSProperties;
+  children?: React.ReactNode;
 }) {
   return (
     <Link
@@ -154,6 +146,7 @@ function MiniCard({
         {eyebrow && <p className="text-xs font-bold text-slate">{eyebrow}</p>}
         <b className="block truncate text-sm">{title}</b>
         {sub && <span className="text-xs text-slate">{sub}</span>}
+        {children}
       </span>
       <CaretRightIcon className="h-4 w-4 flex-none text-slate" />
     </Link>
@@ -170,7 +163,7 @@ function Hero({ data }: { data: HomeData }) {
       className="rounded-[28px] p-5 text-white"
       style={{
         background:
-          "radial-gradient(circle at 92% 10%,rgba(255,255,255,.18) 0 13%,transparent 14%),radial-gradient(circle at 78% 95%,rgba(199,214,189,.28) 0 11%,transparent 12%),linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
+          "radial-gradient(circle at 92% 10%,rgba(255,255,255,.18) 0 13%,transparent 14%),radial-gradient(circle at 78% 95%,color-mix(in srgb,var(--color-sage) 28%,transparent) 0 11%,transparent 12%),linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
       }}
     >
       <p className="text-xs font-semibold text-white/70">
@@ -190,8 +183,12 @@ function Hero({ data }: { data: HomeData }) {
       <div className="mt-4 flex justify-between text-xs font-semibold">
         <span>{t("Budget {month}", { month: monthName(data.today) })}</span>
         <span className="tabular-nums">
-          {formatMoney(budget.spent, budget.currency)} /{" "}
-          {formatMoney(budget.amount, budget.currency)}
+          {t("{amount} left", {
+            amount: formatMoney(
+              Math.max(0, Number(budget.left)),
+              budget.currency,
+            ),
+          })}
         </span>
       </div>
       <div
@@ -301,6 +298,131 @@ function Shortcuts() {
   );
 }
 
+const BILL_CHIP: Record<
+  HomeData["bills"][number]["status"],
+  [label: (d: number) => string, cls: string]
+> = {
+  overdue: [(d) => t("{n} days late", { n: -d }), "bg-blush text-terra"],
+  due_today: [() => t("Today"), "bg-blush text-terra"],
+  due_soon: [
+    (d) => (d === 1 ? t("Tomorrow") : t("in {n} days", { n: d })),
+    "bg-butter text-gold-ink",
+  ],
+  upcoming: [(d) => t("in {n} days", { n: d }), "bg-sage/50 text-forest"],
+  paid: [() => t("Paid"), "bg-sage/50 text-forest"],
+};
+
+const isLate = (b: HomeData["bills"][number]) =>
+  b.status === "overdue" || b.status === "due_today";
+
+/**
+ * Everything that wants attention today in one checklist: late and coming bills, open tasks,
+ * the cycle heads-up and beauty products running out. One card with rows instead of four
+ * look-alike cards, so it reads as "your list for today".
+ */
+function TodayPanel({ data }: { data: HomeData }) {
+  const { bills, tasks, cycle, beauty } = data;
+  const toDo = bills.filter(isLate).length + tasks.length;
+  const date = new Date(`${data.today}T00:00:00`).toLocaleDateString(
+    dateLocale(),
+    { weekday: "long", day: "numeric", month: "long" },
+  );
+  return (
+    <section
+      aria-labelledby="home-today"
+      className="hv-card mt-4 overflow-hidden"
+    >
+      <div className="flex items-end justify-between gap-3 px-4 pt-4 pb-3">
+        <div className="min-w-0">
+          <h2 id="home-today" className="text-base font-extrabold">
+            {t("Today")}
+          </h2>
+          <p className="text-xs text-slate">{date}</p>
+        </div>
+        <Link
+          href="/life"
+          className={`tap flex-none rounded-full px-2.5 py-1 text-xs font-bold ${toDo ? "bg-blush text-terra" : "bg-mint text-forest"}`}
+        >
+          {toDo ? t("{n} to do", { n: toDo }) : t("All clear")}
+        </Link>
+      </div>
+      <div className="divide-y divide-line border-t border-line">
+        {bills.map((b) => (
+          <BillRow key={b.id} bill={b} />
+        ))}
+        <TaskRows tasks={tasks} />
+        <CycleRow cycle={cycle} />
+        <BeautyRow beauty={beauty} />
+      </div>
+    </section>
+  );
+}
+
+/** A Today row that opens another screen: small icon, text, arrow. */
+function RowLink({
+  href,
+  icon: I,
+  iconBg,
+  iconFg,
+  tint,
+  children,
+}: {
+  href: string;
+  icon: Icon;
+  iconBg: string;
+  iconFg: string;
+  tint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="tap flex items-center gap-3 px-4 py-3 text-left"
+      style={tint ? { background: tint } : undefined}
+    >
+      <span
+        className="grid h-6 w-6 flex-none place-items-center rounded-lg"
+        style={{ background: iconBg, color: iconFg }}
+      >
+        <I className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">{children}</span>
+      <CaretRightIcon className="h-4 w-4 flex-none text-slate" />
+    </Link>
+  );
+}
+
+// Late rows get a warm wash in theme colours, so it also works in dark mode.
+const LATE_TINT =
+  "color-mix(in srgb, var(--color-blush) 55%, var(--color-surf))";
+
+function BillRow({ bill: b }: { bill: HomeData["bills"][number] }) {
+  const [label, cls] = BILL_CHIP[b.status];
+  return (
+    <RowLink
+      href="/finance?tab=bills"
+      icon={ReceiptIcon}
+      iconBg="var(--color-blush)"
+      iconFg="var(--color-terra)"
+      tint={isLate(b) ? LATE_TINT : undefined}
+    >
+      <span className="flex items-center gap-2">
+        <span className="min-w-0 flex-1">
+          <b className="block truncate text-sm">{b.name}</b>
+          <span className="text-xs text-slate tabular-nums">
+            {t("Bill")} · {formatMoney(b.amount)}
+          </span>
+        </span>
+        <span
+          className={`flex-none rounded-full px-2 py-1 text-xs font-bold ${cls}`}
+        >
+          {label(b.daysUntil)}
+        </span>
+      </span>
+    </RowLink>
+  );
+}
+
 const PHASE: Record<
   string,
   { name: string; Icon: Icon; color: string; bg: string }
@@ -331,20 +453,9 @@ const PHASE: Record<
   },
 };
 
-function CycleMini({ cycle }: { cycle: HomeData["cycle"] }) {
+function CycleRow({ cycle }: { cycle: HomeData["cycle"] }) {
   const f = cycle?.forecast;
-  if (!cycle || !f?.today) {
-    return (
-      <MiniCard
-        href="/cycle"
-        icon={DropIcon}
-        iconBg="var(--color-blush)"
-        iconFg="var(--color-terra)"
-        title={t("Start tracking the cycle")}
-        sub={t("Period forecast and a guide for your partner")}
-      />
-    );
-  }
+  if (!cycle || !f?.today) return null;
   const P = PHASE[f.today.phase] ?? PHASE.follicular;
   const partner = cycle.role === "partner";
   const days = f.daysUntilNextPeriod ?? 0;
@@ -354,123 +465,26 @@ function CycleMini({ cycle }: { cycle: HomeData["cycle"] }) {
       : t("On your period. Get enough rest")
     : `${t("Next period")} ${relativeDays(days).toLowerCase()}${f.nextPeriodOn ? ` · ${formatDay(f.nextPeriodOn)}` : ""}`;
   return (
-    <Link
+    <RowLink
       href={f.isAlert ? "/cycle?tab=guide" : "/cycle"}
-      className="tap hv-card mt-3 flex w-full items-center gap-3 p-4 text-left"
-      style={f.isAlert ? { background: P.bg } : undefined}
-    >
-      <span
-        className="grid h-11 w-11 flex-none place-items-center rounded-2xl text-white"
-        style={{ background: P.color }}
-      >
-        <P.Icon className="h-6 w-6" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <b className="block text-sm">
-          {t("Cycle day {n}", { n: f.today.cycleDay })} · {t(P.name)}
-        </b>
-        <span className="text-xs text-slate">{sub}</span>
-      </span>
-      <CaretRightIcon className="h-4 w-4 text-slate" />
-    </Link>
-  );
-}
-
-function DinnerMini({ dinner }: { dinner: HomeData["dinner"] }) {
-  return (
-    <MiniCard
-      href="/food?tab=plan"
-      icon={CookingPotIcon}
-      iconBg="var(--color-butter)"
-      iconFg="var(--color-gold)"
-      eyebrow={t("Tonight's dinner")}
-      title={
-        dinner
-          ? (dinner.recipeName ?? dinner.note ?? t("Menu saved"))
-          : t("No menu for tonight yet")
-      }
-      sub={
-        dinner
-          ? t("See ingredients and recipe")
-          : t("Pick a recipe or fill it from the pantry")
-      }
-    />
-  );
-}
-
-const BILL_CHIP: Record<
-  HomeData["bills"][number]["status"],
-  [label: (d: number) => string, cls: string]
-> = {
-  overdue: [(d) => t("{n} days late", { n: -d }), "bg-blush text-terra"],
-  due_today: [() => t("Today"), "bg-blush text-terra"],
-  due_soon: [
-    (d) => (d === 1 ? t("Tomorrow") : t("in {n} days", { n: d })),
-    "bg-butter text-gold-ink",
-  ],
-  upcoming: [(d) => t("in {n} days", { n: d }), "bg-sage/50 text-forest"],
-  paid: [() => t("Paid"), "bg-sage/50 text-forest"],
-};
-
-function BillsMini({ bills }: { bills: HomeData["bills"] }) {
-  if (!bills.length) return null;
-  const urgent = bills.some(
-    (b) =>
-      b.status === "overdue" || b.status === "due_today" || b.daysUntil <= 1,
-  );
-  return (
-    <Link
-      href="/finance?tab=bills"
-      className="tap hv-card mt-3 block w-full p-4 text-left"
-      style={
-        urgent ? { background: "#FDF4F0", borderColor: "#F0C9BC" } : undefined
+      icon={P.Icon}
+      iconBg={P.color}
+      iconFg="var(--color-surf)"
+      tint={
+        f.isAlert
+          ? `color-mix(in srgb, ${P.bg} 60%, var(--color-surf))`
+          : undefined
       }
     >
-      <div className="mb-1 flex items-center justify-between">
-        <b className="flex items-center gap-2 text-sm">
-          <ReceiptIcon className="h-4 w-4 text-terra" />
-          {t("Upcoming bills")}
-        </b>
-        <CaretRightIcon className="h-4 w-4 text-slate" />
-      </div>
-      {bills.map((b) => {
-        const [label, cls] = BILL_CHIP[b.status];
-        return (
-          <div key={b.id} className="flex items-center gap-2 py-1.5 text-sm">
-            <span className="flex-1 truncate font-semibold">{b.name}</span>
-            <span className="text-xs text-slate tabular-nums">
-              {formatMoney(b.amount)}
-            </span>
-            <span className={`rounded-full px-2 py-1 text-xs font-bold ${cls}`}>
-              {label(b.daysUntil)}
-            </span>
-          </div>
-        );
-      })}
-    </Link>
+      <b className="block text-sm">
+        {t("Cycle day {n}", { n: f.today.cycleDay })} · {t(P.name)}
+      </b>
+      <span className="text-xs text-slate">{sub}</span>
+    </RowLink>
   );
 }
 
-function MoneyMini({ data }: { data: HomeData }) {
-  const { money, budget } = data;
-  const left = Math.max(0, Number(budget.left));
-  return (
-    <MiniCard
-      href="/finance?tab=money"
-      icon={WalletIcon}
-      iconBg="rgba(199,214,189,.5)"
-      iconFg="var(--color-forest)"
-      title={t("House fund and allowance")}
-      sub={t("{left} budget left · income {got} of {expected}", {
-        left: formatMoney(left, budget.currency),
-        got: formatMoney(money.incomeReceived, money.currency),
-        expected: formatMoney(money.incomeExpected, money.currency),
-      })}
-    />
-  );
-}
-
-function BeautyMini({ beauty }: { beauty: HomeData["beauty"] }) {
+function BeautyRow({ beauty }: { beauty: HomeData["beauty"] }) {
   if (!beauty.lowCount && !beauty.expiringCount) return null;
   const parts = [
     beauty.lowCount
@@ -481,21 +495,120 @@ function BeautyMini({ beauty }: { beauty: HomeData["beauty"] }) {
       : null,
   ].filter(Boolean);
   return (
-    <Link
+    <RowLink
       href="/beauty"
-      className="tap hv-card mt-3 flex items-center gap-3 p-3.5 text-left"
+      icon={SparkleIcon}
+      iconBg="var(--color-blush)"
+      iconFg="var(--color-terra)"
     >
-      <span className="grid h-10 w-10 flex-none place-items-center rounded-2xl bg-blush text-terra">
-        <WarningIcon className="h-5 w-5" />
+      <b className="block text-sm">{parts.join(" · ")}</b>
+      <span className="block truncate text-xs text-slate">
+        {beauty.low.map((b) => `${b.brand} ${b.name}`).join(", ")}
       </span>
-      <span className="min-w-0 flex-1 text-sm font-bold">
-        {parts.join(" · ")}
-        <span className="block truncate text-xs font-medium text-slate">
-          {beauty.low.map((b) => `${b.brand} ${b.name}`).join(", ")}
-        </span>
+    </RowLink>
+  );
+}
+
+/** Not tracking yet: an invitation, kept out of the Today list. */
+function CycleSetup({ cycle }: { cycle: HomeData["cycle"] }) {
+  if (cycle?.forecast?.today) return null;
+  return (
+    <MiniCard
+      href="/cycle"
+      icon={DropIcon}
+      iconBg="var(--color-blush)"
+      iconFg="var(--color-terra)"
+      title={t("Start tracking the cycle")}
+      sub={t("Period forecast and a guide for your partner")}
+    />
+  );
+}
+
+/** A half-width Home tile: icon on top, a label, one bold line. */
+function Tile({
+  href,
+  icon: I,
+  iconBg,
+  iconFg,
+  label,
+  title,
+  children,
+}: {
+  href: string;
+  icon: Icon;
+  iconBg: string;
+  iconFg: string;
+  label: string;
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className="tap hv-card flex h-full flex-col p-4">
+      <span
+        className="grid h-10 w-10 place-items-center rounded-2xl"
+        style={{ background: iconBg, color: iconFg }}
+      >
+        <I className="h-5 w-5" />
       </span>
-      <CaretRightIcon className="h-4 w-4 text-slate" />
+      <span className="mt-3 text-xs font-bold text-slate">{label}</span>
+      <b className="line-clamp-2 text-sm leading-snug">{title}</b>
+      {children}
     </Link>
+  );
+}
+
+function DinnerTile({ dinner }: { dinner: HomeData["dinner"] }) {
+  return (
+    <Tile
+      href="/food?tab=plan"
+      icon={CookingPotIcon}
+      iconBg="var(--color-butter)"
+      iconFg="var(--color-gold-ink)"
+      label={t("Tonight's dinner")}
+      title={
+        dinner
+          ? (dinner.recipeName ?? dinner.note ?? t("Menu saved"))
+          : t("Pick a menu")
+      }
+    />
+  );
+}
+
+/** This month's income so far (the budget is already on the card above). */
+function IncomeTile({ data }: { data: HomeData }) {
+  const { money } = data;
+  const expected = Number(money.incomeExpected);
+  return (
+    <Tile
+      href="/finance?tab=money"
+      icon={WalletIcon}
+      iconBg="var(--color-mint)"
+      iconFg="var(--color-forest)"
+      label={t("Income this month")}
+      title={
+        expected > 0
+          ? formatMoney(money.incomeReceived, money.currency)
+          : t("Set up salary")
+      }
+    >
+      {expected > 0 && (
+        <>
+          <span className="text-xs text-slate tabular-nums">
+            {t("of {amount}", {
+              amount: formatMoney(expected, money.currency),
+            })}
+          </span>
+          <span className="bar mt-1.5 block" aria-hidden="true">
+            <i
+              style={{
+                width: `${percent(money.incomeReceived, expected)}%`,
+                background: "var(--color-forest)",
+              }}
+            />
+          </span>
+        </>
+      )}
+    </Tile>
   );
 }
 

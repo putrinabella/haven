@@ -21,18 +21,13 @@ export interface PaginatedMeta {
   page: number;
   size: number;
   total: number;
-  totalPages: number;
+  totalPages?: number;
 }
 
-/** Client-side list shape consumed by useBaseList. Mapped from PaginatedMeta in createCrudService. */
-export interface PaginatedResponse<T> {
+/** A page of a list endpoint, as the API sends it: `{ items, meta }`. */
+export interface Paginated<T> {
   items: T[];
-  total: number;
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  from: number;
-  to: number;
+  meta: PaginatedMeta;
 }
 
 export interface PaginatedParams {
@@ -42,10 +37,4 @@ export interface PaginatedParams {
   sort?: string;
   dir?: "asc" | "desc";
   [key: string]: unknown;
-}
-export interface PageSearchProps {
-  searchParams: Promise<PaginatedParams>;
-}
-export interface DynamicPageProps<T = Record<string, string>> {
-  params: Promise<T>;
 }

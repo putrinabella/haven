@@ -3,7 +3,7 @@ import { t } from "@/shared/i18n";
 import { BellRingingIcon } from "@phosphor-icons/react";
 import { useToast } from "@/shared/layout/Toast";
 import { ApiError } from "@/shared/service/apiFetch";
-import { usePush } from "./use-push";
+import { pushErrorMessage, usePush } from "./use-push";
 import ActionButton from "@/shared/components/ActionButton";
 
 const COPY: Record<string, string> = {
@@ -32,16 +32,21 @@ export function NotificationsCard() {
         toast("Notifications turned off on this device");
       } else if (await enable()) toast("Notifications on");
     } catch (e) {
-      toast(
-        e instanceof ApiError ? e.message : "Couldn't change notifications",
-      );
+      console.error("[push]", e);
+      toast(e instanceof ApiError ? e.message : pushErrorMessage(e));
     }
   }
 
   async function sendTest() {
     try {
-      const { sent } = await test();
-      toast(sent ? "Test notification sent" : "No device registered yet");
+      const { devices, sent } = await test();
+      toast(
+        sent
+          ? "Test notification sent"
+          : devices
+            ? "Couldn't reach this device. Turn notifications off and on again."
+            : "No device registered yet",
+      );
     } catch (e) {
       toast(
         e instanceof ApiError ? e.message : "Couldn't send a test notification",

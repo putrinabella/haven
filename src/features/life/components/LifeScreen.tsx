@@ -1,47 +1,67 @@
 "use client";
 import { t } from "@/shared/i18n";
+import Link from "next/link";
 import { useState } from "react";
-import { MapPinIcon, PushPinIcon, TrashIcon } from "@phosphor-icons/react";
-import { useMemberOptions } from "@/features/household/api";
-import { useEditor } from "@/shared/hooks/use-resource";
+import {
+  MagnifyingGlassIcon,
+  MapPinIcon,
+  PushPinIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet } from "@/shared/ui/form";
 import {
   AddBar,
+  QuickAdd,
   Check,
   Chip,
+  Empty,
   IconTile,
   QueryView,
   Section,
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, formatMoney, relativeDays } from "@/shared/utils/format";
+import { useBuyItemsAll } from "../buy-items/hooks/useBuyItemsAll";
+import { useBuyItemsClear } from "../buy-items/hooks/useBuyItemsClear";
+import { useBuyItemsDelete } from "../buy-items/hooks/useBuyItemsDelete";
+import { useBuyItemsForm } from "../buy-items/hooks/useBuyItemsForm";
+import { useBuyItemsToggle } from "../buy-items/hooks/useBuyItemsToggle";
+import type { BuyItem } from "../buy-items/buy-items.types";
+import {
+  buyFields,
+  eventFields,
+  memoryFields,
+  taskFields,
+} from "../constants/fields";
 import {
   BUY_CATEGORIES,
   EVENT_CATEGORIES,
   NOTE_TONES,
   PRIORITY,
-  buyFields,
-  eventFields,
-  memoryFields,
-  noteFields,
-  taskFields,
-  useBuyItems,
-  useEvents,
-  useLifeCrud,
-  useMemories,
-  useNotes,
-  useOptimisticToggle,
-  useTasks,
-  type BuyItem,
-  type LifeEvent,
-  type Memory,
-  type Note,
-  type Task,
-} from "../api";
+} from "../constants/options";
+import { useEventsAll } from "../events/hooks/useEventsAll";
+import { useEventsDelete } from "../events/hooks/useEventsDelete";
+import { useEventsForm } from "../events/hooks/useEventsForm";
+import type { LifeEvent } from "../events/events.types";
+import { useMemoriesAll } from "../memories/hooks/useMemoriesAll";
+import { useMemoriesDelete } from "../memories/hooks/useMemoriesDelete";
+import { useMemoriesForm } from "../memories/hooks/useMemoriesForm";
+import type { Memory } from "../memories/memories.types";
+import { useNotesAll } from "../notes/hooks/useNotesAll";
+import { useTasksAll } from "../tasks/hooks/useTasksAll";
+import { useTasksDelete } from "../tasks/hooks/useTasksDelete";
+import { useTasksForm } from "../tasks/hooks/useTasksForm";
+import { useTasksToggle } from "../tasks/hooks/useTasksToggle";
+import type { Task } from "../tasks/tasks.types";
 import { ChoresTab } from "./ChoresTab";
+import { NoteText } from "./NoteText";
+import { blocksToText, parseRich } from "../note-format-core";
+import type { Note } from "../notes/notes.types";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function LifeScreen() {
@@ -86,17 +106,23 @@ function MemoryText({ m }: { m: Memory }) {
 
 function Todos() {
   const { today } = useToday();
-  const tasks = useTasks();
+  const tasks = useTasksAll();
   const { options, nameOf, me } = useMemberOptions();
-  const crud = useLifeCrud("/life/tasks");
-  const toggle = useOptimisticToggle<Task>(["life", "tasks"], "/life/tasks");
+  const form = useTasksForm();
+  const remove = useTasksDelete();
+  const toggle = useTasksToggle();
   const ed = useEditor<Task>();
   const [showDone, setShowDone] = useState(false);
 
   return (
     <>
-      <AddBar label="Add a task" onClick={() => ed.create()} />
-      <QueryView query={tasks} empty="No tasks. Add one with the button above.">
+      <QuickAdd
+        label="Add a task"
+        placeholder="Add a task"
+        onAdd={(title) => form.create({ title, priority: "medium" })}
+        onDetails={(title) => ed.create(title ? { title } : undefined)}
+      />
+      <QueryView query={tasks} empty="No tasks yet. Add one above.">
         {(rows) => {
           const open = rows.filter((task) => !task.completedAt);
           const done = rows.filter((task) => task.completedAt);
@@ -196,9 +222,9 @@ function Todos() {
         onClose={ed.close}
         title={ed.item ? "Edit task" : "New task"}
         fields={taskFields(options)}
-        initial={ed.item ?? { priority: "medium" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        initial={ed.item ?? { priority: "medium", ...ed.preset }}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -207,18 +233,22 @@ function Todos() {
 /* ---------- Buy list ---------- */
 
 function BuyList() {
-  const items = useBuyItems();
+  const items = useBuyItemsAll();
   const { me } = useMemberOptions();
-  const crud = useLifeCrud("/life/buy-items");
-  const toggle = useOptimisticToggle<BuyItem>(
-    ["life", "buy"],
-    "/life/buy-items",
-  );
+  const form = useBuyItemsForm();
+  const remove = useBuyItemsDelete();
+  const clear = useBuyItemsClear();
+  const toggle = useBuyItemsToggle();
   const ed = useEditor<BuyItem>();
 
   return (
     <>
-      <AddBar label="Add to the buy list" onClick={() => ed.create()} />
+      <QuickAdd
+        label="Add to the buy list"
+        placeholder="Add something to buy"
+        onAdd={(name) => form.create({ name, category: "groceries" })}
+        onDetails={(name) => ed.create(name ? { name } : undefined)}
+      />
       <QueryView
         query={items}
         empty="The buy list is empty. Add things you need to buy."
@@ -302,16 +332,7 @@ function BuyList() {
                     action={
                       <button
                         type="button"
-                        onClick={async () => {
-                          for (const b of done)
-                            await crud.action(
-                              "DELETE",
-                              `/${b.id}`,
-                              undefined,
-                              null,
-                            );
-                          crud.refresh();
-                        }}
+                        onClick={() => void clear(done.map((b) => b.id))}
                         className="inline-flex items-center gap-1 text-xs font-bold text-terra"
                       >
                         <TrashIcon className="h-3.5 w-3.5" /> {t("Clear")}
@@ -332,9 +353,9 @@ function BuyList() {
         onClose={ed.close}
         title={ed.item ? "Edit item" : "Add an item"}
         fields={buyFields}
-        initial={ed.item ?? { category: "groceries" }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        initial={ed.item ?? { category: "groceries", ...ed.preset }}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -361,8 +382,9 @@ export function nextOccurrence(e: LifeEvent, today: string): string {
 
 function Events() {
   const { today } = useToday();
-  const events = useEvents();
-  const crud = useLifeCrud("/life/events");
+  const events = useEventsAll();
+  const form = useEventsForm();
+  const remove = useEventsDelete();
   const ed = useEditor<LifeEvent>();
   const [past, setPast] = useState(false);
 
@@ -471,9 +493,9 @@ function Events() {
             : { date: today, category: "other", repeatsYearly: false }
         }
         onSubmit={(v) =>
-          ed.item ? crud.update(ed.item.id)(toBody(v)) : crud.create(toBody(v))
+          ed.item ? form.update(ed.item.id)(toBody(v)) : form.create(toBody(v))
         }
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
@@ -481,51 +503,115 @@ function Events() {
 
 /* ---------- Notes ---------- */
 
+const SEARCH_FROM = 7;
+
+/** "Today", "Yesterday", "3 days ago": when a note was last changed. */
+function editedAgo(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = (x: Date) =>
+    Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 86_400_000;
+  return relativeDays(day(d) - day(new Date()));
+}
+
+/** The words of a note, without formatting marks, for search. */
+const noteWords = (n: Note) =>
+  `${n.title}\n${n.format === "rich" ? blocksToText(parseRich(n.body)) : n.body}`.toLowerCase();
+
+function NoteCard({ n }: { n: Note }) {
+  return (
+    <Link
+      href={`/life/notes/${encodeURIComponent(n.id)}`}
+      className="tap mb-3 block w-full break-inside-avoid rounded-[22px] border border-ink/10 p-4 text-left"
+      style={{ background: NOTE_TONES[n.tone][1] }}
+    >
+      <b className="block text-sm leading-snug break-words">{n.title}</b>
+      {n.body && (
+        <NoteText
+          note={n}
+          className="mt-1.5 line-clamp-6 text-xs leading-relaxed text-ink/70"
+        />
+      )}
+      <span className="mt-2.5 flex items-center gap-1 text-xs text-ink/45">
+        {n.isPinned && (
+          <PushPinIcon
+            className="h-3 w-3 text-gold-ink"
+            weight="fill"
+            aria-label={t("Pinned")}
+          />
+        )}
+        {editedAgo(n.updatedAt)}
+      </span>
+    </Link>
+  );
+}
+
+function NoteGrid({ notes }: { notes: Note[] }) {
+  return (
+    <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
+      {notes.map((n) => (
+        <NoteCard key={n.id} n={n} />
+      ))}
+    </div>
+  );
+}
+
 function Notes() {
-  const notes = useNotes();
-  const crud = useLifeCrud("/life/notes");
-  const ed = useEditor<Note>();
+  const notes = useNotesAll();
+  const [query, setQuery] = useState("");
   return (
     <>
-      <AddBar label="Write a note" onClick={() => ed.create()} />
+      <AddBar label="Write a note" href="/life/notes/new" />
       <QueryView
         query={notes}
         empty="No notes yet. Wi-Fi password, clothing sizes, family recipes…"
       >
-        {(rows) => (
-          <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
-            {rows.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => ed.edit(n)}
-                className="tap mb-3 block w-full break-inside-avoid rounded-[22px] border border-line/60 p-4 text-left"
-                style={{ background: NOTE_TONES[n.tone][1] }}
-              >
-                {n.isPinned && (
-                  <PushPinIcon
-                    className="h-3.5 w-3.5 text-gold-ink"
-                    weight="fill"
+        {(rows) => {
+          const q = query.trim().toLowerCase();
+          const shown = [...rows]
+            .filter((n) => !q || noteWords(n).includes(q))
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          const pinned = shown.filter((n) => n.isPinned);
+          const others = shown.filter((n) => !n.isPinned);
+          return (
+            <>
+              {rows.length >= SEARCH_FROM && (
+                <label className="mb-3 flex items-center gap-2 rounded-full border border-line bg-surf px-4">
+                  <MagnifyingGlassIcon
+                    className="h-4 w-4 flex-none text-slate"
+                    weight="bold"
                   />
-                )}
-                <b className="mt-1 block text-sm">{n.title}</b>
-                <span className="mt-1.5 line-clamp-6 block whitespace-pre-line text-xs text-ink/70">
-                  {n.body}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t("Search notes")}
+                    aria-label={t("Search notes")}
+                    className="hv-bare min-w-0 flex-1 py-2.5 text-sm"
+                  />
+                </label>
+              )}
+              {!shown.length && (
+                <Empty>{t("No notes match “{q}”.", { q: query.trim() })}</Empty>
+              )}
+              {pinned.length > 0 && (
+                <>
+                  <h3 className="mb-2 text-xs font-bold text-ink/55">
+                    {t("Pinned")}
+                  </h3>
+                  <NoteGrid notes={pinned} />
+                  {others.length > 0 && (
+                    <h3 className="mt-2 mb-2 text-xs font-bold text-ink/55">
+                      {t("Others")}
+                    </h3>
+                  )}
+                </>
+              )}
+              <NoteGrid notes={others} />
+            </>
+          );
+        }}
       </QueryView>
-      <FormSheet
-        open={ed.open}
-        onClose={ed.close}
-        title={ed.item ? "Edit note" : "New note"}
-        fields={noteFields}
-        initial={ed.item ?? { tone: "sage", isPinned: false }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
-      />
     </>
   );
 }
@@ -535,8 +621,9 @@ function Notes() {
 function Memories() {
   const { today } = useToday();
   const [size, setSize] = useState(20);
-  const memories = useMemories(size);
-  const crud = useLifeCrud("/life/memories");
+  const memories = useMemoriesAll(size);
+  const form = useMemoriesForm();
+  const remove = useMemoriesDelete();
   const ed = useEditor<Memory>();
   return (
     <>
@@ -608,8 +695,8 @@ function Memories() {
         title={ed.item ? "Edit memory" : "New memory"}
         fields={memoryFields}
         initial={ed.item ?? { occurredOn: today }}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );

@@ -8,8 +8,8 @@ present (values intentionally not repeated here):
 | Variable | Why it matters | Action |
 | --- | --- | --- |
 | `DATABASE_URL`, `DATABASE_URL_POOLED` | contain the Neon role password | Reset the role password in the Neon Console (Roles), update both URLs. Check Neon's query/connection history for unfamiliar activity. |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | object storage access | Create a new key pair at the storage provider, switch the app over, then **delete the old key**. Review access logs. |
-| `NEON_REALTIME_SECRET` | realtime signing/auth | Regenerate in the provider console, update `.env.local` and hosting env. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | object storage access (no longer used by the app) | **Delete the key pair** at the storage provider. Review access logs. |
+| `NEON_REALTIME_SECRET` | realtime signing/auth (no longer used by the app) | **Revoke it** in the provider console. |
 | `NEON_AUTH_BASE_URL` | endpoint, not a secret | No rotation needed. |
 | `NEON_AUTH_COOKIE_SECRET` | was **never** committed | Just generate a fresh one: `openssl rand -base64 32`. |
 
@@ -38,10 +38,18 @@ Promote to enforced:
 2. Open DevTools console; any "Content-Security-Policy-Report-Only" violation names the blocked source.
 3. When clean, rename the header key to `Content-Security-Policy` (replace the enforced one with this stricter set).
 
+## 2a. Outbound calls from the server
+
+- **Open Beauty Facts** (`world.openbeautyfacts.org`, `src/features/beauty/server/lookup.ts`): when a scanned barcode is
+  not on the household's shelf or wishlist, the server asks this public product database for its brand, name and
+  category. Only the barcode (8-14 digits, nothing else) is sent, with a generic `Haven/1.0` user agent: no household,
+  user or account data. Answers are cached in memory (a day for hits, an hour for misses); a slow (4 s), failed or odd
+  answer is a miss, and the person types the product in. The browser never calls it, so the CSP is unchanged.
+
 ## 3. Rate limiting
 
-Server Actions: Postgres-backed fixed window (`src/server/rate-limit.ts`, table `rate_limits`), enforced inside
-`defineAction` (default 60 req/min per user per action). `src/server/action-guard.test.ts` fails if any `"use server"`
-export bypasses `defineAction`.
+API routes: Postgres-backed fixed window (`src/server/rate-limit.ts`, table `rate_limits`), enforced inside
+`defineRoute` (`src/server/route.ts`). Haven has no Server Actions; `src/server/action-guard.test.ts` fails if a
+`"use server"` module is added, since its exports would be POST endpoints outside `defineRoute`.
 Auth endpoints (`/api/auth/*`) are handled by Neon Auth; its rate-limit behavior is **not documented** on the
 Next.js reference page, so confirm with Neon (or add an edge/WAF rule) before relying on it.

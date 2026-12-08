@@ -11,17 +11,14 @@ import {
   WrenchIcon,
 } from "@phosphor-icons/react";
 import BarcodeScannerModal from "@/shared/components/BarcodeScannerModal";
-import {
-  useAccounts,
-  useCategories as useFinanceCategories,
-} from "@/features/finance/api";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useAccountsAll } from "@/features/finance/accounts/hooks/useAccountsAll";
+import { useCategoriesAll } from "@/features/finance/categories/hooks/useCategoriesAll";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { Sheet } from "@/shared/layout/Sheet";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { useToast } from "@/shared/layout/Toast";
-import { api } from "@/shared/service/api";
 import { FormSheet } from "@/shared/ui/form";
 import {
   AddBar,
@@ -38,20 +35,17 @@ import {
   formatMoneyShort,
   relativeDays,
 } from "@/shared/utils/format";
-import {
-  CATEGORIES,
-  SERVICE_KINDS,
-  WARRANTY_TONE,
-  assetFields,
-  labelUrl,
-  qrSvgPath,
-  serviceFields,
-  toAssetBody,
-  useAsset,
-  useAssetCrud,
-  useAssets,
-  type Asset,
-} from "../api";
+import { useAssetsAll } from "../assets/hooks/useAssetsAll";
+import { useAssetsDelete } from "../assets/hooks/useAssetsDelete";
+import { useAssetsDetail } from "../assets/hooks/useAssetsDetail";
+import { useAssetsForm } from "../assets/hooks/useAssetsForm";
+import { useAssetsServiceAdd } from "../assets/hooks/useAssetsServiceAdd";
+import { useAssetsServiceDelete } from "../assets/hooks/useAssetsServiceDelete";
+import { assetsService } from "../assets/assets.service";
+import type { Asset } from "../assets/assets.types";
+import { CATEGORIES, SERVICE_KINDS, WARRANTY_TONE } from "../constants/options";
+import { assetFields, serviceFields } from "../constants/fields";
+import { labelUrl, qrSvgPath, toAssetBody } from "../utils/asset";
 import ActionButton from "@/shared/components/ActionButton";
 
 /** Warranty status without the word "warranty", for the Warranty tab where it is implied. */
@@ -74,8 +68,8 @@ export function AssetsScreen() {
   useEffect(() => {
     if (!code) return;
     let alive = true;
-    api
-      .get<Asset>(`/assets/by-code/${encodeURIComponent(code)}`, { today })
+    assetsService
+      .byCode(code, today)
       .then((a) => alive && setOpenId(a.id))
       .catch(() => alive && toast("Label not recognised"))
       .finally(() => alive && void setCode(null));
@@ -87,15 +81,10 @@ export function AssetsScreen() {
   return (
     <div className="fade-in">
       <SubTabs section="/assets" />
-      <button
-        type="button"
-        onClick={() => setScan(true)}
-        className="tap mb-3 inline-flex items-center gap-2 rounded-full border border-line bg-surf px-4 py-2 text-sm font-bold text-forest"
-      >
-        <ScanIcon className="h-4 w-4" /> {t("Scan label")}
-      </button>
       <TabBoundary key={tab}>
-        {tab === "list" && <AssetList onOpen={setOpenId} />}
+        {tab === "list" && (
+          <AssetList onOpen={setOpenId} onScan={() => setScan(true)} />
+        )}
         {tab === "svc" && <ServiceTab onOpen={setOpenId} />}
         {tab === "warr" && <WarrantyTab onOpen={setOpenId} />}
         {tab === "label" && <LabelsTab />}
@@ -152,15 +141,32 @@ function AssetCard({ a, onOpen }: { a: Asset; onOpen: (id: string) => void }) {
   );
 }
 
-function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
+function AssetList({
+  onOpen,
+  onScan,
+}: {
+  onOpen: (id: string) => void;
+  /** Scan a printed QR label to open its asset (same place as Scan in Beauty). */
+  onScan: () => void;
+}) {
   const { today, tz } = useToday();
-  const assets = useAssets();
-  const crud = useAssetCrud();
+  const assets = useAssetsAll();
+  const form = useAssetsForm();
   const ed = useEditor<Asset>();
   const [cat, setCat] = useState("");
   return (
     <>
-      <AddBar label="Add an asset" onClick={() => ed.create()} />
+      <AddBar label="Add an asset" onClick={() => ed.create()}>
+        <ActionButton
+          variant="soft"
+          size="lg"
+          icon={ScanIcon}
+          onClick={onScan}
+          aria-label={t("Scan label")}
+        >
+          {t("Scan")}
+        </ActionButton>
+      </AddBar>
       <QueryView
         query={assets}
         isEmpty={(d) => !d.items.length}
@@ -222,14 +228,14 @@ function AssetList({ onOpen }: { onOpen: (id: string) => void }) {
         title="New asset"
         fields={assetFields}
         initial={{ purchasedOn: today, category: "electronics" }}
-        onSubmit={(v) => crud.create({ ...toAssetBody(v), tz })}
+        onSubmit={(v) => form.create({ ...toAssetBody(v), tz })}
       />
     </>
   );
 }
 
 function ServiceTab({ onOpen }: { onOpen: (id: string) => void }) {
-  const assets = useAssets();
+  const assets = useAssetsAll();
   return (
     <QueryView
       query={assets}
@@ -293,7 +299,7 @@ function ServiceTab({ onOpen }: { onOpen: (id: string) => void }) {
 }
 
 function WarrantyTab({ onOpen }: { onOpen: (id: string) => void }) {
-  const assets = useAssets();
+  const assets = useAssetsAll();
   return (
     <QueryView
       query={assets}
@@ -359,10 +365,13 @@ function WarrantyTab({ onOpen }: { onOpen: (id: string) => void }) {
 
 function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
   const { today, tz } = useToday();
-  const asset = useAsset(id);
-  const crud = useAssetCrud();
-  const accounts = useAccounts();
-  const categories = useFinanceCategories();
+  const asset = useAssetsDetail(id);
+  const form = useAssetsForm();
+  const remove = useAssetsDelete();
+  const addService = useAssetsServiceAdd();
+  const removeService = useAssetsServiceDelete();
+  const accounts = useAccountsAll();
+  const categories = useCategoriesAll();
   const ed = useEditor<Asset>();
   const svc = useEditor<Asset>();
   const a = asset.data;
@@ -467,12 +476,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
                       <button
                         type="button"
                         onClick={() =>
-                          crud.action(
-                            "DELETE",
-                            `/${a.id}/services/${s.id}`,
-                            undefined,
-                            "Deleted",
-                          )
+                          removeService({ id: a.id, serviceId: s.id })
                         }
                         className="tap text-xs font-bold text-terra"
                       >
@@ -492,9 +496,9 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
         title="Edit asset"
         fields={assetFields}
         initial={ed.item ?? {}}
-        onSubmit={(v) => crud.update(ed.item!.id)(toAssetBody(v))}
+        onSubmit={(v) => form.update(ed.item!.id)(toAssetBody(v))}
         onDelete={
-          ed.item ? () => crud.remove(ed.item!.id)().then(onClose) : undefined
+          ed.item ? () => remove(ed.item!.id)().then(onClose) : undefined
         }
       />
       <FormSheet
@@ -511,12 +515,7 @@ function AssetSheet({ id, onClose }: { id?: string; onClose: () => void }) {
         )}
         initial={{ kind: "routine", servicedOn: today, recordExpense: false }}
         onSubmit={(v) =>
-          crud.action(
-            "POST",
-            `/${svc.item!.id}/services`,
-            { ...toAssetBody(v), tz },
-            "Service logged",
-          )
+          addService({ id: svc.item!.id, body: { ...toAssetBody(v), tz } })
         }
       />
     </>
@@ -562,7 +561,7 @@ const LABEL_SIZES = {
 } as const;
 
 function LabelsTab() {
-  const assets = useAssets();
+  const assets = useAssetsAll();
   const [skip, setSkip] = useState<Record<string, boolean>>({});
   const [size, setSize] = useState<keyof typeof LABEL_SIZES>("m");
   const [w, h, qr] = LABEL_SIZES[size].slice(1) as [string, string, string];

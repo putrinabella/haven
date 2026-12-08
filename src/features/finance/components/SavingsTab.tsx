@@ -1,19 +1,25 @@
 "use client";
 import { t } from "@/shared/i18n";
 import { CheckCircleIcon, PlusIcon } from "@phosphor-icons/react";
-import { useEditor } from "@/shared/hooks/use-resource";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney, percent } from "@/shared/utils/format";
-import { useFinanceCrud, useGoals, type Goal } from "../api";
-import { contributionFields, goalFields } from "./forms";
+import { useGoalsAll } from "../goals/hooks/useGoalsAll";
+import { useGoalsContribute } from "../goals/hooks/useGoalsContribute";
+import { useGoalsDelete } from "../goals/hooks/useGoalsDelete";
+import { useGoalsForm } from "../goals/hooks/useGoalsForm";
+import type { Goal } from "../goals/goals.types";
+import { contributionFields, goalFields } from "../constants/fields";
 import { useLookups } from "./FinanceScreen";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function SavingsTab() {
-  const goals = useGoals();
+  const goals = useGoalsAll();
   const lookups = useLookups();
-  const crud = useFinanceCrud("/finance/goals");
+  const form = useGoalsForm();
+  const remove = useGoalsDelete();
+  const contribute = useGoalsContribute();
   const ed = useEditor<Goal>();
   const topUp = useEditor<Goal>();
 
@@ -80,8 +86,8 @@ export function SavingsTab() {
         title={ed.item ? "Edit savings" : "New savings"}
         fields={goalFields(lookups, !!ed.item)}
         initial={ed.item ?? {}}
-        onSubmit={ed.item ? crud.update(ed.item.id) : crud.create}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
       <FormSheet
         open={topUp.open}
@@ -90,14 +96,7 @@ export function SavingsTab() {
         fields={contributionFields}
         initial={{ amount: "500000" }}
         submitLabel="Add"
-        onSubmit={(v) =>
-          crud.action(
-            "POST",
-            `/${topUp.item!.id}/contributions`,
-            v,
-            "Savings topped up",
-          )
-        }
+        onSubmit={(v) => contribute({ id: topUp.item!.id, body: v })}
       />
     </>
   );

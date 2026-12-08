@@ -56,7 +56,15 @@
   --color-forest-soft: var(--accent-soft);
   --color-sage: var(--accent-tint);
   --color-mint: var(--accent-light);
+  /* The grey-green neutral follows the accent too, so no green is left behind on "Rose". */
+  --color-mist: color-mix(in oklab, var(--accent) 7%, #ebebe8);
   --hv-shadow: color-mix(in srgb, var(--accent) 28%, transparent);
+  /* daisyUI's own tokens (toggles, checkboxes, focus rings, loaders) follow the accent as well. */
+  --color-primary: var(--color-forest);
+  --color-primary-content: #ffffff;
+  --color-secondary: var(--color-sage);
+  --color-accent: var(--color-forest-soft);
+  accent-color: var(--color-forest);
 }
 
 /* ---- Dark mode: neutrals flip, accent lifts so it still reads on dark surfaces ---- */
@@ -67,19 +75,24 @@
   --color-forest-soft: var(--accent);
   --color-sage: color-mix(in oklab, var(--accent) 45%, #161b18);
   --color-mint: color-mix(in oklab, var(--accent) 24%, #161b18);
-  --color-ivory: #121614;
-  --color-surf: #1a201c;
-  --color-ink: #e8ebe5;
-  --color-slate: #a2aaa4;
-  --color-line: #2b332e;
-  --color-track: #29302b;
+  /* Dark neutrals carry a faint tint of the accent instead of a fixed green. */
+  --color-ivory: color-mix(in oklab, var(--accent) 7%, #111312);
+  --color-surf: color-mix(in oklab, var(--accent) 8%, #181a19);
+  --color-ink: #e9ebe8;
+  --color-slate: #a6aaa7;
+  --color-line: color-mix(in oklab, var(--accent) 10%, #2a2c2b);
+  --color-track: color-mix(in oklab, var(--accent) 10%, #282a29);
   --color-terra: #e48c70;
   --color-blush: #3b2721;
   --color-gold: #ddb06a;
   --color-gold-ink: #e0bd78;
   --color-butter: #352e1f;
-  --color-mist: #232a26;
+  --color-mist: color-mix(in oklab, var(--accent) 9%, #222423);
   --hv-shadow: rgb(0 0 0 / 0.5);
+  --color-primary: var(--color-forest);
+  --color-primary-content: var(--color-ivory);
+  --color-secondary: var(--color-sage);
+  --color-accent: var(--color-forest-soft);
 }
 :root[data-mode="dark"] .haven-bg {
   background:
@@ -147,7 +160,7 @@
       rgb(212 163 89 / 0.4)
     ),
     color-mix(in srgb, var(--color-surf) 40%, transparent);
-  box-shadow: 0 8px 24px rgb(31 60 40 / 0.2);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent-deep) 22%, transparent);
 }
 .pv-swiss {
   border-radius: 0;
@@ -264,7 +277,8 @@ html[data-style="glass"] .hv-card {
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
   backdrop-filter: blur(18px) saturate(1.5);
   border: 1px solid color-mix(in srgb, var(--color-surf) 85%, transparent) !important;
-  box-shadow: 0 10px 30px -12px rgb(31 60 40 / 0.28) !important;
+  box-shadow: 0 10px 30px -12px
+    color-mix(in srgb, var(--accent-deep) 30%, transparent) !important;
   border-radius: 26px;
 }
 html[data-style="glass"] :is(button, div, a)[class*="bg-surf"] {
@@ -387,4 +401,70 @@ html[data-style="swiss"] :is(input, select, textarea):not([type="checkbox"]) {
 }
 html[data-style="swiss"] .bar {
   height: 6px;
+}
+
+/* ---- Alerts (showAlert / Swal) per style pack; the panel is an .hv-card, so it is restyled above ---- */
+html[data-style="brutal"] .hv-alert-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+html[data-style="brutal"] .hv-alert {
+  box-shadow: 8px 8px 0 var(--color-ink) !important;
+}
+html[data-style="brutal"] .hv-alert-icon {
+  border: 2.5px solid var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+html[data-style="brutal"] .hv-alert-actions > * {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html[data-style="glass"] .hv-alert-overlay {
+  background-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+html[data-style="glass"] .hv-alert {
+  background: color-mix(in srgb, var(--color-surf) 70%, transparent) !important;
+  border-radius: 30px;
+}
+html[data-style="glass"] .hv-alert-icon {
+  background: color-mix(in srgb, var(--color-surf) 55%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--color-surf) 85%, transparent);
+}
+
+/* Swiss reads left to right: left-aligned text, small square icon, buttons to the right. */
+html[data-style="swiss"] .hv-alert-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background-color: color-mix(in srgb, var(--color-ivory) 78%, transparent);
+}
+html[data-style="swiss"] .hv-alert-head {
+  align-items: flex-start;
+  text-align: left;
+}
+html[data-style="swiss"] .hv-alert-head h2 {
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-size: 1.35rem;
+}
+html[data-style="swiss"] .hv-alert-icon {
+  height: 2.25rem;
+  width: 2.25rem;
+  background: var(--color-ink) !important;
+  color: var(--color-ivory) !important;
+}
+html[data-style="swiss"] .hv-alert-actions {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-ink);
+  padding-top: 1rem;
+}
+html[data-style="swiss"] .hv-alert-actions > * {
+  flex: 0 0 auto;
+  min-width: 0;
+  border: 1px solid var(--color-ink) !important;
 }

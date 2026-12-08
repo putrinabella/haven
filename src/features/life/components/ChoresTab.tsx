@@ -1,23 +1,26 @@
 "use client";
+import { confirmAlert } from "@/shared/utils/showAlert";
 import { t } from "@/shared/i18n";
 import {
   ArrowCounterClockwiseIcon,
   CheckIcon,
   ScalesIcon,
 } from "@phosphor-icons/react";
-import { useMemberOptions } from "@/features/household/api";
-import { useCrud, useEditor } from "@/shared/hooks/use-resource";
+import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
+import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, relativeDays } from "@/shared/utils/format";
-import {
-  useChoreBalance,
-  useChoreHistory,
-  useChores,
-  type Chore,
-} from "@/features/finance/api";
-import { choreFields } from "@/features/finance/components/forms";
+import { useChoresAll } from "../chores/hooks/useChoresAll";
+import { useChoresBalance } from "../chores/hooks/useChoresBalance";
+import { useChoresDelete } from "../chores/hooks/useChoresDelete";
+import { useChoresDone } from "../chores/hooks/useChoresDone";
+import { useChoresForm } from "../chores/hooks/useChoresForm";
+import { useChoresHistory } from "../chores/hooks/useChoresHistory";
+import { useChoresUndoDone } from "../chores/hooks/useChoresUndoDone";
+import type { Chore } from "../chores/chores.types";
+import { choreFields } from "../constants/fields";
 
 const minusDays = (day: string, n: number) => {
   const d = new Date(`${day}T00:00:00`);
@@ -28,12 +31,15 @@ const minusDays = (day: string, n: number) => {
 /** Household chores with a weekly fair-share balance (weighted points per member). */
 export function ChoresTab() {
   const { today } = useToday();
-  const chores = useChores();
-  const balance = useChoreBalance(minusDays(today, 6), today);
+  const chores = useChoresAll();
+  const balance = useChoresBalance(minusDays(today, 6), today);
   const { options, nameOf, me } = useMemberOptions();
-  const crud = useCrud("/life/chores", ["life", "finance"]);
+  const form = useChoresForm();
+  const remove = useChoresDelete();
+  const done = useChoresDone();
+  const undoDone = useChoresUndoDone();
   const ed = useEditor<Chore>();
-  const history = useChoreHistory();
+  const history = useChoresHistory();
 
   return (
     <>
@@ -114,15 +120,8 @@ export function ChoresTab() {
                 <button
                   type="button"
                   aria-label={t("Done: {name}", { name: c.name })}
-                  onClick={() =>
-                    crud.action(
-                      "POST",
-                      `/${c.id}/done`,
-                      { doneOn: today },
-                      t("+{n} points", { n: c.points }),
-                    )
-                  }
-                  className="tap grid h-9 w-9 flex-none place-items-center rounded-full bg-sage/60 text-forest"
+                  onClick={() => void done({ chore: c, doneOn: today })}
+                  className="tap grid hit h-9 w-9 flex-none place-items-center rounded-full bg-sage/60 text-forest"
                 >
                   <CheckIcon className="h-4 w-4" weight="bold" />
                 </button>
@@ -147,21 +146,19 @@ export function ChoresTab() {
                 <button
                   type="button"
                   aria-label={t("Undo: {name}", { name: h.choreName })}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm(
-                        t(
+                      await confirmAlert({
+                        icon: "question",
+                        title: t("Undo this chore?"),
+                        text: t(
                           "Undo “{name}” ({date})? Its points are removed too.",
                           { name: h.choreName, date: formatDay(h.doneOn) },
                         ),
-                      )
+                        confirmButtonText: "Undo",
+                      })
                     )
-                      void crud.action(
-                        "DELETE",
-                        `/completions/${h.id}`,
-                        undefined,
-                        "Cancelled",
-                      );
+                      void undoDone(h.id);
                   }}
                   className="tap flex flex-none items-center gap-1 rounded-full border border-line bg-surf px-3 py-1.5 text-xs font-bold text-slate"
                 >
@@ -189,9 +186,9 @@ export function ChoresTab() {
             points: Number(v.points),
             everyDays: Number(v.everyDays),
           };
-          return ed.item ? crud.update(ed.item.id)(body) : crud.create(body);
+          return ed.item ? form.update(ed.item.id)(body) : form.create(body);
         }}
-        onDelete={ed.item ? crud.remove(ed.item.id) : undefined}
+        onDelete={ed.item ? remove(ed.item.id) : undefined}
       />
     </>
   );
