@@ -98,7 +98,10 @@ export const lifeMemories = pgTable(
   (t) => [index("life_memories_household_date_idx").on(t.householdId, t.occurredOn)],
 );
 
-/** A recurring household chore with a weight (1 light - 3 heavy) and whose turn it is. */
+/**
+ * A recurring household chore and whose turn it is. `points` is a legacy weight, no longer shown or
+ * asked for (how heavy a chore feels differs per person).
+ */
 export const lifeChores = pgTable(
   "life_chores",
   {
@@ -109,6 +112,8 @@ export const lifeChores = pgTable(
     everyDays: integer("every_days").default(7).notNull(),
     /** Member whose turn it is (null = anyone). Rotates when the chore is done. */
     turnUserId: text("turn_user_id"),
+    /** False: "either of us", no turns (turnUserId stays null and nothing rotates). */
+    takeTurns: boolean("take_turns").default(true).notNull(),
     iconSlug: varchar("icon_slug", { length: 40 }),
   },
   (t) => [
@@ -130,6 +135,9 @@ export const lifeChoreCompletions = pgTable(
     doneBy: text("done_by").notNull(),
     doneOn: date("done_on").notNull(),
     points: integer("points").notNull(),
+    /** A partner said thank you for it (once). */
+    thankedAt: timestamp("thanked_at", { withTimezone: true }),
+    thankedBy: text("thanked_by"),
   },
   (t) => [
     index("life_chore_completions_chore_idx").on(t.choreId, t.doneOn),

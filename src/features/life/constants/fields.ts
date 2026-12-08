@@ -123,17 +123,6 @@ export const choreFields = (members: Option[]): Field[] => [
     placeholder: "Wash the dishes",
   },
   {
-    name: "points",
-    label: "Weight",
-    type: "chips",
-    required: true,
-    options: [
-      { value: "1", label: "Light (1)" },
-      { value: "2", label: "Medium (2)" },
-      { value: "3", label: "Heavy (3)" },
-    ],
-  },
-  {
     name: "everyDays",
     label: "Every how many days",
     type: "number",
@@ -142,6 +131,18 @@ export const choreFields = (members: Option[]): Field[] => [
     max: 365,
     half: true,
   },
-  { name: "turnUserId", label: "Turn", type: "select", options: members },
+  {
+    name: "takeTurns",
+    label: "Take turns",
+    type: "toggle",
+    hint: "Off: either of you can do it, no turns.",
+  },
+  {
+    name: "turnUserId",
+    label: "Whose turn is it now",
+    type: "select",
+    options: members,
+    when: (v) => v.takeTurns !== false,
+  },
   { name: "iconSlug", label: "Icon", type: "icon" },
 ];

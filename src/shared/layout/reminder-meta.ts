@@ -45,6 +45,7 @@ const TITLE_PATTERNS: [RegExp, string][] = [
   [/^(.+) warranty ends$/, "{1} warranty ends"],
   [/^(.+) service due$/, "{1} service due"],
   [/^(.+): your turn$/, "{1}: your turn"],
+  [/^(.+) is due$/, "{1} is due"],
   [/^(.+): over budget \((\d+)%\)$/, "{1}: over budget ({2}%)"],
   [/^(.+): (\d+)% of budget used$/, "{1}: {2}% of budget used"],
   [/^(.+) expected$/, "{1} expected"],

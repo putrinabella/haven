@@ -109,7 +109,9 @@ export async function buildReminders(ctx: { householdId: string; userId: string 
   job("chores", async () => {
     for (const c of await choresFor(hid, today)) {
       if (c.isDue && (c.turnUserId === null || c.turnUserId === ctx.userId)) {
-        push({ kind: "chores", date: c.nextDueOn, title: `${c.name}: your turn`, entityType: "life.chores", entityId: c.id });
+        // An "either of us" chore (or one nobody's turn yet) is just due; otherwise it's yours.
+        const title = c.turnUserId ? `${c.name}: your turn` : `${c.name} is due`;
+        push({ kind: "chores", date: c.nextDueOn, title, entityType: "life.chores", entityId: c.id });
       }
     }
   });

@@ -16,7 +16,7 @@ const lastDoneBy = subquery(sql<string | null>`(select ${cc.doneBy} from ${cc} w
   order by ${cc.doneOn} desc, ${cc.createdAt} desc limit 1)`);
 
 export const choreColumns = () => ({
-  id: ch.id, name: ch.name, points: ch.points, everyDays: ch.everyDays, turnUserId: ch.turnUserId, iconSlug: ch.iconSlug,
+  id: ch.id, name: ch.name, everyDays: ch.everyDays, takeTurns: ch.takeTurns, turnUserId: ch.turnUserId, iconSlug: ch.iconSlug,
   lastDoneOn: lastDone, lastDoneBy, createdAt: ch.createdAt,
 });
 
@@ -44,12 +44,16 @@ export const chores = defineCrud({
   create: choreCreate,
   update: choreUpdate,
   orderBy: () => [asc(ch.name)],
-  check: ({ householdId }, input) => assertMember(householdId, input.turnUserId, "turnUserId"),
+  check: async ({ householdId }, input) => {
+    await assertMember(householdId, input.turnUserId, "turnUserId");
+    // "Either of us": nobody's turn.
+    if (input.takeTurns === false) return { turnUserId: null };
+  },
 });
 
 export const completionColumns = {
   id: cc.id, choreId: cc.choreId, choreName: ch.name, doneBy: cc.doneBy, doneByName: profiles.displayName,
-  doneOn: cc.doneOn, points: cc.points, createdAt: cc.createdAt,
+  doneOn: cc.doneOn, thankedAt: cc.thankedAt, thankedBy: cc.thankedBy, createdAt: cc.createdAt,
 };
 
 export const recentCompletions = (householdId: string, limit: number) =>

@@ -5,20 +5,23 @@ import {
   ArrowCounterClockwiseIcon,
   CheckIcon,
   HandshakeIcon,
+  HeartIcon,
 } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { useEditor } from "@/shared/hooks/use-editor";
+import { useMe } from "@/shared/hooks/use-session";
 import { useToday } from "@/shared/hooks/use-today";
 import { FormSheet } from "@/shared/ui/form";
-import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
+import { AddBar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, relativeDays } from "@/shared/utils/format";
 import { useChoresAll } from "../chores/hooks/useChoresAll";
-import { useChoresBalance } from "../chores/hooks/useChoresBalance";
 import { useChoresDelete } from "../chores/hooks/useChoresDelete";
 import { useChoresDone } from "../chores/hooks/useChoresDone";
 import { useChoresForm } from "../chores/hooks/useChoresForm";
 import { useChoresHistory } from "../chores/hooks/useChoresHistory";
+import { useChoresThank } from "../chores/hooks/useChoresThank";
 import { useChoresUndoDone } from "../chores/hooks/useChoresUndoDone";
+import { useChoresWeek } from "../chores/hooks/useChoresWeek";
 import type { Chore } from "../chores/chores.types";
 import { choreFields } from "../constants/fields";
 
@@ -28,11 +31,11 @@ const minusDays = (day: string, n: number) => {
   return d.toLocaleDateString("en-CA");
 };
 
-/** Household chores, with who did how much this week (weighted points per member). */
+/** Household chores: whose turn it is, what got done this week, and a way to say thank you. */
 export function ChoresTab() {
   const { today } = useToday();
   const chores = useChoresAll();
-  const balance = useChoresBalance(minusDays(today, 6), today);
+  const week = useChoresWeek(minusDays(today, 6), today);
   const { options, nameOf } = useMemberOptions();
   const form = useChoresForm();
   const remove = useChoresDelete();
@@ -40,50 +43,41 @@ export function ChoresTab() {
   const undoDone = useChoresUndoDone();
   const ed = useEditor<Chore>();
   const history = useChoresHistory();
+  const thank = useChoresThank();
+  const { data: me } = useMe();
 
   return (
     <>
-      <QueryView query={balance} rows={1}>
-        {(b) => {
-          const [a, c] = b.members;
-          return (
-            <div className="hv-card mb-3 p-4">
-              <p className="flex items-center gap-2 text-xs font-bold text-slate">
-                <HandshakeIcon className="h-4 w-4" />{" "}
-                {t("Teamwork this week")}
+      <QueryView query={week} rows={1}>
+        {(w) => (
+          <div className="hv-card mb-3 p-4">
+            <p className="flex items-center gap-2 text-xs font-bold text-slate">
+              <HandshakeIcon className="h-4 w-4" /> {t("This week")}
+            </p>
+            <p className="mt-1.5 text-sm font-bold">
+              {w.members.length > 1
+                ? t("{n} chores done together", { n: w.total })
+                : t("{n} chores done", { n: w.total })}
+            </p>
+            {w.total > 0 && (
+              <ul className="mt-2 space-y-1">
+                {w.members
+                  .filter((m) => m.chores.length > 0)
+                  .map((m) => (
+                    <li key={m.userId} className="text-xs text-slate">
+                      <b className="text-ink">{nameOf(m.userId)}</b>:{" "}
+                      {m.chores.join(", ")}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {w.members.length < 2 && (
+              <p className="mt-2 text-xs text-slate">
+                {t("Invite your partner to share the chores.")}
               </p>
-              {a && c ? (
-                <>
-                  <div className="mt-2 flex justify-between text-sm font-bold">
-                    <span>
-                      {nameOf(a.userId)} · {t("{n} points", { n: a.points })}
-                    </span>
-                    <span>
-                      {t("{n} points", { n: c.points })} · {nameOf(c.userId)}
-                    </span>
-                  </div>
-                  <Bar
-                    className="mt-2"
-                    pct={b.total ? a.share : 50}
-                    color="var(--color-forest)"
-                  />
-                  <p className="mt-2 text-xs text-slate">
-                    {b.isBalanced
-                      ? t("Balanced. Nice!")
-                      : `${t("Next turn should be {name}", { name: nameOf(b.suggestedNext) })}.`}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-2 text-sm text-slate">
-                  {t(
-                    "{n} points this week. Invite your partner to see how chores are shared.",
-                    { n: b.total },
-                  )}
-                </p>
-              )}
-            </div>
-          );
-        }}
+            )}
+          </div>
+        )}
       </QueryView>
       <AddBar label="Add a chore" onClick={() => ed.create()} />
       <QueryView
@@ -103,10 +97,12 @@ export function ChoresTab() {
                   <span className="min-w-0 flex-1">
                     <b className="block truncate text-sm">{c.name}</b>
                     <span className="text-xs text-slate">
-                      {"●".repeat(c.points)} ·{" "}
-                      {t("every {n} days", { n: c.everyDays })}
-                      {c.turnUserId &&
-                        ` · ${t("{name}'s turn", { name: nameOf(c.turnUserId) })}`}
+                      {t("every {n} days", { n: c.everyDays })} ·{" "}
+                      {!c.takeTurns
+                        ? t("Either of us")
+                        : c.turnUserId
+                          ? t("{name}'s turn", { name: nameOf(c.turnUserId) })
+                          : t("Anyone's turn")}
                     </span>
                   </span>
                   <Chip className={c.isDue ? tone.bad : tone.muted}>
@@ -139,10 +135,40 @@ export function ChoresTab() {
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{h.choreName}</b>
                   <span className="text-xs text-slate">
-                    {h.doneByName ?? nameOf(h.doneBy)} · {formatDay(h.doneOn)} ·{" "}
-                    {t("+{n} points", { n: h.points })}
+                    {h.doneByName ?? nameOf(h.doneBy)} · {formatDay(h.doneOn)}
+                    {h.thankedAt && h.doneBy === me?.id && (
+                      <>
+                        {" · "}
+                        <span className="text-forest">
+                          {t("{name} said thank you", {
+                            name: nameOf(h.thankedBy ?? ""),
+                          })}
+                        </span>
+                      </>
+                    )}
                   </span>
                 </span>
+                {me && h.doneBy !== me.id && (
+                  <button
+                    type="button"
+                    disabled={!!h.thankedAt}
+                    aria-label={t("Say thank you for: {name}", {
+                      name: h.choreName,
+                    })}
+                    onClick={() => void thank(h.id)}
+                    className={`tap flex flex-none items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold ${
+                      h.thankedAt
+                        ? "bg-sage/60 text-forest"
+                        : "border border-line bg-surf text-slate"
+                    }`}
+                  >
+                    <HeartIcon
+                      className="h-3.5 w-3.5"
+                      weight={h.thankedAt ? "fill" : "regular"}
+                    />{" "}
+                    {h.thankedAt ? t("Thanked") : t("Thank you")}
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={t("Undo: {name}", { name: h.choreName })}
@@ -151,10 +177,10 @@ export function ChoresTab() {
                       await confirmAlert({
                         icon: "question",
                         title: t("Undo this chore?"),
-                        text: t(
-                          "Undo “{name}” ({date})? Its points are removed too.",
-                          { name: h.choreName, date: formatDay(h.doneOn) },
-                        ),
+                        text: t("Undo “{name}” ({date})?", {
+                          name: h.choreName,
+                          date: formatDay(h.doneOn),
+                        }),
                         confirmButtonText: "Undo",
                       })
                     )
@@ -175,15 +201,11 @@ export function ChoresTab() {
         onClose={ed.close}
         title={ed.item ? "Edit chore" : "New chore"}
         fields={choreFields(options)}
-        initial={
-          ed.item
-            ? { ...ed.item, points: String(ed.item.points) }
-            : { points: "2", everyDays: 7 }
-        }
+        initial={ed.item ?? { takeTurns: true, everyDays: 7 }}
         onSubmit={(v) => {
           const body = {
             ...v,
-            points: Number(v.points),
+            takeTurns: v.takeTurns !== false,
             everyDays: Number(v.everyDays),
           };
           return ed.item ? form.update(ed.item.id)(body) : form.create(body);

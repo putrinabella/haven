@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { choreBalance, choreSchedule, nextTurn } from "./chores-core.ts";
+import { choreSchedule, choreWeek, nextTurn } from "./chores-core.ts";
 
 test("turn rotates through members", () => {
   assert.equal(nextTurn(["a", "b"], "a"), "b");
@@ -16,10 +16,17 @@ test("a chore is due after its interval", () => {
   assert.equal(choreSchedule(7, null, "2026-12-02").isDue, true);
 });
 
-test("balance suggests the member with fewer points", () => {
-  const b = choreBalance(["a", "b"], [{ doneBy: "a", points: 3 }, { doneBy: "b", points: 1 }, { doneBy: "x", points: 9 }]);
-  assert.equal(b.total, 4);
-  assert.equal(b.suggestedNext, "b");
-  assert.deepEqual(b.members, [{ userId: "a", points: 3, share: 75 }, { userId: "b", points: 1, share: 25 }]);
-  assert.equal(choreBalance(["a", "b"], []).isBalanced, true);
+test("the week lists what each member did, without scores", () => {
+  const w = choreWeek(["a", "b"], [
+    { doneBy: "a", choreName: "Dishes" },
+    { doneBy: "a", choreName: "Laundry" },
+    { doneBy: "a", choreName: "Laundry" },
+    { doneBy: "x", choreName: "Dishes" },
+  ]);
+  assert.equal(w.total, 3);
+  assert.deepEqual(w.members, [
+    { userId: "a", chores: ["Laundry", "Dishes"] },
+    { userId: "b", chores: [] },
+  ]);
+  assert.equal(choreWeek(["a"], []).total, 0);
 });

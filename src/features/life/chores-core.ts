@@ -1,4 +1,4 @@
-// Chore rotation and fairness. Pure, unit-tested.
+// Chore turns, schedule and the weekly summary. Pure, unit-tested.
 import { addDays, diffDays } from "../../server/date-core.ts";
 
 /** After `doneBy` finishes a chore it is the next member's turn (members in a stable order, e.g. by join date). */
@@ -17,21 +17,24 @@ export function choreSchedule(everyDays: number, lastDoneOn: string | null, toda
 }
 
 /**
- * Points per member, and who should take the next turn to even things out (null when balanced).
- * Every member appears, with 0 when they did nothing in the range.
+ * What got done in a stretch of days: how many chores in all, and which ones each member did (each
+ * name once, most done first). No points and no comparison: it is there to see, not to score.
+ * Every member appears, with an empty list when they did none.
  */
-export function choreBalance(memberIds: string[], done: { doneBy: string; points: number }[]) {
-  const points = new Map(memberIds.map((m) => [m, 0]));
-  for (const d of done) if (points.has(d.doneBy)) points.set(d.doneBy, points.get(d.doneBy)! + d.points);
-  const rows = [...points].map(([userId, p]) => ({ userId, points: p }));
-  const total = rows.reduce((s, r) => s + r.points, 0);
-  const min = Math.min(...rows.map((r) => r.points));
-  const max = Math.max(...rows.map((r) => r.points));
-  const lowest = rows.find((r) => r.points === min);
+export function choreWeek(memberIds: string[], done: { doneBy: string; choreName: string }[]) {
+  const by = new Map(memberIds.map((m) => [m, new Map<string, number>()]));
+  let total = 0;
+  for (const d of done) {
+    const names = by.get(d.doneBy);
+    if (!names) continue;
+    total++;
+    names.set(d.choreName, (names.get(d.choreName) ?? 0) + 1);
+  }
   return {
     total,
-    members: rows.map((r) => ({ ...r, share: total ? Math.round((r.points / total) * 100) : 0 })),
-    isBalanced: rows.length < 2 || min === max,
-    suggestedNext: rows.length < 2 || min === max ? null : lowest!.userId,
+    members: [...by].map(([userId, names]) => ({
+      userId,
+      chores: [...names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([n]) => n),
+    })),
   };
 }

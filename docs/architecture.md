@@ -152,7 +152,7 @@ All lists accept the household header/cookie, are capped at 500 rows or paginate
 | Life | `life/tasks` | priority, completedAt/By (By defaults to the caller); `assignedTo` must be a member, null = both |
 | | `life/buy-items` | checkedAt/By like tasks; recipes and the meal plan add to it without duplicates |
 | | `life/events` (`?from&to`), `life/notes`, `life/memories` | `repeatsYearly` events (anniversaries, birthdays) are expanded per occurrence by the calendar; notes are `format: "plain"` (shown as typed) or `"rich"` (the note editor's small markup: `**b**` `*i*` `__u__` `==highlight==`, `- ` and `1. ` lists, see `life/note-format-core.ts`) |
-| | `life/chores` (+ `/{id}/done`, `/history`, `/completions/{id}`, `/balance?from&to`) | due every N days; done rotates the turn to the next member; balance = points per member |
+| | `life/chores` (+ `/{id}/done`, `/history`, `/completions/{id}`, `/completions/{id}/thanks`, `/week?from&to`) | due every N days; done rotates the turn to the next member unless `takeTurns` is off ("either of us"); week = how many done and which chores each member did (no points or scores); thanks pushes the doer a notification |
 | Assets | `assets` (`?today&category&q`), `/{id}`, `/by-code/{code}`, `/{id}/services`, `/{id}/services/{serviceId}` | label code HAV-0001 never reused; warranty and next service derived; purchase and services can record a Finance expense in the same batch |
 | Cycle | `cycle/profile`, `/today`, `/periods`, `/logs/{date}`, `/intimacy`, `/care/{item}`, `/heads-up` | see below |
 

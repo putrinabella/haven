@@ -195,8 +195,10 @@ export const memoryQuery = z.object({
 
 export const choreCreate = z.object({
   name: z.string().trim().min(1).max(80),
+  /** Legacy weight: no longer asked for. */
   points: z.number().int().min(1).max(3).default(2),
   everyDays: z.number().int().min(1).max(365).default(7),
+  takeTurns: z.boolean().default(true),
   turnUserId: memberId.nullable().optional(),
   iconSlug: iconSlug.nullable().optional(),
 });
@@ -205,6 +207,7 @@ export const choreUpdate = nonEmpty({
   name: z.string().trim().min(1).max(80),
   points: z.number().int().min(1).max(3),
   everyDays: z.number().int().min(1).max(365),
+  takeTurns: z.boolean(),
   turnUserId: memberId.nullable(),
   iconSlug: iconSlug.nullable(),
 });
