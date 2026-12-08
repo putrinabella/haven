@@ -62,6 +62,26 @@ export const beautyBrands = pgTable(
   ],
 );
 
+/**
+ * The household's own categories, beside the built-in ones. A product or wishlist item in one keeps
+ * `category` = "other", so it falls back there if the category is deleted. Names are unique per
+ * household, ignoring case.
+ */
+export const beautyCategories = pgTable(
+  "beauty_categories",
+  {
+    ...baseColumns(),
+    ...householdOwned(),
+    name: varchar("name", { length: 40 }).notNull(),
+    iconSlug: varchar("icon_slug", { length: 40 }),
+  },
+  (t) => [
+    uniqueIndex("beauty_categories_household_name_uq")
+      .on(t.householdId, sql`lower(${t.name})`)
+      .where(activeOnly(t)),
+  ],
+);
+
 export const beautyProducts = pgTable(
   "beauty_products",
   {
@@ -73,6 +93,9 @@ export const beautyProducts = pgTable(
       .notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     category: beautyCategory("category").notNull(),
+    customCategoryId: uuid("custom_category_id").references(
+      () => beautyCategories.id,
+    ),
     defaultPaoMonths: integer("default_pao_months"),
     defaultPrice: money("default_price"),
     rating: integer("rating"),
@@ -142,6 +165,9 @@ export const beautyWishlist = pgTable(
       .notNull(),
     name: varchar("name", { length: 120 }).notNull(),
     category: beautyCategory("category").notNull(),
+    customCategoryId: uuid("custom_category_id").references(
+      () => beautyCategories.id,
+    ),
     priority: beautyPriority("priority").default("want").notNull(),
     estimatedPrice: money("estimated_price"),
     note: text("note"),

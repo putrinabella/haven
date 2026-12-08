@@ -16,12 +16,18 @@ import { useToast } from "@/shared/layout/Toast";
 import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { ActionMenu } from "@/shared/ui/ActionMenu";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
-import { FormSheet } from "@/shared/ui/form";
+import { FormSheet, type Field } from "@/shared/ui/form";
 import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
 import { nextBottleHint, type NextBottleHint } from "../beauty-core";
-import { useCategoriesAll } from "../categories/hooks/useCategoriesAll";
-import { CATEGORIES, PRIORITY } from "../constants/options";
+import {
+  useCategoriesAll,
+  useCategoryInfo,
+} from "../categories/hooks/useCategoriesAll";
+import { useCategoriesDelete } from "../categories/hooks/useCategoriesDelete";
+import { useCategoriesForm } from "../categories/hooks/useCategoriesForm";
+import type { CategoryCount } from "../categories/categories.types";
+import { CATEGORY_ICONS, PRIORITY } from "../constants/options";
 import {
   brandFields,
   productBody,
@@ -161,6 +167,7 @@ function StockTab() {
   const items = products.data?.items ?? [];
   const brandNames = (brands.data ?? []).map((b) => b.name);
   const brandFilter = brands.data?.find((b) => b.id === brandId);
+  const cats = useCategoryInfo();
 
   const present = [...new Set(items.map((p) => p.category))];
   const shown = items.filter(
@@ -208,7 +215,7 @@ function StockTab() {
         <div className="hs mb-2 flex gap-2 pb-2">
           {[
             ["", "All"] as const,
-            ...present.map((c) => [c, CATEGORIES[c][0]] as const),
+            ...present.map((c) => [c, cats.name(c)] as const),
           ].map(([v, label]) => (
             <button
               key={v}
@@ -216,7 +223,7 @@ function StockTab() {
               onClick={() => setCat(v || null)}
               className={`tap flex-none rounded-full border px-3.5 py-1.5 text-xs font-bold ${cat === v ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
             >
-              {t(label)}
+              {v ? label : t(label)}
             </button>
           ))}
         </div>
@@ -283,7 +290,7 @@ function StockTab() {
         open={ed.open}
         onClose={ed.close}
         title="Edit product"
-        fields={productFields(brandNames)}
+        fields={productFields(brandNames, cats.options)}
         initial={ed.item ?? {}}
         onSubmit={(v) => form.save(ed.item?.id, productBody(v))}
         onDelete={ed.item ? remove(ed.item.id) : undefined}
@@ -318,6 +325,7 @@ function ProductCard({
   finishUnit: ReturnType<typeof useUnitsFinish>;
 }) {
   const toast = useToast();
+  const { name: categoryName } = useCategoryInfo();
   const unit = opened?.find((u) => u.productId === p.id);
   const pao = unit?.paoExpiresOn;
   const hint = nextBottleHint(today, backups, pao ?? null);
@@ -342,7 +350,7 @@ function ProductCard({
         <span className="min-w-0">
           <b className="block truncate text-sm">{p.name}</b>
           <span className="text-xs text-slate">
-            {p.brand} · {t(CATEGORIES[p.category][0])}
+            {p.brand} · {categoryName(p.category)}
           </span>
         </span>
         <Chip className={status[1]}>{t(status[0])}</Chip>
@@ -508,44 +516,87 @@ function SpendCard() {
   );
 }
 
+const categoryFields: Field[] = [
+  {
+    name: "name",
+    label: "Name",
+    required: true,
+    autoFocus: true,
+    hint: "Deleting it later moves its products to Other.",
+  },
+  { name: "iconSlug", label: "Icon", type: "icon", icons: CATEGORY_ICONS },
+];
+
 function CategoriesTab() {
   const cats = useCategoriesAll();
+  const info = useCategoryInfo();
+  const form = useCategoriesForm();
+  const remove = useCategoriesDelete();
+  const ed = useEditor<CategoryCount>();
   const [, setTab] = useSubTab("/beauty");
   const [, setCat] = useCategoryFilter();
   return (
     <>
       <SpendCard />
+      <AddBar label="Add a category" onClick={() => ed.create()} />
       <QueryView query={cats}>
         {(rows) => (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
             {rows.map((c) => (
-              <button
+              <div
                 key={c.category}
-                type="button"
-                onClick={() => {
-                  void setCat(c.category);
-                  void setTab("stock");
-                }}
-                className={`tap hv-card flex flex-col p-4 text-left ${c.count ? "" : "opacity-60"}`}
+                className={`hv-card relative ${c.count ? "" : "opacity-70"}`}
               >
-                <IconTile slug={CATEGORIES[c.category][1]} />
-                <b className="mt-3 block text-sm">
-                  {t(CATEGORIES[c.category][0])}
-                </b>
-                <span className="text-xs text-slate">
-                  {t("{n} products", { n: c.count })}
-                  {c.lowStock > 0 && (
-                    <span className="font-bold text-terra">
-                      {" "}
-                      · {t("{n} running low", { n: c.lowStock })}
-                    </span>
-                  )}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void setCat(c.category);
+                    void setTab("stock");
+                  }}
+                  className="tap flex h-full w-full flex-col p-4 text-left"
+                >
+                  <IconTile slug={info.icon(c.category)} />
+                  <b className="mt-3 block truncate pr-6 text-sm">
+                    {info.name(c.category)}
+                  </b>
+                  <span className="text-xs text-slate">
+                    {t("{n} products", { n: c.count })}
+                    {c.lowStock > 0 && (
+                      <span className="font-bold text-terra">
+                        {" "}
+                        · {t("{n} running low", { n: c.lowStock })}
+                      </span>
+                    )}
+                  </span>
+                </button>
+                {c.id && (
+                  <button
+                    type="button"
+                    onClick={() => ed.edit(c)}
+                    aria-label={t("Edit {name}", { name: c.name ?? "" })}
+                    className="tap hit absolute top-2 right-2 grid h-9 w-9 place-items-center rounded-full text-slate hover:text-ink"
+                  >
+                    <PencilSimpleIcon className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         )}
       </QueryView>
+      <FormSheet
+        open={ed.open}
+        onClose={ed.close}
+        title={ed.item ? "Edit category" : "New category"}
+        fields={categoryFields}
+        initial={
+          ed.item
+            ? { name: ed.item.name, iconSlug: ed.item.iconSlug }
+            : { iconSlug: "sparkle" }
+        }
+        onSubmit={ed.item?.id ? form.update(ed.item.id) : form.create}
+        onDelete={ed.item?.id ? remove(ed.item.id) : undefined}
+      />
     </>
   );
 }
@@ -629,6 +680,7 @@ function WishlistTab() {
   const remove = useWishlistDelete();
   const purchase = useWishlistPurchase();
   const ed = useEditor<WishItem>();
+  const cats = useCategoryInfo();
   return (
     <>
       <AddBar label="Add to the wishlist" onClick={() => ed.create()} />
@@ -642,7 +694,7 @@ function WishlistTab() {
               <div key={w.id} className="hv-card flex gap-3 p-3">
                 <span className="grid h-24 w-24 flex-none place-items-center rounded-2xl bg-blush/70">
                   <IconTile
-                    slug={CATEGORIES[w.category][1]}
+                    slug={cats.icon(w.category)}
                     bg="transparent"
                     fg="var(--color-terra)"
                     size="lg"
@@ -687,7 +739,10 @@ function WishlistTab() {
         open={ed.open}
         onClose={ed.close}
         title={ed.item ? "Edit wishlist item" : "New wishlist item"}
-        fields={wishFields((brands.data ?? []).map((b) => b.name))}
+        fields={wishFields(
+          (brands.data ?? []).map((b) => b.name),
+          cats.options,
+        )}
         initial={ed.item ?? { category: "serum", priority: "want" }}
         onSubmit={ed.item ? form.update(ed.item.id) : form.create}
         onDelete={ed.item ? remove(ed.item.id) : undefined}

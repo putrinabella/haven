@@ -1,4 +1,4 @@
-import type { BeautyCategory } from "../categories/categories.types";
+import type { CategoryKey } from "../categories/categories.types";
 
 export interface Product {
   id: string;
@@ -8,7 +8,7 @@ export interface Product {
   /** The brand's purchase link, if it has one. */
   brandStoreUrl: string | null;
   name: string;
-  category: BeautyCategory;
+  category: CategoryKey;
   defaultPaoMonths: number | null;
   defaultPrice: string | null;
   rating: number | null;
@@ -44,7 +44,7 @@ export interface ExpenseTarget {
 export interface ProductDraft {
   brand: string | null;
   name: string | null;
-  category: BeautyCategory | null;
+  category: CategoryKey | null;
 }
 
 /** A scanned barcode: on the shelf, on the wishlist, in Open Beauty Facts, or unknown (source null). */
@@ -62,7 +62,7 @@ export interface NewProductInput {
   barcode?: string | null;
   brand: string;
   name: string;
-  category: BeautyCategory;
+  category: CategoryKey;
   defaultPaoMonths?: number | null;
   defaultPrice?: string | null;
   minStock?: number;

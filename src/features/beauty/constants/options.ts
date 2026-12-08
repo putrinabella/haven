@@ -1,4 +1,3 @@
-import type { Option } from "@/shared/ui/form";
 import type { BeautyCategory } from "../categories/categories.types";
 import type { WishItem } from "../wishlist/wishlist.types";
 
@@ -16,12 +15,38 @@ export const CATEGORIES: Record<BeautyCategory, [label: string, icon: string]> =
     tools: ["Tools", "scissors"],
     other: ["Other", "package"],
   };
-export const categoryOptions: Option[] = (
-  Object.keys(CATEGORIES) as BeautyCategory[]
-).map((c) => ({
-  value: c,
-  label: CATEGORIES[c][0],
-}));
+/** Icons offered for the household's own categories. */
+export const CATEGORY_ICONS = [
+  "sparkle",
+  "drop",
+  "flask",
+  "eyedropper",
+  "jar",
+  "spray-bottle",
+  "sun",
+  "paint-brush",
+  "mask-happy",
+  "hair-dryer",
+  "hand-soap",
+  "shower",
+  "bathtub",
+  "tooth",
+  "scissors",
+  "sunglasses",
+  "diamond",
+  "flower",
+  "flower-lotus",
+  "leaf",
+  "heart",
+  "star",
+  "moon",
+  "pill",
+  "bandaids",
+  "baby",
+  "paw-print",
+  "gift",
+  "package",
+];
 
 export const PRIORITY: Record<
   WishItem["priority"],

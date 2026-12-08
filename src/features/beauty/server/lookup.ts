@@ -1,9 +1,10 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { forHousehold } from "@/server/soft-delete";
-import { draftFromOpenBeautyFacts, isRetailBarcode, type ProductDraft } from "../beauty-core";
+import { draftFromOpenBeautyFacts, isRetailBarcode, type BeautyCategoryName, type ProductDraft } from "../beauty-core";
 import { beautyBrands as b, beautyProducts as p, beautyWishlist as w } from "../schema";
+import { wishCategorySql } from "./resources";
 
 type Ctx = { householdId: string; userId: string };
 
@@ -62,7 +63,8 @@ export async function lookupBarcode(ctx: Ctx, code: string): Promise<Lookup> {
   if (shelf) return { source: "shelf", productId: shelf.id, draft: null };
 
   const [wish] = await db
-    .select({ name: w.name, category: w.category, brand: b.name })
+    // The category key: a built-in one or the id of one of the household's own (the add form takes either).
+    .select({ name: w.name, category: sql<BeautyCategoryName>`${wishCategorySql}`, brand: b.name })
     .from(w)
     .innerJoin(b, eq(b.id, w.brandId))
     .where(and(forHousehold(w, ctx.householdId), eq(w.barcode, code)))

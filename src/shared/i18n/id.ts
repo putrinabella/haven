@@ -1307,4 +1307,7 @@ export const ID: Record<string, string> = {
   "Your cycles are steady.": "Siklusmu stabil.",
   "Your cycles vary by about {n} days.": "Siklusmu berbeda sekitar {n} hari.",
   "Your patterns": "Polamu",
+  "Add a category": "Tambah kategori",
+  "Deleting it later moves its products to Other.": "Kalau nanti dihapus, produknya pindah ke Lainnya.",
+  "Beauty category": "Kategori kecantikan",
 };

@@ -24,6 +24,21 @@ export const category = z.enum([
   "other",
 ]);
 
+/** A product's category: a built-in one ("serum") or the id of one of the household's own. */
+export const categoryKey = z.union([category, id]);
+
+/** The household's own categories. */
+const categoryName = z.string().trim().min(1).max(40);
+const iconSlug = z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/);
+export const customCategoryCreate = z.object({
+  name: categoryName,
+  iconSlug: iconSlug.nullable().optional(),
+});
+export const customCategoryUpdate = nonEmpty({
+  name: categoryName,
+  iconSlug: iconSlug.nullable(),
+});
+
 export const unitStatus = z.enum([
   "backup",
   "opened",
@@ -80,7 +95,7 @@ const productFields = {
   barcode: barcode.nullable().optional(),
   brand,
   name,
-  category,
+  category: categoryKey,
   defaultPaoMonths: pao.nullable().optional(),
   defaultPrice: nonNegativeMoney.nullable().optional(),
   rating: rating.nullable().optional(),
@@ -98,7 +113,7 @@ export const productUpdate = nonEmpty({
   barcode: barcode.nullable(),
   brand,
   name,
-  category,
+  category: categoryKey,
   defaultPaoMonths: pao.nullable(),
   defaultPrice: nonNegativeMoney.nullable(),
   rating: rating.nullable(),
@@ -109,7 +124,7 @@ export const productUpdate = nonEmpty({
 export const productQuery = z.object({
   ...pageQuery,
   search: z.string().trim().max(120).optional(),
-  category: category.optional(),
+  category: categoryKey.optional(),
   barcode: barcode.optional(),
   brandId: id.optional(),
   lowStock: queryBool.optional(),
@@ -148,7 +163,7 @@ export const wishlistCreate = z.object({
   barcode: barcode.nullable().optional(),
   brand,
   name,
-  category,
+  category: categoryKey,
   priority: wishlistPriority.default("want"),
   estimatedPrice: nonNegativeMoney.nullable().optional(),
   note: note.nullable().optional(),
@@ -158,7 +173,7 @@ export const wishlistUpdate = nonEmpty({
   barcode: barcode.nullable(),
   brand,
   name,
-  category,
+  category: categoryKey,
   priority: wishlistPriority,
   estimatedPrice: nonNegativeMoney.nullable(),
   note: note.nullable(),

@@ -1,52 +1,39 @@
 import { count, sql } from "drizzle-orm";
 import { db } from "@/db";
-import {
-  beautyProducts as p,
-  beautyProductUnits as u,
-} from "@/features/beauty/schema";
+import { beautyCategories as c, beautyProducts as p } from "@/features/beauty/schema";
+import { backupCountSql, customCategories, productCategorySql } from "@/features/beauty/server/resources";
+import { category } from "@/features/beauty/validation";
 import { defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 
-const ALL = [
-  "cleanser",
-  "toner",
-  "serum",
-  "moisturizer",
-  "sunscreen",
-  "makeup",
-  "haircare",
-  "bodycare",
-  "fragrance",
-  "tools",
-  "other",
-] as const;
-
-export const GET = defineRoute(
-  { name: "beauty.categories", auth: "household" },
-  async ({ household }) => {
-    const backupCountExpr = sql<number>`(
-      select count(*)::int
-      from ${u}
-      where ${u.productId} = ${p.id}
-        and ${u.status} = 'backup'
-        and ${u.deletedAt} is null
-    )`;
-
-    const rows = await db
+/**
+ * Every category with its product count and how many are low on stock: the built-in ones ("other"
+ * last), then the household's own by name. A household category has `id`, `name` and `iconSlug`.
+ */
+export const GET = defineRoute({ name: "beauty.categories", auth: "household" }, async ({ household }) => {
+  const [rows, own] = await Promise.all([
+    db
       .select({
-        category: p.category,
+        key: productCategorySql,
         n: count(),
-        low: sql<number>`count(*) filter (where ${backupCountExpr} < ${p.minStock})::int`,
+        low: sql<number>`count(*) filter (where ${backupCountSql} < ${p.minStock})::int`,
       })
       .from(p)
       .where(forHousehold(p, household.householdId))
-      .groupBy(p.category);
+      .groupBy(sql`1`),
+    db
+      .select({ id: c.id, name: c.name, iconSlug: c.iconSlug })
+      .from(c)
+      .where(forHousehold(c, household.householdId))
+      .orderBy(sql`lower(${c.name})`),
+  ]);
+  const by = new Map(rows.map((r) => [r.key, r]));
+  const stats = (key: string) => ({ count: by.get(key)?.n ?? 0, lowStock: by.get(key)?.low ?? 0 });
+  const builtIn = category.options.map((c) => ({ category: c, id: null, name: null, iconSlug: null, ...stats(c) }));
+  const other = builtIn.pop()!;
+  const custom = own.map((c) => ({ category: c.id, id: c.id, name: c.name, iconSlug: c.iconSlug, ...stats(c.id) }));
+  return [...builtIn, ...custom, other];
+});
 
-    const by = new Map(rows.map((r) => [r.category, r]));
-    return ALL.map((c) => ({
-      category: c,
-      count: by.get(c)?.n ?? 0,
-      lowStock: by.get(c)?.low ?? 0,
-    }));
-  },
-);
+/** A new household category. */
+export const { POST } = customCategories.collection;

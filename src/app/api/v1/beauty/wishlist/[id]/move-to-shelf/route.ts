@@ -56,6 +56,7 @@ export const POST = defineRoute(
         brandId: wish.brandId,
         name: wish.name,
         category: wish.category,
+        customCategoryId: wish.customCategoryId,
         defaultPaoMonths: paoMonths,
         defaultPrice: price,
         rating: null,

@@ -11,8 +11,22 @@ export type BeautyCategory =
   | "tools"
   | "other";
 
+/** A product's category: a built-in one ("serum") or the id of one of the household's own. */
+export type CategoryKey = BeautyCategory | (string & {});
+
+/** One of the household's own categories. */
+export interface CustomCategory {
+  id: string;
+  name: string;
+  iconSlug: string | null;
+}
+
+/** GET /beauty/categories: every category, built-in or the household's own (`id` set). */
 export interface CategoryCount {
-  category: BeautyCategory;
+  category: CategoryKey;
+  id: string | null;
+  name: string | null;
+  iconSlug: string | null;
   count: number;
   lowStock: number;
 }

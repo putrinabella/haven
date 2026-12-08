@@ -67,6 +67,7 @@ const KIND: Record<UndoablePath, [label: string, group: Group]> = {
   "/beauty/units": ["Bottle", "beauty"],
   "/beauty/products": ["Product", "beauty"],
   "/beauty/wishlist": ["Wishlist item", "beauty"],
+  "/beauty/categories": ["Beauty category", "beauty"],
   "/finance/income-plans": ["Income plan", "finance"],
   "/finance/bills": ["Bill", "finance"],
   "/finance/goals": ["Savings target", "finance"],

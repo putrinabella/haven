@@ -1,5 +1,5 @@
 import "server-only";
-import { brands, products, productUnits, wishlist } from "@/features/beauty/server/resources";
+import { brands, customCategories, products, productUnits, wishlist } from "@/features/beauty/server/resources";
 import { bills } from "@/features/finance/server/bills";
 import { incomePlans } from "@/features/finance/server/income";
 import { recurring } from "@/features/finance/server/recurring";
@@ -25,6 +25,7 @@ export const TRASH: Record<UndoablePath, TrashResource> = {
   "/beauty/units": productUnits,
   "/beauty/products": products,
   "/beauty/wishlist": wishlist,
+  "/beauty/categories": customCategories,
   "/finance/income-plans": incomePlans,
   "/finance/bills": bills,
   "/finance/goals": goals,

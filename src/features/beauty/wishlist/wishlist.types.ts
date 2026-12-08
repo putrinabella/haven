@@ -1,4 +1,4 @@
-import type { BeautyCategory } from "../categories/categories.types";
+import type { CategoryKey } from "../categories/categories.types";
 
 export interface WishItem {
   id: string;
@@ -7,7 +7,7 @@ export interface WishItem {
   brand: string;
   brandStoreUrl: string | null;
   name: string;
-  category: BeautyCategory;
+  category: CategoryKey;
   priority: "restock_soon" | "high" | "want";
   estimatedPrice: string | null;
   note: string | null;

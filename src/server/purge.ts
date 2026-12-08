@@ -21,6 +21,7 @@ import {
   beautyProducts,
   beautyProductUnits,
   beautyBrands,
+  beautyCategories,
   beautyWishlist,
 } from "@/features/beauty/schema";
 import {
@@ -82,6 +83,7 @@ export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
   { name: "beauty_products", table: beautyProducts },
   { name: "beauty_wishlist", table: beautyWishlist },
   { name: "beauty_brands", table: beautyBrands },
+  { name: "beauty_categories", table: beautyCategories },
   { name: "food_logs", table: foodLogs },
   { name: "food_places", table: foodPlaces },
   { name: "food_meal_plans", table: foodMealPlans },

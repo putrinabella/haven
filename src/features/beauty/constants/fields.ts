@@ -1,5 +1,5 @@
 import type { Field, Option, Values } from "@/shared/ui/form";
-import { PRIORITY, categoryOptions } from "./options";
+import { PRIORITY } from "./options";
 import type { StockInput } from "../products/products.types";
 import type { WishItem } from "../wishlist/wishlist.types";
 
@@ -14,7 +14,11 @@ const brandField = (brands: string[]): Field => ({
 });
 
 /** The product itself (edit, and the first part of "New product"). */
-export const productFields = (brands: string[]): Field[] => [
+/** `categories`: every category as options (useCategoryInfo), the household's own included. */
+export const productFields = (
+  brands: string[],
+  categories: Option[],
+): Field[] => [
   brandField(brands),
   { name: "name", label: "Product name", required: true, half: true },
   {
@@ -22,7 +26,7 @@ export const productFields = (brands: string[]): Field[] => [
     label: "Category",
     type: "select",
     required: true,
-    options: categoryOptions,
+    options: categories,
     half: true,
   },
   { name: "barcode", label: "Barcode", half: true },
@@ -93,9 +97,10 @@ const withoutExpense = (v: Values) => {
 /** "New product" adds its first stock in the same step. */
 export const newProductFields = (
   brands: string[],
+  categories: Option[],
   money: MoneyOptions = { accounts: [], categories: [] },
 ): Field[] => [
-  ...productFields(brands),
+  ...productFields(brands, categories),
   {
     name: "stockQuantity",
     label: "How many do you have?",
@@ -178,7 +183,7 @@ export const brandFields: Field[] = [
   },
 ];
 
-export const wishFields = (brands: string[]): Field[] => [
+export const wishFields = (brands: string[], categories: Option[]): Field[] => [
   brandField(brands),
   { name: "name", label: "Product name", required: true, half: true },
   {
@@ -186,7 +191,7 @@ export const wishFields = (brands: string[]): Field[] => [
     label: "Category",
     type: "select",
     required: true,
-    options: categoryOptions,
+    options: categories,
     half: true,
   },
   {

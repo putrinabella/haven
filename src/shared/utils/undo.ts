@@ -7,6 +7,7 @@ export const UNDOABLE = [
   "/beauty/units",
   "/beauty/products",
   "/beauty/wishlist",
+  "/beauty/categories",
   "/finance/income-plans",
   "/finance/bills",
   "/finance/goals",

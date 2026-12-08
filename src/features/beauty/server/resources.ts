@@ -13,6 +13,7 @@ import { lifeBuyItems } from "@/features/life/schema";
 import { costPerMonth } from "../beauty-core";
 import {
   beautyBrands as b,
+  beautyCategories as c,
   beautyProducts as p,
   beautyProductUnits as u,
   beautyWishlist as w,
@@ -23,6 +24,9 @@ import {
   haulBody,
   brandQuery,
   brandUpdate,
+  category as builtInCategory,
+  customCategoryCreate,
+  customCategoryUpdate,
   productCreate,
   productQuery,
   productUpdate,
@@ -44,6 +48,14 @@ const isLowStockSql = sql<boolean>`(${backupCountSql} < ${p.minStock})`;
 export const productBrandSql = subquery(sql<string>`(select ${b.name} from ${b} where ${b.id} = ${p.brandId})`);
 const productStoreUrlSql = subquery(sql<string | null>`(select ${b.storeUrl} from ${b} where ${b.id} = ${p.brandId})`);
 const wishBrandSql = subquery(sql<string>`(select ${b.name} from ${b} where ${b.id} = ${w.brandId})`);
+/**
+ * The category key the API shows: the household category's id while it exists, else the built-in
+ * category ("other" for items in a deleted household category).
+ */
+const categoryKeySql = (t: typeof p | typeof w) =>
+  subquery(sql<string>`coalesce((select ${c.id}::text from ${c} where ${c.id} = ${t.customCategoryId} and ${c.deletedAt} is null), ${t.category}::text)`);
+export const productCategorySql = categoryKeySql(p);
+export const wishCategorySql = categoryKeySql(w);
 const wishStoreUrlSql = subquery(sql<string | null>`(select ${b.storeUrl} from ${b} where ${b.id} = ${w.brandId})`);
 
 export const productColumns = () => ({
@@ -54,7 +66,8 @@ export const productColumns = () => ({
   /** The brand's purchase link, if it has one. */
   brandStoreUrl: productStoreUrlSql,
   name: p.name,
-  category: p.category,
+  /** A built-in category ("serum") or the id of one of the household's own. */
+  category: productCategorySql,
   defaultPaoMonths: p.defaultPaoMonths,
   defaultPrice: p.defaultPrice,
   rating: p.rating,
@@ -111,9 +124,31 @@ export async function resolveBrand(ctx: Ctx, rawName: string): Promise<string> {
   return made;
 }
 
+const BUILT_IN: ReadonlySet<string> = new Set(builtInCategory.options);
+type CategoryCols = { category: z.infer<typeof builtInCategory>; customCategoryId: string | null };
+
+/**
+ * `category` is a built-in category or the id of one of the household's own; the row stores the
+ * latter as `customCategoryId` with `category` "other" (where it falls back if that one is deleted).
+ */
+async function categoryToCols(ctx: Ctx, input: Row): Promise<CategoryCols | undefined> {
+  const v = input.category;
+  if (typeof v !== "string") return undefined;
+  if (BUILT_IN.has(v)) return { category: v as CategoryCols["category"], customCategoryId: null };
+  const [row] = await db
+    .select({ id: c.id })
+    .from(c)
+    .where(and(forHousehold(c, ctx.householdId), eq(c.id, v)))
+    .limit(1);
+  if (!row) throw new ValidationError("Invalid reference", { category: ["Category not found in this household"] });
+  return { category: "other", customCategoryId: v };
+}
+
 /** `brand` (a name) becomes `brandId`; `stock` is handled by the caller. */
 const brandToId = async (ctx: Ctx, input: Row) =>
   typeof input.brand === "string" ? { brandId: await resolveBrand(ctx, input.brand) } : undefined;
+/** Brand name to id, category key to its columns. */
+const brandAndCategory = async (ctx: Ctx, input: Row) => ({ ...(await brandToId(ctx, input)), ...(await categoryToCols(ctx, input)) });
 const withoutBrand = (input: Row) => {
   const rest = { ...input };
   delete rest.brand;
@@ -155,13 +190,13 @@ export const products = defineCrud({
   filter: (q) =>
     and(
       productSearch(q.search),
-      q.category ? eq(p.category, q.category) : undefined,
+      q.category ? sql`${productCategorySql} = ${q.category}` : undefined,
       q.barcode ? eq(p.barcode, q.barcode) : undefined,
       q.brandId ? eq(p.brandId, q.brandId) : undefined,
       q.lowStock ? sql`${isLowStockSql} = true` : undefined,
     ),
   orderBy: () => [asc(p.category), sql`lower(${productBrandSql})`, asc(p.name)],
-  check: brandToId,
+  check: brandAndCategory,
   toRow: withoutBrand,
   activity: { iconSlug: "sparkle", created: (r) => `New product: ${r.name}` },
 });
@@ -227,8 +262,9 @@ async function assertNewBarcodes(ctx: Ctx, codes: (string | null | undefined)[])
 /** The inserts for a new product (its brand found or created by name) and its first stock. */
 async function productInserts(ctx: Ctx, input: ProductInput) {
   const brandId = await resolveBrand(ctx, input.brand);
+  const cat = (await categoryToCols(ctx, input))!;
   const id = crypto.randomUUID();
-  const values = { ...(withoutBrand(input) as Omit<ProductInput, "brand" | "stock">), id, brandId, householdId: ctx.householdId, createdBy: ctx.userId };
+  const values = { ...(withoutBrand(input) as Omit<ProductInput, "brand" | "stock">), ...cat, id, brandId, householdId: ctx.householdId, createdBy: ctx.userId };
   const units = input.stock
     ? unitRows(ctx, { id, defaultPaoMonths: input.defaultPaoMonths ?? null, defaultPrice: input.defaultPrice ?? null }, input.stock)
     : [];
@@ -461,7 +497,7 @@ export const wishlist = defineCrud({
     brand: wishBrandSql,
     brandStoreUrl: wishStoreUrlSql,
     name: w.name,
-    category: w.category,
+    category: wishCategorySql,
     priority: w.priority,
     estimatedPrice: w.estimatedPrice,
     note: w.note,
@@ -476,8 +512,28 @@ export const wishlist = defineCrud({
     sql`lower(${wishBrandSql})`,
     asc(w.name),
   ],
-  check: brandToId,
+  check: brandAndCategory,
   toRow: withoutBrand,
+});
+
+/**
+ * The household's own categories. Deleting one moves its products and wishlist items to "Other"
+ * (they keep the link, so restoring it from the trash brings them back).
+ */
+export const customCategories = defineCrud({
+  name: "beauty.categories",
+  label: "Category",
+  table: c,
+  trash: { title: () => c.name },
+  columns: () => ({
+    id: c.id,
+    name: c.name,
+    iconSlug: c.iconSlug,
+  }),
+  create: customCategoryCreate,
+  update: customCategoryUpdate,
+  orderBy: () => [sql`lower(${c.name})`],
+  conflictMessage: "A category with that name already exists",
 });
 
 const inUse = (table: typeof p | typeof w) =>

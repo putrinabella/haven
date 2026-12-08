@@ -18,7 +18,7 @@ import { Sheet } from "@/shared/layout/Sheet";
 import { useToast } from "@/shared/layout/Toast";
 import { FormSheet, type Values } from "@/shared/ui/form";
 import { formatMoney } from "@/shared/utils/format";
-import { CATEGORIES } from "../constants/options";
+import { useCategoryInfo } from "../categories/hooks/useCategoriesAll";
 import {
   newProductBody,
   newProductFields,
@@ -134,6 +134,7 @@ export function AddToShelf({
   brands: string[];
 }) {
   const { today } = useToday();
+  const cats = useCategoryInfo();
   const toast = useToast();
   const addStock = useProductsAddStock();
   const form = useProductsForm();
@@ -426,7 +427,11 @@ export function AddToShelf({
         title={fresh?.haulCode ? "New in your haul" : "New product"}
         submitLabel={fresh?.haulCode ? "Done" : "Save"}
         // In a haul, the haul records the expense for everything at once.
-        fields={newProductFields(brands, fresh?.haulCode ? undefined : money)}
+        fields={newProductFields(
+          brands,
+          cats.options,
+          fresh?.haulCode ? undefined : money,
+        )}
         initial={
           freshItem?.values ?? {
             category:
@@ -760,6 +765,7 @@ function ProductPicker({
   onNew: () => void;
 }) {
   const [q, setQ] = useState("");
+  const { name: categoryName } = useCategoryInfo();
   const needle = q.trim().toLowerCase();
   const hits = products.filter(
     (p) =>
@@ -790,7 +796,7 @@ function ProductPicker({
               <span className="min-w-0 flex-1">
                 <b className="block truncate text-sm">{p.name}</b>
                 <span className="block truncate text-xs text-slate">
-                  {p.brand} · {t(CATEGORIES[p.category][0])}
+                  {p.brand} · {categoryName(p.category)}
                 </span>
               </span>
               <span className="flex-none text-xs font-bold text-slate">
