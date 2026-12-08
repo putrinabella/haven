@@ -5,6 +5,9 @@ import {
   ArrowRightIcon,
   ArrowSquareOutIcon,
   BarcodeIcon,
+  CaretDownIcon,
+  EyeIcon,
+  EyeSlashIcon,
   PackageIcon,
   PencilSimpleIcon,
   XIcon,
@@ -17,7 +20,15 @@ import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { ActionMenu } from "@/shared/ui/ActionMenu";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, type Field } from "@/shared/ui/form";
-import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
+import {
+  AddBar,
+  Bar,
+  Chip,
+  IconTile,
+  QueryView,
+  Segments,
+  tone,
+} from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
 import { nextBottleHint, type NextBottleHint } from "../beauty-core";
 import {
@@ -26,6 +37,7 @@ import {
 } from "../categories/hooks/useCategoriesAll";
 import { useCategoriesDelete } from "../categories/hooks/useCategoriesDelete";
 import { useCategoriesForm } from "../categories/hooks/useCategoriesForm";
+import { useCategoryHide } from "../categories/hooks/useCategoryHide";
 import type { CategoryCount } from "../categories/categories.types";
 import { CATEGORY_ICONS, PRIORITY } from "../constants/options";
 import {
@@ -148,6 +160,69 @@ function HintLine({ hint }: { hint: NextBottleHint }) {
 
 /* ---------- Stock ---------- */
 
+type Grouping = "brand" | "category" | "soon";
+const GROUP_KEY = "haven-beauty-group";
+
+/** How the shelf is grouped; remembered on this device. */
+function useShelfGrouping() {
+  const [v, setV] = useState<Grouping>(() => {
+    try {
+      const saved = localStorage.getItem(GROUP_KEY);
+      if (saved === "category" || saved === "soon") return saved;
+    } catch {}
+    return "brand";
+  });
+  const set = (next: Grouping) => {
+    setV(next);
+    try {
+      localStorage.setItem(GROUP_KEY, next);
+    } catch {}
+  };
+  return [v, set] as const;
+}
+
+interface ShelfGroup {
+  key: string;
+  title: string;
+  icon?: string;
+  shop?: string | null;
+  tone?: string;
+  items: Product[];
+}
+
+/** "Use soon": past its date, within a month, later, then products with no date at all. */
+function soonGroups(
+  list: Product[],
+  dueOn: (p: Product) => string | null,
+  today: string,
+): ShelfGroup[] {
+  const dated = list
+    .map((p) => ({ p, d: dueOn(p) }))
+    .sort((a, b) =>
+      a.d && b.d ? a.d.localeCompare(b.d) : a.d ? -1 : b.d ? 1 : 0,
+    );
+  const soonLimit = new Date(`${today}T00:00:00`);
+  soonLimit.setDate(soonLimit.getDate() + 30);
+  const limit = soonLimit.toLocaleDateString("en-CA");
+  const pick = (f: (d: string | null) => boolean) =>
+    dated.filter((x) => f(x.d)).map((x) => x.p);
+  return [
+    {
+      key: "past",
+      title: t("Past its date"),
+      tone: "text-terra",
+      items: pick((d) => !!d && d < today),
+    },
+    {
+      key: "month",
+      title: t("Within a month"),
+      items: pick((d) => !!d && d >= today && d <= limit),
+    },
+    { key: "later", title: t("Later"), items: pick((d) => !!d && d > limit) },
+    { key: "none", title: t("No date"), items: pick((d) => !d) },
+  ].filter((g) => g.items.length);
+}
+
 function StockTab() {
   const { today } = useToday();
   const products = useProductsAll();
@@ -173,17 +248,51 @@ function StockTab() {
   const shown = items.filter(
     (p) => (!cat || p.category === cat) && (!brandId || p.brandId === brandId),
   );
-  // Grouped by brand (A-Z); inside a brand, what needs restocking first.
-  const groups = [...new Set(shown.map((p) => p.brandId))]
-    .map((id) => shown.filter((p) => p.brandId === id))
-    .sort((a, b) => a[0].brand.localeCompare(b[0].brand))
-    .map((g) =>
-      g.sort(
-        (a, b) =>
-          Number(b.isLowStock) - Number(a.isLowStock) ||
-          a.name.localeCompare(b.name),
-      ),
+  const [groupBy, setGroupBy] = useShelfGrouping();
+  // The day each product next needs attention: its opened bottle's use-by or a backup's expiry.
+  const dueOn = (p: Product) => {
+    const unit = opened.data?.find((u) => u.productId === p.id);
+    const dates = [
+      unit?.paoExpiresOn,
+      unit?.expiryDate,
+      ...(backups.data ?? [])
+        .filter((u) => u.productId === p.id)
+        .map((u) => u.expiryDate),
+    ].filter((d): d is string => !!d);
+    return dates.sort()[0] ?? null;
+  };
+  // Inside a group, what needs restocking first.
+  const byNeed = (g: Product[]) =>
+    g.sort(
+      (a, b) =>
+        Number(b.isLowStock) - Number(a.isLowStock) ||
+        a.name.localeCompare(b.name),
     );
+  const groups: ShelfGroup[] =
+    groupBy === "soon"
+      ? soonGroups(shown, dueOn, today)
+      : groupBy === "category"
+        ? [...new Set(shown.map((p) => p.category))]
+            .map((key) => ({
+              key,
+              title: cats.name(key),
+              icon: cats.icon(key),
+              items: byNeed(shown.filter((p) => p.category === key)),
+            }))
+            .sort(
+              (a, b) =>
+                Number(a.key === "other") - Number(b.key === "other") ||
+                a.title.localeCompare(b.title),
+            )
+        : [...new Set(shown.map((p) => p.brandId))]
+            .map((id) => shown.filter((p) => p.brandId === id))
+            .sort((a, b) => a[0].brand.localeCompare(b[0].brand))
+            .map((g) => ({
+              key: g[0].brandId,
+              title: g[0].brand,
+              shop: g[0].brandStoreUrl,
+              items: byNeed(g),
+            }));
 
   return (
     <>
@@ -211,7 +320,20 @@ function StockTab() {
           {brandFilter.name} <XIcon className="h-3.5 w-3.5" weight="bold" />
         </button>
       )}
-      {present.length > 1 && (
+      <SpendStrip />
+      {items.length > 1 && (
+        <Segments
+          value={groupBy}
+          onChange={setGroupBy}
+          options={[
+            ["brand", "By brand"],
+            ["category", "By category"],
+            ["soon", "Use soon"],
+          ]}
+          className="!mb-2"
+        />
+      )}
+      {present.length > 1 && groupBy !== "category" && (
         <div className="hs mb-2 flex gap-2 pb-2">
           {[
             ["", "All"] as const,
@@ -240,18 +362,21 @@ function StockTab() {
         {() => (
           <div className="grid gap-5">
             {groups.map((g) => (
-              <section key={g[0].brandId}>
+              <section key={g.key}>
                 <h3 className="mb-2 flex items-center justify-between gap-2 px-1">
-                  <span className="min-w-0 truncate text-sm font-extrabold">
-                    {g[0].brand}
-                    <span className="ml-1.5 text-xs font-bold text-slate">
-                      {g.length}
+                  <span className="flex min-w-0 items-center gap-2 text-sm font-extrabold">
+                    {g.icon && <IconTile slug={g.icon} size="sm" />}
+                    <span className={`truncate ${g.tone ?? ""}`}>
+                      {g.title}
+                    </span>
+                    <span className="text-xs font-bold text-slate">
+                      {g.items.length}
                     </span>
                   </span>
-                  {g[0].brandStoreUrl && <ShopLink url={g[0].brandStoreUrl} />}
+                  {g.shop && <ShopLink url={g.shop} />}
                 </h3>
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {g.map((p) => (
+                  {g.items.map((p) => (
                     <ProductCard
                       key={p.id}
                       p={p}
@@ -438,7 +563,8 @@ function ProductCard({
               : !unit && openBackup
                 ? openBackup
                 : usedUp || restock;
-            const rest = [usedUp, openBackup, restock, toBuy].filter(
+            const edit = { label: "Edit", onClick: () => onEdit(p) };
+            const rest = [usedUp, openBackup, restock, toBuy, edit].filter(
               (a): a is NonNullable<typeof a> & object => !!a && a !== main,
             );
             return (
@@ -464,13 +590,53 @@ function ProductCard({
 
 /* ---------- Categories ---------- */
 
-/** Beauty spending: this month, the last six months, and what each product costs to keep using. */
-function SpendCard() {
+/**
+ * Beauty spending on the shelf: one line (this month and the last six), opening to what each product
+ * costs to keep using.
+ */
+function SpendStrip() {
   const { data } = useBeautySpend();
+  const [open, setOpen] = useState(false);
   if (!data || (!Number(data.total) && !data.costPerMonth.length)) return null;
   const top = data.costPerMonth.slice(0, 5);
   return (
-    <section className="hv-card mb-4 p-4">
+    <section className="hv-card mb-3">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="tap flex w-full items-center gap-3 px-4 py-3 text-left"
+      >
+        <IconTile slug="wallet" size="sm" />
+        <span className="min-w-0 flex-1 text-sm">
+          <b className="block">
+            {t("{amount} this month", { amount: formatMoney(data.thisMonth) })}
+          </b>
+          <span className="text-xs text-slate">
+            {t("{amount} in the last 6 months", {
+              amount: formatMoney(data.total),
+            })}
+          </span>
+        </span>
+        <CaretDownIcon
+          className={`h-4 w-4 flex-none text-slate transition-transform ${open ? "rotate-180" : ""}`}
+          weight="bold"
+        />
+      </button>
+      {open && <SpendDetail data={data} top={top} />}
+    </section>
+  );
+}
+
+function SpendDetail({
+  data,
+  top,
+}: {
+  data: NonNullable<ReturnType<typeof useBeautySpend>["data"]>;
+  top: NonNullable<ReturnType<typeof useBeautySpend>["data"]>["costPerMonth"];
+}) {
+  return (
+    <div className="border-t border-line/70 px-4 pt-3 pb-4">
       <div className="flex items-end justify-between gap-3">
         <span>
           <span className="block text-xs font-bold text-slate">
@@ -512,7 +678,14 @@ function SpendCard() {
           </p>
         </>
       )}
-    </section>
+      {!top.length && (
+        <p className="mt-2 text-xs text-slate">
+          {t(
+            "Mark bottles as used up and the cost per month of each product shows here.",
+          )}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -533,56 +706,114 @@ function CategoriesTab() {
   const form = useCategoriesForm();
   const remove = useCategoriesDelete();
   const ed = useEditor<CategoryCount>();
+  const [showAll, setShowAll] = useState(false);
+  const hide = useCategoryHide();
   const [, setTab] = useSubTab("/beauty");
   const [, setCat] = useCategoryFilter();
   return (
     <>
-      <SpendCard />
       <AddBar label="Add a category" onClick={() => ed.create()} />
       <QueryView query={cats}>
-        {(rows) => (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {rows.map((c) => (
-              <div
-                key={c.category}
-                className={`hv-card relative ${c.count ? "" : "opacity-70"}`}
-              >
+        {(rows) => {
+          // Empty built-in categories wait behind "Show all"; your own always show.
+          const empty = rows.filter((c) => !c.count && !c.id);
+          const list = showAll ? rows : rows.filter((c) => c.count || c.id);
+          return (
+            <>
+              {!list.length && (
+                <p className="hv-card p-4 text-sm text-slate">
+                  {t("No products yet. Categories with products show up here.")}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+                {list.map((c) => (
+                  <div
+                    key={c.category}
+                    className={`hv-card relative ${c.count ? "" : "opacity-70"}`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void setCat(c.category);
+                        void setTab("stock");
+                      }}
+                      className="tap flex h-full w-full flex-col p-4 text-left"
+                    >
+                      <IconTile slug={info.icon(c.category)} />
+                      <b className="mt-3 block truncate pr-6 text-sm">
+                        {info.name(c.category)}
+                      </b>
+                      <span className="text-xs text-slate">
+                        {c.hidden
+                          ? t("Hidden from the list")
+                          : t("{n} products", { n: c.count })}
+                        {c.lowStock > 0 && (
+                          <span className="font-bold text-terra">
+                            {" "}
+                            · {t("{n} running low", { n: c.lowStock })}
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                    {c.id && (
+                      <button
+                        type="button"
+                        onClick={() => ed.edit(c)}
+                        aria-label={t("Edit {name}", { name: c.name ?? "" })}
+                        className="tap hit absolute top-2 right-2 grid h-9 w-9 place-items-center rounded-full text-slate hover:text-ink"
+                      >
+                        <PencilSimpleIcon className="h-4 w-4" />
+                      </button>
+                    )}
+                    {!c.id && !c.count && c.category !== "other" && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void hide({
+                            category: c.category,
+                            hidden: !c.hidden,
+                          })
+                        }
+                        aria-label={t(
+                          c.hidden
+                            ? "Offer {name} again"
+                            : "Hide {name} from the list",
+                          { name: info.name(c.category) },
+                        )}
+                        aria-pressed={c.hidden}
+                        className="tap hit absolute top-2 right-2 grid h-9 w-9 place-items-center rounded-full text-slate hover:text-ink"
+                      >
+                        {c.hidden ? (
+                          <EyeSlashIcon className="h-4 w-4" />
+                        ) : (
+                          <EyeIcon className="h-4 w-4" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {empty.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    void setCat(c.category);
-                    void setTab("stock");
-                  }}
-                  className="tap flex h-full w-full flex-col p-4 text-left"
+                  onClick={() => setShowAll(!showAll)}
+                  className="tap mx-auto mt-3 block rounded-full px-4 py-2 text-xs font-bold text-forest"
                 >
-                  <IconTile slug={info.icon(c.category)} />
-                  <b className="mt-3 block truncate pr-6 text-sm">
-                    {info.name(c.category)}
-                  </b>
-                  <span className="text-xs text-slate">
-                    {t("{n} products", { n: c.count })}
-                    {c.lowStock > 0 && (
-                      <span className="font-bold text-terra">
-                        {" "}
-                        · {t("{n} running low", { n: c.lowStock })}
-                      </span>
-                    )}
-                  </span>
+                  {showAll
+                    ? t("Hide empty categories")
+                    : t("Show {n} empty categories", { n: empty.length })}
                 </button>
-                {c.id && (
-                  <button
-                    type="button"
-                    onClick={() => ed.edit(c)}
-                    aria-label={t("Edit {name}", { name: c.name ?? "" })}
-                    className="tap hit absolute top-2 right-2 grid h-9 w-9 place-items-center rounded-full text-slate hover:text-ink"
-                  >
-                    <PencilSimpleIcon className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+              )}
+              {showAll && empty.length > 0 && (
+                <p className="mt-1 text-center text-xs text-slate">
+                  {t(
+                    "Tap the eye on one you never use to leave it out when you pick a category.",
+                  )}
+                </p>
+              )}
+            </>
+          );
+        }}
       </QueryView>
       <FormSheet
         open={ed.open}
@@ -691,44 +922,39 @@ function WishlistTab() {
         {(rows) => (
           <div className="grid gap-3 md:grid-cols-2">
             {rows.map((w) => (
-              <div key={w.id} className="hv-card flex gap-3 p-3">
-                <span className="grid h-24 w-24 flex-none place-items-center rounded-2xl bg-blush/70">
-                  <IconTile
-                    slug={cats.icon(w.category)}
-                    bg="transparent"
-                    fg="var(--color-terra)"
-                    size="lg"
-                  />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <button
-                    type="button"
-                    onClick={() => ed.edit(w)}
-                    className="tap text-left"
-                  >
-                    <b className="block truncate text-sm">{w.name}</b>
-                    <span className="block truncate text-xs text-slate">
-                      {w.brand}
-                    </span>
-                  </button>
-                  <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <div key={w.id} className="hv-card flex items-center gap-3 p-3">
+                <IconTile
+                  slug={cats.icon(w.category)}
+                  bg="var(--color-blush)"
+                  fg="var(--color-terra)"
+                />
+                <button
+                  type="button"
+                  onClick={() => ed.edit(w)}
+                  className="tap min-w-0 flex-1 text-left"
+                >
+                  <b className="block truncate text-sm">{w.name}</b>
+                  <span className="block truncate text-xs text-slate">
+                    {w.brand} · {cats.name(w.category)}
+                  </span>
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
                     <Chip className={PRIORITY[w.priority][1]}>
                       {t(PRIORITY[w.priority][0])}
                     </Chip>
-                    {w.brandStoreUrl && <ShopLink url={w.brandStoreUrl} />}
+                    {w.estimatedPrice && (
+                      <b className="text-xs">{formatMoney(w.estimatedPrice)}</b>
+                    )}
                   </span>
-                  <span className="mt-auto flex items-center justify-between pt-2">
-                    <b className="text-sm">
-                      {w.estimatedPrice ? formatMoney(w.estimatedPrice) : ""}
-                    </b>
-                    <button
-                      type="button"
-                      onClick={() => purchase(w.id)}
-                      className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3 py-2 text-xs font-bold text-white"
-                    >
-                      {t("Bought")} <ArrowRightIcon className="h-3 w-3" />
-                    </button>
-                  </span>
+                </button>
+                <span className="flex flex-none flex-col items-end gap-1.5">
+                  {w.brandStoreUrl && <ShopLink url={w.brandStoreUrl} />}
+                  <button
+                    type="button"
+                    onClick={() => purchase(w.id)}
+                    className="tap inline-flex items-center gap-1 rounded-full bg-forest px-3 py-2 text-xs font-bold text-white"
+                  >
+                    {t("Bought")} <ArrowRightIcon className="h-3 w-3" />
+                  </button>
                 </span>
               </div>
             ))}

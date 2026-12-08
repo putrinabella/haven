@@ -78,6 +78,13 @@
       "when": 1796712842352,
       "tag": "0010_beauty_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796713576654,
+      "tag": "0011_beauty_hidden_categories",
+      "breakpoints": true
     }
   ]
 }

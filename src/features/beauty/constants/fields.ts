@@ -17,7 +17,7 @@ const brandField = (brands: string[]): Field => ({
 /** `categories`: every category as options (useCategoryInfo), the household's own included. */
 export const productFields = (
   brands: string[],
-  categories: Option[],
+  categories: Field["options"],
 ): Field[] => [
   brandField(brands),
   { name: "name", label: "Product name", required: true, half: true },
@@ -97,7 +97,7 @@ const withoutExpense = (v: Values) => {
 /** "New product" adds its first stock in the same step. */
 export const newProductFields = (
   brands: string[],
-  categories: Option[],
+  categories: Field["options"],
   money: MoneyOptions = { accounts: [], categories: [] },
 ): Field[] => [
   ...productFields(brands, categories),
@@ -183,7 +183,10 @@ export const brandFields: Field[] = [
   },
 ];
 
-export const wishFields = (brands: string[], categories: Option[]): Field[] => [
+export const wishFields = (
+  brands: string[],
+  categories: Field["options"],
+): Field[] => [
   brandField(brands),
   { name: "name", label: "Product name", required: true, half: true },
   {

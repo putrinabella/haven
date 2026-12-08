@@ -57,6 +57,8 @@ export function SubTabs({ section }: { section: string }) {
     });
 
   if (!tabs.length) return null;
+  // Up to four tabs share the row's width on phones, so all of them stay in view.
+  const few = tabs.length <= 4;
   return (
     <div
       id="hv-subnav"
@@ -67,7 +69,7 @@ export function SubTabs({ section }: { section: string }) {
         ref={row}
         role="tablist"
         onScroll={measure}
-        className="hs flex gap-2 border-b border-line/60 px-5 py-2 md:px-8"
+        className={`hs flex border-b border-line/60 px-5 py-2 md:gap-2 md:px-8 ${few ? "gap-1.5" : "gap-2"}`}
       >
         {tabs.map(([value, label]) => {
           const on = value === tab;
@@ -78,7 +80,7 @@ export function SubTabs({ section }: { section: string }) {
               role="tab"
               aria-selected={on}
               onClick={() => setTab(value)}
-              className={`tap flex-none rounded-full border px-4 py-2 text-sm font-bold ${on ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
+              className={`tap rounded-full border py-2 text-sm font-bold whitespace-nowrap ${few ? "min-w-fit flex-1 px-3 md:flex-none md:px-4" : "flex-none px-4"} ${on ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
             >
               {t(label)}
             </button>

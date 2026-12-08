@@ -39,6 +39,12 @@ export const customCategoryUpdate = nonEmpty({
   iconSlug: iconSlug.nullable(),
 });
 
+/** Hide a built-in category from the picker, or show it again. "other" is always there. */
+export const hideCategoryBody = z.object({
+  category: category.exclude(["other"]),
+  hidden: z.boolean(),
+});
+
 export const unitStatus = z.enum([
   "backup",
   "opened",

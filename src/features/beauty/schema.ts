@@ -6,13 +6,14 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
 import { activeOnly, baseColumns, money } from "../../db/columns";
-import { householdOwned } from "../../db/schema";
+import { householdOwned, households } from "../../db/schema";
 
 export const beautyCategory = pgEnum("beauty_category", [
   "cleanser",
@@ -80,6 +81,18 @@ export const beautyCategories = pgTable(
       .on(t.householdId, sql`lower(${t.name})`)
       .where(activeOnly(t)),
   ],
+);
+
+/** Built-in categories the household never uses: left out of the category picker. */
+export const beautyHiddenCategories = pgTable(
+  "beauty_hidden_categories",
+  {
+    householdId: uuid("household_id")
+      .references(() => households.id, { onDelete: "cascade" })
+      .notNull(),
+    category: beautyCategory("category").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.householdId, t.category] })],
 );
 
 export const beautyProducts = pgTable(

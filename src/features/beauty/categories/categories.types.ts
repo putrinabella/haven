@@ -29,4 +29,6 @@ export interface CategoryCount {
   iconSlug: string | null;
   count: number;
   lowStock: number;
+  /** A built-in category the household left out of the picker. */
+  hidden: boolean;
 }
