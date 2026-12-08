@@ -109,7 +109,9 @@ function Header({
   const name = useFirstName();
   const { data: reminders } = useReminders();
   const count = reminders?.length ?? 0;
-  const mod = isModule(pathname);
+  // Pages inside a module (a note) have their own back link, so the header adds no second one.
+  const nested = pathname.split("/").filter(Boolean).length > 1;
+  const mod = isModule(pathname) && !nested;
   const initial = name.charAt(0).toUpperCase();
 
   return (

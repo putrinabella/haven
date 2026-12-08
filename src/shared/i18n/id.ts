@@ -1271,4 +1271,13 @@ export const ID: Record<string, string> = {
   "Write something in the note first": "Tulis sesuatu di catatan dulu",
   "Bold": "Tebal",
   "Discard": "Buang",
+  "Pinned to the top": "Disematkan di atas",
+  "Unpinned": "Sematan dilepas",
+  "Delete note": "Hapus catatan",
+  "Not saved yet.": "Belum tersimpan.",
+  "Note colour": "Warna catatan",
+  "Search notes": "Cari catatan",
+  "No notes match “{q}”.": "Tidak ada catatan yang cocok dengan “{q}”.",
+  "Pinned": "Disematkan",
+  "Others": "Lainnya",
 };

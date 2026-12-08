@@ -2,7 +2,12 @@
 import { t } from "@/shared/i18n";
 import Link from "next/link";
 import { useState } from "react";
-import { MapPinIcon, PushPinIcon, TrashIcon } from "@phosphor-icons/react";
+import {
+  MagnifyingGlassIcon,
+  MapPinIcon,
+  PushPinIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
@@ -14,6 +19,7 @@ import {
   QuickAdd,
   Check,
   Chip,
+  Empty,
   IconTile,
   QueryView,
   Section,
@@ -54,6 +60,8 @@ import { useTasksToggle } from "../tasks/hooks/useTasksToggle";
 import type { Task } from "../tasks/tasks.types";
 import { ChoresTab } from "./ChoresTab";
 import { NoteText } from "./NoteText";
+import { blocksToText, parseRich } from "../note-format-core";
+import type { Note } from "../notes/notes.types";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function LifeScreen() {
@@ -495,8 +503,62 @@ function Events() {
 
 /* ---------- Notes ---------- */
 
+const SEARCH_FROM = 7;
+
+/** "Today", "Yesterday", "3 days ago": when a note was last changed. */
+function editedAgo(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = (x: Date) =>
+    Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 86_400_000;
+  return relativeDays(day(d) - day(new Date()));
+}
+
+/** The words of a note, without formatting marks, for search. */
+const noteWords = (n: Note) =>
+  `${n.title}\n${n.format === "rich" ? blocksToText(parseRich(n.body)) : n.body}`.toLowerCase();
+
+function NoteCard({ n }: { n: Note }) {
+  return (
+    <Link
+      href={`/life/notes/${encodeURIComponent(n.id)}`}
+      className="tap mb-3 block w-full break-inside-avoid rounded-[22px] border border-ink/10 p-4 text-left"
+      style={{ background: NOTE_TONES[n.tone][1] }}
+    >
+      <b className="block text-sm leading-snug break-words">{n.title}</b>
+      {n.body && (
+        <NoteText
+          note={n}
+          className="mt-1.5 line-clamp-6 text-xs leading-relaxed text-ink/70"
+        />
+      )}
+      <span className="mt-2.5 flex items-center gap-1 text-xs text-ink/45">
+        {n.isPinned && (
+          <PushPinIcon
+            className="h-3 w-3 text-gold-ink"
+            weight="fill"
+            aria-label={t("Pinned")}
+          />
+        )}
+        {editedAgo(n.updatedAt)}
+      </span>
+    </Link>
+  );
+}
+
+function NoteGrid({ notes }: { notes: Note[] }) {
+  return (
+    <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
+      {notes.map((n) => (
+        <NoteCard key={n.id} n={n} />
+      ))}
+    </div>
+  );
+}
+
 function Notes() {
   const notes = useNotesAll();
+  const [query, setQuery] = useState("");
   return (
     <>
       <AddBar label="Write a note" href="/life/notes/new" />
@@ -504,30 +566,51 @@ function Notes() {
         query={notes}
         empty="No notes yet. Wi-Fi password, clothing sizes, family recipes…"
       >
-        {(rows) => (
-          <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
-            {rows.map((n) => (
-              <Link
-                key={n.id}
-                href={`/life/notes/${encodeURIComponent(n.id)}`}
-                className="tap mb-3 block w-full break-inside-avoid rounded-[22px] border border-line/60 p-4 text-left"
-                style={{ background: NOTE_TONES[n.tone][1] }}
-              >
-                {n.isPinned && (
-                  <PushPinIcon
-                    className="h-3.5 w-3.5 text-gold-ink"
-                    weight="fill"
+        {(rows) => {
+          const q = query.trim().toLowerCase();
+          const shown = [...rows]
+            .filter((n) => !q || noteWords(n).includes(q))
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+          const pinned = shown.filter((n) => n.isPinned);
+          const others = shown.filter((n) => !n.isPinned);
+          return (
+            <>
+              {rows.length >= SEARCH_FROM && (
+                <label className="mb-3 flex items-center gap-2 rounded-full border border-line bg-surf px-4">
+                  <MagnifyingGlassIcon
+                    className="h-4 w-4 flex-none text-slate"
+                    weight="bold"
                   />
-                )}
-                <b className="mt-1 block text-sm">{n.title}</b>
-                <NoteText
-                  note={n}
-                  className="mt-1.5 line-clamp-6 text-xs text-ink/70"
-                />
-              </Link>
-            ))}
-          </div>
-        )}
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t("Search notes")}
+                    aria-label={t("Search notes")}
+                    className="hv-bare min-w-0 flex-1 py-2.5 text-sm"
+                  />
+                </label>
+              )}
+              {!shown.length && (
+                <Empty>{t("No notes match “{q}”.", { q: query.trim() })}</Empty>
+              )}
+              {pinned.length > 0 && (
+                <>
+                  <h3 className="mb-2 text-xs font-bold text-ink/55">
+                    {t("Pinned")}
+                  </h3>
+                  <NoteGrid notes={pinned} />
+                  {others.length > 0 && (
+                    <h3 className="mt-2 mb-2 text-xs font-bold text-ink/55">
+                      {t("Others")}
+                    </h3>
+                  )}
+                </>
+              )}
+              <NoteGrid notes={others} />
+            </>
+          );
+        }}
       </QueryView>
     </>
   );

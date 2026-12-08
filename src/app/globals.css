@@ -269,3 +269,20 @@ dialog.haven-sheet[open] {
     transform: none;
   }
 }
+
+/*
+ * Bare fields: text you type straight onto a surface, like a note's title. No box, background or
+ * focus ring in any style pack (the repeated class outranks the packs' field rules).
+ */
+html :is(input, textarea).hv-bare.hv-bare.hv-bare {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+}
+
+/* A note's page puts its formatting bar where the phone navigation sits. */
+html[data-note-page] #hv-nav {
+  display: none;
+}

@@ -142,7 +142,8 @@ export const eventQuery = z.object({
 
 export const noteCreate = z.object({
   title: z.string().trim().min(1).max(160),
-  body: z.string().trim().min(1).max(10_000),
+  // Empty is fine: a note can be just a title, like other notes apps.
+  body: z.string().trim().max(10_000).default(""),
   tone: noteTone.default("sage"),
   format: noteFormat.default("plain"),
   iconSlug: iconSlug.nullable().optional(),
@@ -151,7 +152,7 @@ export const noteCreate = z.object({
 
 export const noteUpdate = nonEmpty({
   title: z.string().trim().min(1).max(160),
-  body: z.string().trim().min(1).max(10_000),
+  body: z.string().trim().max(10_000),
   tone: noteTone,
   format: noteFormat,
   iconSlug: iconSlug.nullable(),
