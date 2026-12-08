@@ -136,12 +136,12 @@ export const FLOWS: [NonNullable<DayLog["flow"]>, string][] = [
   ["heavy", "Heavy flow"],
 ];
 export const MOODS: [NonNullable<DayLog["mood"]>, string][] = [
-  ["happy", "😊 Happy"],
-  ["calm", "😌 Calm"],
-  ["sensitive", "🥺 Sensitive"],
-  ["irritable", "😤 Irritable"],
-  ["sad", "😢 Sad"],
-  ["anxious", "😟 Anxious"],
+  ["happy", "Happy"],
+  ["calm", "Calm"],
+  ["sensitive", "Sensitive"],
+  ["irritable", "Irritable"],
+  ["sad", "Sad"],
+  ["anxious", "Anxious"],
 ];
 export const SYMPTOMS: [string, string][] = [
   ["cramps", "Cramps"],

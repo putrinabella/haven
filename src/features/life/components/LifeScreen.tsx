@@ -189,7 +189,7 @@ function Todos() {
                 </div>
               ) : (
                 <p className="py-6 text-center text-sm text-slate">
-                  {t("All done. 🎉")}
+                  {t("All done.")}
                 </p>
               )}
               {done.length > 0 && (

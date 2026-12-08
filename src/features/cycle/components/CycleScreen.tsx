@@ -1,15 +1,22 @@
 "use client";
 import { confirmAlert } from "@/shared/utils/showAlert";
 import { t } from "@/shared/i18n";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import {
   CheckCircleIcon,
   DropIcon,
+  SmileyAngryIcon,
+  SmileyIcon,
+  SmileyMeltingIcon,
+  SmileyMehIcon,
+  SmileyNervousIcon,
+  SmileySadIcon,
   HeartIcon,
   LockSimpleIcon,
   PaperPlaneTiltIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
@@ -114,6 +121,21 @@ const numbers = (v: Record<string, unknown>) => ({
   periodLength: Number(v.periodLength),
   headsUpDays: Number(v.headsUpDays),
 });
+
+/** Mood chips show an icon next to the word (no emoji). */
+const MOOD_ICONS: Partial<Record<NonNullable<DayLog["mood"]>, Icon>> = {
+  happy: SmileyIcon,
+  calm: SmileyMehIcon,
+  sensitive: SmileyMeltingIcon,
+  irritable: SmileyAngryIcon,
+  sad: SmileySadIcon,
+  anxious: SmileyNervousIcon,
+};
+
+/** The red drop on "Period started today", beside the words (passed as the button's icon). */
+function PeriodDrop(props: ComponentProps<typeof DropIcon>) {
+  return <DropIcon {...props} weight="fill" className="text-terra" />;
+}
 
 export function CycleScreen() {
   const profile = useProfileAll();
@@ -231,6 +253,7 @@ function NoPeriodYet({ profile }: { profile: Profile }) {
       <p className="font-bold">{t("No period data yet.")}</p>
       {profile.role === "subject" ? (
         <ActionButton
+          icon={DropIcon}
           onClick={() => periods.create({ startedOn: today })}
           className="mt-3"
         >
@@ -400,9 +423,9 @@ function TodayTab({ data }: { data: TodayData }) {
             <ActionButton
               variant="soft"
               size="lg"
+              icon={PeriodDrop}
               onClick={() => periods.create({ startedOn: today })}
             >
-              <DropIcon className="h-4 w-4 text-terra" weight="fill" />{" "}
               {t("Period started today")}
             </ActionButton>
           )}
@@ -537,6 +560,7 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
     list: [T, string][],
     on: (v: T) => boolean,
     onClick: (v: T) => void,
+    icons?: Partial<Record<T, Icon>>,
   ) => (
     <div className="flex flex-wrap gap-2">
       {list.map(([v, label]) => (
@@ -544,8 +568,15 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
           key={v}
           type="button"
           onClick={() => onClick(v)}
-          className={`tap rounded-full border px-3.5 py-2 text-sm font-bold ${on(v) ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
+          aria-pressed={on(v)}
+          className={`tap inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold ${on(v) ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
         >
+          {(() => {
+            const I = icons?.[v] as Icon | undefined;
+            return I ? (
+              <I className="h-4 w-4 flex-none" weight="bold" aria-hidden />
+            ) : null;
+          })()}
           {t(label)}
         </button>
       ))}
@@ -564,11 +595,12 @@ function DayLogEditor({ log }: { log: DayLog | null }) {
         )}
       </div>
       <div>
-        <p className="mb-2 text-xs font-bold text-slate">{t(t("Mood"))}</p>
+        <p className="mb-2 text-xs font-bold text-slate">{t("Mood")}</p>
         {chips(
           MOODS,
           (v) => log?.mood === v,
           (v) => save({ mood: log?.mood === v ? null : v }),
+          MOOD_ICONS,
         )}
       </div>
       <div>

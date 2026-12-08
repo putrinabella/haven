@@ -33,7 +33,7 @@ export function ChoresTab() {
   const { today } = useToday();
   const chores = useChoresAll();
   const balance = useChoresBalance(minusDays(today, 6), today);
-  const { options, nameOf, me } = useMemberOptions();
+  const { options, nameOf } = useMemberOptions();
   const form = useChoresForm();
   const remove = useChoresDelete();
   const done = useChoresDone();
@@ -70,7 +70,7 @@ export function ChoresTab() {
                   <p className="mt-2 text-xs text-slate">
                     {b.isBalanced
                       ? t("Balanced. Nice!")
-                      : `${t("Next turn should be {name}", { name: nameOf(b.suggestedNext) })}${b.suggestedNext === me ? " 😉" : ""}.`}
+                      : `${t("Next turn should be {name}", { name: nameOf(b.suggestedNext) })}.`}
                   </p>
                 </>
               ) : (

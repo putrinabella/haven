@@ -3,7 +3,7 @@
 import { t } from "@/shared/i18n";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Html5Qrcode } from "html5-qrcode";
-import { Barcode } from "@phosphor-icons/react";
+import { Barcode, X } from "@phosphor-icons/react";
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
@@ -109,8 +109,12 @@ export default function BarcodeScannerModal({
           <h3 className="font-bold text-lg flex items-center gap-2">
             <Barcode size={22} /> {t(title)}
           </h3>
-          <button onClick={onClose} className="btn btn-sm btn-circle btn-ghost">
-            ✕
+          <button
+            onClick={onClose}
+            className="btn btn-sm btn-circle btn-ghost"
+            aria-label={t("Close")}
+          >
+            <X size={16} weight="bold" />
           </button>
         </div>
 

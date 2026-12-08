@@ -16,5 +16,5 @@ export const useCareToggle = () =>
       checked: boolean;
     }) => careService.check(item, { cycleKey, checked }),
     refresh: ["cycle", "calendar"],
-    message: (_, { checked }) => (checked ? "So sweet 💚" : null),
+    message: (_, { checked }) => (checked ? "So sweet" : null),
   });
