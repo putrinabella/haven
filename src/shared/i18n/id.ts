@@ -53,7 +53,7 @@ export const ID: Record<string, string> = {
   "Salary, auto-debit savings": "Gaji, autodebet tabungan",
   "Bills & Automatic": "Tagihan & Otomatis",
   "Bills to pay": "Tagihan",
-  "Whose turn, kept fair": "Giliran siapa, tetap adil",
+  "Sharing the housework": "Berbagi pekerjaan rumah",
   " #{n}": " ke-{n}",
   "+{n} points": "+{n} poin",
   "{n} active accounts": "{n} akun aktif",
@@ -318,7 +318,7 @@ export const ID: Record<string, string> = {
   Expires: "Kedaluwarsa",
   "Export and backup": "Ekspor dan backup",
   "Failed: {reason}": "Gagal: {reason}",
-  "Fair share, last 7 days": "Fair share 7 hari terakhir",
+  "Teamwork this week": "Kerja sama minggu ini",
   Family: "Keluarga",
   Favourite: "Favorit",
   Fertile: "Subur",
@@ -469,7 +469,7 @@ export const ID: Record<string, string> = {
   Money: "Uang",
   "Money categories, a cash account and starter budget pockets are created for you.":
     "Kategori keuangan, akun tunai dan pocket budget awal dibuat otomatis.",
-  "Money, fair for two": "Uang dan adil berdua",
+  "Money together": "Uang bersama",
   "Money, food, notes, beauty, assets. Your partner's private items are left out.":
     "Keuangan, makanan, catatan, beauty, aset. Yang privat milik pasangan tidak ikut.",
   "Monthly budget": "Budget per bulan",

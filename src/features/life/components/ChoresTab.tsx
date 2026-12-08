@@ -4,7 +4,7 @@ import { t } from "@/shared/i18n";
 import {
   ArrowCounterClockwiseIcon,
   CheckIcon,
-  ScalesIcon,
+  HandshakeIcon,
 } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { useEditor } from "@/shared/hooks/use-editor";
@@ -28,7 +28,7 @@ const minusDays = (day: string, n: number) => {
   return d.toLocaleDateString("en-CA");
 };
 
-/** Household chores with a weekly fair-share balance (weighted points per member). */
+/** Household chores, with who did how much this week (weighted points per member). */
 export function ChoresTab() {
   const { today } = useToday();
   const chores = useChoresAll();
@@ -49,8 +49,8 @@ export function ChoresTab() {
           return (
             <div className="hv-card mb-3 p-4">
               <p className="flex items-center gap-2 text-xs font-bold text-slate">
-                <ScalesIcon className="h-4 w-4" />{" "}
-                {t("Fair share, last 7 days")}
+                <HandshakeIcon className="h-4 w-4" />{" "}
+                {t("Teamwork this week")}
               </p>
               {a && c ? (
                 <>

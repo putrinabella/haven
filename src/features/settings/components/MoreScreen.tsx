@@ -68,7 +68,7 @@ const SECTIONS: [string, Hub[]][] = [
         "Chores",
         CheckCircleIcon,
         "/life?tab=chores",
-        "Whose turn, kept fair",
+        "Sharing the housework",
         "var(--color-mist)",
         "var(--color-slate)",
       ],
@@ -116,7 +116,7 @@ const SECTIONS: [string, Hub[]][] = [
     ],
   ],
   [
-    "Money, fair for two",
+    "Money together",
     [
       [
         "Bills to pay",
