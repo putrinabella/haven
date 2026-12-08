@@ -1,12 +1,15 @@
 /* Haven service worker: offline app shell + Web Push. Kept small on purpose:
    API data is never cached here (TanStack Query keeps the last-loaded lists in localStorage instead).
    Offline, the app opens from the pages and code cached below and shows that saved data read-only. */
-const VERSION = "haven-v5";
+const VERSION = "haven-v6";
 /* Pages you opened (one copy per path), so the installed app still opens without signal.
    Wiped on sign-out together with the saved lists (src/lib/query/offline.ts uses the same name). */
 const PAGES = "haven-pages";
-/* The app's JavaScript, CSS and fonts. Their file names change with every release, so they never go stale. */
-const ASSETS = "haven-assets";
+/* The app's JavaScript, CSS and fonts from a release build. Only files the server marks "immutable" are
+   kept: release file names change with their content, so they never go stale. `next dev` serves the same
+   names with new content, so nothing from it is kept (an older version did keep them, and showed old
+   styles after an update: the "-v2" name makes the activate step below delete that cache). */
+const ASSETS = "haven-assets-v2";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [OFFLINE_URL, "/icons/icon.svg", "/icons/icon-192.png", "/icons/badge-96.png"];
 
@@ -31,14 +34,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // App code: cache first (hashed file names), filled as it is used.
+  // App code: cache first (hashed release file names), filled as it is used.
   if (url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            if (res.ok) {
+            if (res.ok && /immutable/.test(res.headers.get("Cache-Control") || "")) {
               const copy = res.clone();
               caches.open(ASSETS).then((c) => c.put(req, copy));
             }
