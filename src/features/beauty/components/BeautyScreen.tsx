@@ -20,15 +20,7 @@ import { SubTabs, useSubTab } from "@/shared/layout/SubTabs";
 import { ActionMenu } from "@/shared/ui/ActionMenu";
 import { TabBoundary } from "@/shared/ui/TabBoundary";
 import { FormSheet, type Field } from "@/shared/ui/form";
-import {
-  AddBar,
-  Bar,
-  Chip,
-  IconTile,
-  QueryView,
-  Segments,
-  tone,
-} from "@/shared/ui/kit";
+import { AddBar, Bar, Chip, IconTile, QueryView, tone } from "@/shared/ui/kit";
 import { formatDay, formatMoney } from "@/shared/utils/format";
 import { nextBottleHint, type NextBottleHint } from "../beauty-core";
 import {
@@ -187,10 +179,11 @@ interface ShelfGroup {
   icon?: string;
   shop?: string | null;
   tone?: string;
+  note?: string;
   items: Product[];
 }
 
-/** "Use soon": past its date, within a month, later, then products with no date at all. */
+/** "Use soon", by expiry date: expired, within a month, later, then products with no expiry date. */
 function soonGroups(
   list: Product[],
   dueOn: (p: Product) => string | null,
@@ -209,7 +202,7 @@ function soonGroups(
   return [
     {
       key: "past",
-      title: t("Past its date"),
+      title: t("Expired"),
       tone: "text-terra",
       items: pick((d) => !!d && d < today),
     },
@@ -219,8 +212,36 @@ function soonGroups(
       items: pick((d) => !!d && d >= today && d <= limit),
     },
     { key: "later", title: t("Later"), items: pick((d) => !!d && d > limit) },
-    { key: "none", title: t("No date"), items: pick((d) => !d) },
+    {
+      key: "none",
+      title: t("No expiry date"),
+      note: t(
+        "Add the expiry date printed on the pack to see when to use these.",
+      ),
+      items: pick((d) => !d),
+    },
   ].filter((g) => g.items.length);
+}
+
+function FilterChip({
+  label,
+  clear,
+  onClear,
+}: {
+  label: string;
+  clear: string;
+  onClear: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClear}
+      aria-label={clear}
+      className="tap inline-flex flex-none items-center gap-1.5 rounded-full border border-forest bg-mint px-3 py-1.5 text-xs font-bold text-forest"
+    >
+      {label} <XIcon className="h-3.5 w-3.5" weight="bold" />
+    </button>
+  );
 }
 
 function StockTab() {
@@ -244,16 +265,14 @@ function StockTab() {
   const brandFilter = brands.data?.find((b) => b.id === brandId);
   const cats = useCategoryInfo();
 
-  const present = [...new Set(items.map((p) => p.category))];
   const shown = items.filter(
     (p) => (!cat || p.category === cat) && (!brandId || p.brandId === brandId),
   );
   const [groupBy, setGroupBy] = useShelfGrouping();
-  // The day each product next needs attention: its opened bottle's use-by or a backup's expiry.
+  // "Use soon" goes by the expiry date printed on the pack: the earliest of its bottles'.
   const dueOn = (p: Product) => {
     const unit = opened.data?.find((u) => u.productId === p.id);
     const dates = [
-      unit?.paoExpiresOn,
       unit?.expiryDate,
       ...(backups.data ?? [])
         .filter((u) => u.productId === p.id)
@@ -310,44 +329,41 @@ function StockTab() {
           {t("Scan")}
         </ActionButton>
       </AddBar>
-      {brandFilter && (
-        <button
-          type="button"
-          onClick={() => setBrandId(null)}
-          aria-label={t("Show all brands")}
-          className="tap mb-2 inline-flex items-center gap-1.5 rounded-full bg-forest px-3.5 py-1.5 text-xs font-bold text-white"
-        >
-          {brandFilter.name} <XIcon className="h-3.5 w-3.5" weight="bold" />
-        </button>
-      )}
-      <SpendStrip />
-      {items.length > 1 && (
-        <Segments
-          value={groupBy}
-          onChange={setGroupBy}
-          options={[
-            ["brand", "By brand"],
-            ["category", "By category"],
-            ["soon", "Use soon"],
-          ]}
-          className="!mb-2"
-        />
-      )}
-      {present.length > 1 && groupBy !== "category" && (
-        <div className="hs mb-2 flex gap-2 pb-2">
-          {[
-            ["", "All"] as const,
-            ...present.map((c) => [c, cats.name(c)] as const),
-          ].map(([v, label]) => (
-            <button
-              key={v}
-              type="button"
-              onClick={() => setCat(v || null)}
-              className={`tap flex-none rounded-full border px-3.5 py-1.5 text-xs font-bold ${cat === v ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
-            >
-              {v ? label : t(label)}
-            </button>
-          ))}
+      {/* One row: how the shelf is grouped, and any filter set from the Brands or Categories tab. */}
+      {(items.length > 1 || brandFilter || cat) && (
+        <div className="hs mb-3 flex items-center gap-1.5 pb-1">
+          {items.length > 1 &&
+            (
+              [
+                ["brand", "By brand"],
+                ["category", "By category"],
+                ["soon", "Use soon"],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setGroupBy(v)}
+                aria-pressed={groupBy === v}
+                className={`tap flex-none rounded-full border px-3 py-1.5 text-xs font-bold ${groupBy === v ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
+              >
+                {t(label)}
+              </button>
+            ))}
+          {brandFilter && (
+            <FilterChip
+              label={brandFilter.name}
+              clear={t("Show all brands")}
+              onClear={() => setBrandId(null)}
+            />
+          )}
+          {cat && (
+            <FilterChip
+              label={cats.name(cat)}
+              clear={t("Show all categories")}
+              onClear={() => setCat(null)}
+            />
+          )}
         </div>
       )}
       <QueryView
@@ -375,6 +391,9 @@ function StockTab() {
                   </span>
                   {g.shop && <ShopLink url={g.shop} />}
                 </h3>
+                {g.note && (
+                  <p className="-mt-1 mb-2 px-1 text-xs text-slate">{g.note}</p>
+                )}
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {g.items.map((p) => (
                     <ProductCard
@@ -405,6 +424,9 @@ function StockTab() {
           </div>
         )}
       </QueryView>
+      <div className="mt-5">
+        <SpendStrip />
+      </div>
       <AddToShelf
         flow={flow}
         setFlow={setFlow}

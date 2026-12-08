@@ -1327,4 +1327,7 @@ export const ID: Record<string, string> = {
   "Hide {name} from the list": "Sembunyikan {name} dari daftar",
   "Hidden from the category list": "Disembunyikan dari daftar kategori",
   "Back in the category list": "Kembali ke daftar kategori",
+  "Add the expiry date printed on the pack to see when to use these.": "Isi tanggal kedaluwarsa yang tercetak di kemasan supaya tahu kapan harus dipakai.",
+  "No expiry date": "Tanpa tanggal kedaluwarsa",
+  "Show all categories": "Tampilkan semua kategori",
 };
