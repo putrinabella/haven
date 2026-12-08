@@ -190,3 +190,23 @@ export const pushSubscriptions = pgTable(
   },
   (t) => [index("push_subscriptions_user_idx").on(t.userId)],
 );
+
+/**
+ * What each member did with a reminder in the bell: read (no longer counted on the badge) or cleared
+ * (hidden). Reminders are worked out fresh each time (see dashboard/server/reminders.ts), so a row points
+ * at one by its key, `kind:entityId:date`: when the thing changes (a bill's next due date), the key is new
+ * and the reminder counts as new again. Rows older than 90 days are pruned on write.
+ */
+export const reminderReads = pgTable(
+  "reminder_reads",
+  {
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    key: varchar("key", { length: 200 }).notNull(),
+    dismissed: boolean("dismissed").default(false).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.householdId, t.userId, t.key] })],
+);

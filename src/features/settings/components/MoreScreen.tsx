@@ -1,6 +1,5 @@
 "use client";
 import { t } from "@/shared/i18n";
-import { useState } from "react";
 import Link from "next/link";
 import {
   BasketIcon,
@@ -19,7 +18,7 @@ import {
   WalletIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useReminders } from "@/shared/hooks/use-session";
+import { useReminderBell } from "@/shared/hooks/use-reminder-state";
 import { RemindersSheet } from "@/shared/layout/RemindersSheet";
 
 type Hub = [
@@ -161,8 +160,7 @@ function HubCard([title, I, href, sub, bg, fg, wide]: Hub) {
 }
 
 export function MoreScreen() {
-  const [open, setOpen] = useState(false);
-  const { data: reminders } = useReminders();
+  const bell = useReminderBell();
   return (
     <div className="fade-in">
       <Link
@@ -195,7 +193,7 @@ export function MoreScreen() {
           </h3>
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={bell.show}
             className="tap hv-card flex w-full items-center gap-3 p-4 text-left"
           >
             <span className="grid h-11 w-11 place-items-center rounded-2xl bg-sage/50 text-forest">
@@ -204,14 +202,23 @@ export function MoreScreen() {
             <span className="flex-1">
               <b className="block text-sm">{t("Reminder centre")}</b>
               <span className="text-xs text-slate">
-                {t("{n} active reminders", { n: reminders?.length ?? 0 })}
+                {bell.unread
+                  ? t("{n} new, {total} in total", {
+                      n: bell.unread,
+                      total: bell.total,
+                    })
+                  : t("{n} active reminders", { n: bell.total })}
               </span>
             </span>
             <CaretRightIcon className="h-4 w-4 text-slate" />
           </button>
         </section>
       </div>
-      <RemindersSheet open={open} onClose={() => setOpen(false)} />
+      <RemindersSheet
+        open={bell.open}
+        onClose={bell.close}
+        fresh={bell.fresh}
+      />
     </div>
   );
 }

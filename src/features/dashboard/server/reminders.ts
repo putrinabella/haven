@@ -11,6 +11,8 @@ import {
 export type ReminderKind = keyof Required<ReminderPrefs>;
 
 export interface Reminder {
+  /** Stable id of this reminder occurrence: `kind:entityId:date`. Read and cleared state is kept by it. */
+  key: string;
   /** Preference key that switches this kind off (PATCH /me/settings `reminders`). */
   kind: ReminderKind;
   /** "high": today or overdue. "normal": coming up. */
@@ -21,6 +23,10 @@ export interface Reminder {
   entityType: string | null;
   entityId: string | null;
 }
+
+/** `kind:entityId:date`: the same thing on the same date is the same reminder, whatever its title says. */
+export const reminderKey = (r: { kind: string; entityId: string | null; date: string | null }) =>
+  `${r.kind}:${r.entityId ?? "-"}:${r.date ?? "-"}`;
 
 /** How far ahead each kind looks. */
 const AHEAD = { events: 7, bills: 7, income: 3, beauty: 30, assets: 30, service: 14 } as const;
@@ -34,9 +40,10 @@ export async function buildReminders(ctx: { householdId: string; userId: string 
   const on = (k: ReminderKind) => prefs[k] !== false;
   const out: Reminder[] = [];
   const hid = ctx.householdId;
-  const push = (r: Omit<Reminder, "severity" | "daysUntil"> & { daysUntil?: number | null }) => {
+  const push = (r: Omit<Reminder, "severity" | "daysUntil" | "key"> & { daysUntil?: number | null }) => {
     const daysUntil = r.daysUntil ?? (r.date ? diffDays(today, r.date) : null);
-    out.push({ ...r, daysUntil, severity: daysUntil !== null && daysUntil <= 0 ? "high" : "normal" });
+    const key = reminderKey(r);
+    out.push({ ...r, key, daysUntil, severity: daysUntil !== null && daysUntil <= 0 ? "high" : "normal" });
   };
   const jobs: Promise<void>[] = [];
   const job = (k: ReminderKind | ReminderKind[], fn: () => Promise<void>) => {

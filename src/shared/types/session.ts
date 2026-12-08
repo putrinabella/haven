@@ -13,6 +13,10 @@ export interface Household {
   isActive: boolean;
 }
 export interface Reminder {
+  /** Stable id of this occurrence (`kind:entityId:date`); read and cleared state is kept by it. */
+  key: string;
+  /** false: new, counted on the bell badge. */
+  read: boolean;
   kind: string;
   severity: "high" | "normal";
   date: string | null;
@@ -21,3 +25,6 @@ export interface Reminder {
   entityType: string | null;
   entityId: string | null;
 }
+
+/** What a member did with a bell reminder: read (off the badge), cleared (hidden), restored (undo clear). */
+export type ReminderState = "read" | "cleared" | "restored";

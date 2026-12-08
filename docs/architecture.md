@@ -165,7 +165,8 @@ and never presented as contraception.
 
 **Cross-module endpoints** (`src/features/dashboard`): `GET /home?today&tz` (everything the Home tab shows),
 `GET /calendar?from&to&tz&layers` (max 62 days, one flat list), `GET /reminders?today&tz` (respects the member's
-reminder settings), `GET /search?q`, `GET /activity` (feed; entries with `visibleTo` are private),
+reminder settings; each has a stable `key` and `read`, cleared ones are left out), `POST /reminders/state`
+(`{ keys, state: "read" | "cleared" | "restored" }`, per member, table `reminder_reads`), `GET /search?q`, `GET /activity` (feed; entries with `visibleTo` are private),
 `POST /onboarding/defaults` (admin; seeds categories, a cash account, pockets and beauty categories only while each
 list is still empty). `PATCH /me/settings` takes `stylePack`, `accentTheme` and `reminders` (partial map of kinds).
 

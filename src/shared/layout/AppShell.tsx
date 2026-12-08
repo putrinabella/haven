@@ -23,6 +23,7 @@ import { RemindersSheet } from "./RemindersSheet";
 import { SearchSheet } from "./SearchSheet";
 import { LookSync } from "@/shared/theme/LookSync";
 import { Logo } from "./Logo";
+import { useReminderBell } from "@/shared/hooks/use-reminder-state";
 
 /**
  * Mobile first: phones get a sticky header and the five-tab bottom nav (like the prototype).
@@ -36,7 +37,8 @@ export function AppShell({
   onboarding: ReactNode;
 }) {
   const pathname = usePathname();
-  const [sheet, setSheet] = useState<"search" | "reminders" | null>(null);
+  const [sheet, setSheet] = useState<"search" | null>(null);
+  const bell = useReminderBell();
 
   return (
     <div className="min-h-dvh md:flex">
@@ -45,7 +47,7 @@ export function AppShell({
         <Header
           pathname={pathname}
           onSearch={() => setSheet("search")}
-          onReminders={() => setSheet("reminders")}
+          onReminders={bell.show}
         />
         <main
           className="mx-auto w-full max-w-[1120px] px-5 pt-3 md:px-8 md:pt-4"
@@ -61,8 +63,9 @@ export function AppShell({
       <BottomNav pathname={pathname} />
       <SearchSheet open={sheet === "search"} onClose={() => setSheet(null)} />
       <RemindersSheet
-        open={sheet === "reminders"}
-        onClose={() => setSheet(null)}
+        open={bell.open}
+        fresh={bell.fresh}
+        onClose={bell.close}
       />
     </div>
   );
@@ -79,7 +82,8 @@ function Header({
 }) {
   const name = useFirstName();
   const { data: reminders } = useReminders();
-  const count = reminders?.length ?? 0;
+  // Only new reminders count: opening the bell marks them read.
+  const count = reminders?.filter((r) => !r.read).length ?? 0;
   // Pages inside a module (a note) have their own back link, so the header adds no second one.
   const nested = pathname.split("/").filter(Boolean).length > 1;
   const mod = isModule(pathname) && !nested;
