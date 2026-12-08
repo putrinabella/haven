@@ -40,8 +40,9 @@ import {
   pocketFields,
 } from "../constants/fields";
 
+// The first slice is the theme's accent; categories with their own colour keep it.
 const PALETTE = [
-  "#3F6B47",
+  "var(--color-forest)",
   "#C86D51",
   "#D4A359",
   "#6B9A6F",
@@ -171,7 +172,8 @@ function Donut({ items }: { items: Summary["expenseByCategory"] }) {
               cy="18"
               r="15.915"
               fill="none"
-              stroke={x.color ?? PALETTE[i % PALETTE.length]}
+              // As a style, so the theme's CSS variable works for the stroke.
+              style={{ stroke: x.color ?? PALETTE[i % PALETTE.length] }}
               strokeWidth="5"
               strokeDasharray={`${Math.max(0, p - 0.8)} ${100 - p + 0.8}`}
               strokeDashoffset={-starts[i]!}

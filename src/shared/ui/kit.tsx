@@ -97,7 +97,7 @@ export function Bar({
 export function IconTile({
   slug,
   fallback = "circle",
-  bg = "rgba(199,214,189,.5)",
+  bg = "color-mix(in srgb, var(--color-sage) 50%, transparent)",
   fg = "var(--color-forest)",
   size = "md",
 }: {

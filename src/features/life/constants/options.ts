@@ -33,7 +33,8 @@ export const EVENT_CATEGORIES: Record<
 };
 
 export const NOTE_TONES: Record<NoteTone, [label: string, bg: string]> = {
-  sage: ["Sage", "var(--color-mint)"],
+  // Follows the chosen theme colour, so it is called "Default" rather than a colour name.
+  sage: ["Default", "var(--color-mint)"],
   gold: ["Gold", "var(--color-butter)"],
   rain: ["Rain", "color-mix(in srgb, #5B6F8A 16%, var(--color-surf))"],
   clay: ["Clay", "var(--color-blush)"],

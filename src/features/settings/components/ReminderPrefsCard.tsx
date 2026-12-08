@@ -33,7 +33,7 @@ export function ReminderPrefsCard() {
               <span className="flex-1 text-sm font-semibold">{t(label)}</span>
               <input
                 type="checkbox"
-                className="toggle toggle-success toggle-sm"
+                className="toggle toggle-primary toggle-sm"
                 checked={s.reminders[kind]}
                 onChange={(e) => void set(kind, e.target.checked)}
               />

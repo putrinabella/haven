@@ -1253,4 +1253,5 @@ export const ID: Record<string, string> = {
   "Chore": "Tugas rumah",
   "Buy list item": "Barang belanja",
   "Memory": "Kenangan",
+  "Default": "Bawaan",
 };

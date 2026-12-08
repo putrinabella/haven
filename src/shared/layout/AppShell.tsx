@@ -90,7 +90,7 @@ function Logo({ className = "h-11 w-11" }: { className?: string }) {
   return (
     <span
       className={`grid flex-none place-items-center rounded-2xl bg-forest text-white ${className}`}
-      style={{ boxShadow: "0 5px 0 -1px #2F5237" }}
+      style={{ boxShadow: "0 5px 0 -1px var(--color-forest-deep)" }}
     >
       <HavenMark className="h-7 w-7" />
     </span>
@@ -191,7 +191,7 @@ function BottomNav({ pathname }: { pathname: string }) {
       className="fixed inset-x-0 bottom-0 z-40 flex justify-around rounded-t-[26px] border-t border-line bg-surf px-2 pt-2 md:hidden"
       style={{
         paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 6px)",
-        boxShadow: "0 -10px 24px -14px rgb(63 107 71 / 0.3)",
+        boxShadow: "0 -10px 24px -14px var(--hv-shadow)",
       }}
     >
       {MAIN_TABS.map(({ href, label, Icon }) => {

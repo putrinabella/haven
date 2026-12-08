@@ -465,7 +465,7 @@ function Toggle({
         aria-describedby={describedBy}
         onChange={(e) => onChange?.(e.target.checked)}
         className={
-          type === "switch" ? "toggle toggle-success toggle-sm" : "sr-only"
+          type === "switch" ? "toggle toggle-primary toggle-sm" : "sr-only"
         }
       />
     </label>

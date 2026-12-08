@@ -163,7 +163,7 @@ function Hero({ data }: { data: HomeData }) {
       className="rounded-[28px] p-5 text-white"
       style={{
         background:
-          "radial-gradient(circle at 92% 10%,rgba(255,255,255,.18) 0 13%,transparent 14%),radial-gradient(circle at 78% 95%,rgba(199,214,189,.28) 0 11%,transparent 12%),linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
+          "radial-gradient(circle at 92% 10%,rgba(255,255,255,.18) 0 13%,transparent 14%),radial-gradient(circle at 78% 95%,color-mix(in srgb,var(--color-sage) 28%,transparent) 0 11%,transparent 12%),linear-gradient(150deg,var(--color-forest-soft),var(--color-forest-deep))",
       }}
     >
       <p className="text-xs font-semibold text-white/70">

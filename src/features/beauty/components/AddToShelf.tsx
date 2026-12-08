@@ -633,7 +633,7 @@ function HaulReview({
             </span>
             <input
               type="checkbox"
-              className="toggle toggle-success"
+              className="toggle toggle-primary"
               checked={!!expense.recordExpense}
               disabled={total <= 0}
               onChange={(e) =>
