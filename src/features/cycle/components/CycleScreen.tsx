@@ -5,18 +5,11 @@ import { useState, type ComponentProps } from "react";
 import {
   CheckCircleIcon,
   DropIcon,
-  SmileyAngryIcon,
-  SmileyIcon,
-  SmileyMeltingIcon,
-  SmileyMehIcon,
-  SmileyNervousIcon,
-  SmileySadIcon,
   HeartIcon,
   LockSimpleIcon,
   PaperPlaneTiltIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
-import type { Icon } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
 import { useEditor } from "@/shared/hooks/use-editor";
 import { useToday } from "@/shared/hooks/use-today";
@@ -33,23 +26,13 @@ import {
   tone,
 } from "@/shared/ui/kit";
 import { formatDay, relativeDays } from "@/shared/utils/format";
-import {
-  CARE_LABEL,
-  CHANCE,
-  FLOWS,
-  GUIDE,
-  MOODS,
-  PHASES,
-  SYMPTOMS,
-} from "../constants/copy";
+import { CARE_LABEL, CHANCE, GUIDE, PHASES } from "../constants/copy";
 import { useCareToggle } from "../care/hooks/useCareToggle";
 import { useHeadsUpSend } from "../heads-up/hooks/useHeadsUpSend";
 import { useIntimacyAll } from "../intimacy/hooks/useIntimacyAll";
 import { useIntimacyDelete } from "../intimacy/hooks/useIntimacyDelete";
 import { useIntimacyForm } from "../intimacy/hooks/useIntimacyForm";
 import type { Intimacy } from "../intimacy/intimacy.types";
-import { useLogsForm } from "../logs/hooks/useLogsForm";
-import type { DayLog } from "../logs/logs.types";
 import { usePeriodsAll } from "../periods/hooks/usePeriodsAll";
 import { usePeriodsDelete } from "../periods/hooks/usePeriodsDelete";
 import { usePeriodsForm } from "../periods/hooks/usePeriodsForm";
@@ -61,7 +44,7 @@ import type { Profile } from "../profile/profile.types";
 import { useTodayAll } from "../today/hooks/useTodayAll";
 import type { TodayData } from "../today/today.types";
 import ActionButton from "@/shared/components/ActionButton";
-import FormInput from "@/shared/components/FormInput";
+import { DayLogEditor, LogOverview } from "./CycleLog";
 
 const settingsFields: Field[] = [
   {
@@ -121,16 +104,6 @@ const numbers = (v: Record<string, unknown>) => ({
   periodLength: Number(v.periodLength),
   headsUpDays: Number(v.headsUpDays),
 });
-
-/** Mood chips show an icon next to the word (no emoji). */
-const MOOD_ICONS: Partial<Record<NonNullable<DayLog["mood"]>, Icon>> = {
-  happy: SmileyIcon,
-  calm: SmileyMehIcon,
-  sensitive: SmileyMeltingIcon,
-  irritable: SmileyAngryIcon,
-  sad: SmileySadIcon,
-  anxious: SmileyNervousIcon,
-};
 
 /** The red drop on "Period started today", beside the words (passed as the button's icon). */
 function PeriodDrop(props: ComponentProps<typeof DropIcon>) {
@@ -384,15 +357,44 @@ function TodayTab({ data }: { data: TodayData }) {
   const sendHeadsUp = useHeadsUpSend();
   const subject = data.profile.role === "subject";
   const sent = data.profile.headsUpSentFor === f.nextPeriodOn;
+  // Close to the expected day, logging the period is the main thing to do here.
+  const due = !f.today.isPeriod && f.daysUntilNextPeriod <= 3;
+  const showPeriod = !f.today.isPeriod;
+  const showHeadsUp = f.isAlert || f.isHeadsUp;
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+      {subject && (showPeriod || showHeadsUp) && (
+        <div className="mb-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+          {showPeriod && (
+            <ActionButton
+              variant={due ? "primary" : "soft"}
+              size="lg"
+              icon={due ? DropIcon : PeriodDrop}
+              onClick={() => periods.create({ startedOn: today })}
+            >
+              {t("Period started today")}
+            </ActionButton>
+          )}
+          {showHeadsUp && (
+            <ActionButton
+              icon={PaperPlaneTiltIcon}
+              size="lg"
+              variant={due ? "soft" : "primary"}
+              disabled={sent}
+              onClick={() => sendHeadsUp(today)}
+            >
+              {sent ? t("Heads-up sent") : t("Send a heads-up to your partner")}
+            </ActionButton>
+          )}
+        </div>
+      )}
+      <div className="hv-card divide-y divide-line/70 px-4">
         {[
           ["How it feels", p.feel, "heart"],
           ["Skin", p.skin, "sparkle"],
           ["Self-care", p.self, "flower-lotus"],
         ].map(([title, text, icon]) => (
-          <div key={title} className="hv-card flex gap-3 p-4">
+          <div key={title} className="flex gap-3 py-3.5">
             <IconTile slug={icon} size="sm" bg={p.bg} fg={p.color} />
             <span>
               <b className="block text-sm">{t(title)}</b>
@@ -401,7 +403,8 @@ function TodayTab({ data }: { data: TodayData }) {
           </div>
         ))}
       </div>
-      {f.fertileWindow && f.today.chance && (
+      {/* Only the tracked member sees the chance of pregnancy: it is theirs to share. */}
+      {subject && f.fertileWindow && f.today.chance && (
         <div className="hv-card mt-3 p-4">
           <div className="flex items-center justify-between">
             <b className="text-sm">{t("Chance of pregnancy today")}</b>
@@ -413,32 +416,8 @@ function TodayTab({ data }: { data: TodayData }) {
             {t("Fertile window")} {formatDay(f.fertileWindow.from)} –{" "}
             {formatDay(f.fertileWindow.to)}
             {f.nextOvulationOn &&
-              ` · ${t("ovulation")} ±${formatDay(f.nextOvulationOn)}`}
+              `, ${t("ovulation")} ±${formatDay(f.nextOvulationOn)}`}
           </p>
-        </div>
-      )}
-      {subject && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {!f.today.isPeriod && (
-            <ActionButton
-              variant="soft"
-              size="lg"
-              icon={PeriodDrop}
-              onClick={() => periods.create({ startedOn: today })}
-            >
-              {t("Period started today")}
-            </ActionButton>
-          )}
-          {(f.isAlert || f.isHeadsUp) && (
-            <ActionButton
-              icon={PaperPlaneTiltIcon}
-              size="lg"
-              disabled={sent}
-              onClick={() => sendHeadsUp(today)}
-            >
-              {sent ? t("Heads-up sent") : t("Send a heads-up to your partner")}
-            </ActionButton>
-          )}
         </div>
       )}
     </>
@@ -529,6 +508,7 @@ function GuideTab({ data }: { data: TodayData }) {
 /* ---------- Log ---------- */
 
 function LogTab({ data }: { data: TodayData }) {
+  const { today } = useToday();
   const subject = data.profile.role === "subject";
   const full = subject || data.profile.partnerAccess === "full";
   if (!full)
@@ -544,92 +524,19 @@ function LogTab({ data }: { data: TodayData }) {
     );
   return (
     <>
-      {subject && <DayLogEditor log={data.todayLog ?? null} />}
+      {subject && (
+        <div className="hv-card p-4">
+          <DayLogEditor
+            day={today}
+            log={data.todayLog ?? null}
+            title="Today's notes"
+          />
+        </div>
+      )}
+      <LogOverview data={data} subject={subject} />
       <Periods subject={subject} />
       <IntimacyLog />
     </>
-  );
-}
-
-function DayLogEditor({ log }: { log: DayLog | null }) {
-  const { today } = useToday();
-  const saveLog = useLogsForm();
-  const [note, setNote] = useState(log?.note ?? "");
-  const save = (patch: Partial<DayLog>) => saveLog({ day: today, body: patch });
-  const chips = <T extends string>(
-    list: [T, string][],
-    on: (v: T) => boolean,
-    onClick: (v: T) => void,
-    icons?: Partial<Record<T, Icon>>,
-  ) => (
-    <div className="flex flex-wrap gap-2">
-      {list.map(([v, label]) => (
-        <button
-          key={v}
-          type="button"
-          onClick={() => onClick(v)}
-          aria-pressed={on(v)}
-          className={`tap inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold ${on(v) ? "border-forest bg-forest text-white" : "border-line bg-surf text-slate"}`}
-        >
-          {(() => {
-            const I = icons?.[v] as Icon | undefined;
-            return I ? (
-              <I className="h-4 w-4 flex-none" weight="bold" aria-hidden />
-            ) : null;
-          })()}
-          {t(label)}
-        </button>
-      ))}
-    </div>
-  );
-  const symptoms = log?.symptoms ?? [];
-  return (
-    <div className="hv-card space-y-4 p-4">
-      <b className="block">{t("Today's notes")}</b>
-      <div>
-        <p className="mb-2 text-xs font-bold text-slate">{t("Flow")}</p>
-        {chips(
-          FLOWS,
-          (v) => log?.flow === v,
-          (v) => save({ flow: log?.flow === v ? null : v }),
-        )}
-      </div>
-      <div>
-        <p className="mb-2 text-xs font-bold text-slate">{t("Mood")}</p>
-        {chips(
-          MOODS,
-          (v) => log?.mood === v,
-          (v) => save({ mood: log?.mood === v ? null : v }),
-          MOOD_ICONS,
-        )}
-      </div>
-      <div>
-        <p className="mb-2 text-xs font-bold text-slate">{t("Symptoms")}</p>
-        {chips(
-          SYMPTOMS,
-          (v) => symptoms.includes(v),
-          (v) =>
-            save({
-              symptoms: symptoms.includes(v)
-                ? symptoms.filter((s) => s !== v)
-                : [...symptoms, v],
-            }),
-        )}
-      </div>
-      <div className="flex gap-2">
-        <FormInput
-          label="Notes…"
-          hideLabel
-          value={note}
-          onChange={(v) => setNote(String(v ?? ""))}
-          placeholder="Notes…"
-          className="min-w-0 flex-1"
-        />
-        <ActionButton onClick={() => save({ note: note.trim() || null })}>
-          {t("Save")}
-        </ActionButton>
-      </div>
-    </div>
   );
 }
 

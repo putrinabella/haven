@@ -79,9 +79,9 @@ export const TAB_ALIASES: Record<string, Record<string, string>> = {
 export const SUB_TABS: Record<string, [value: string, label: string][]> = {
   "/cycle": [
     ["phase", "Today"],
-    ["guide", "For Partner"],
+    ["guide", "Partner"],
     ["log", "Log"],
-    ["rem", "Reminders"],
+    ["rem", "Dates"],
   ],
   "/finance": [
     ["overview", "Overview"],

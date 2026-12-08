@@ -4,3 +4,8 @@ export interface DayLog {
   symptoms: string[];
   note: string | null;
 }
+
+/** One row of GET /cycle/logs: the log of `loggedOn`. */
+export interface DayLogRow extends DayLog {
+  loggedOn: string;
+}

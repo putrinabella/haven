@@ -66,6 +66,7 @@ export const queryKeys = {
     profile: createQueryKeys("cycle", "profile"),
     today: createQueryKeys("cycle", "today"),
     periods: createQueryKeys("cycle", "periods"),
+    logs: createQueryKeys("cycle", "logs"),
     intimacy: createQueryKeys("cycle", "intimacy"),
   },
 } as const;
