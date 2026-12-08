@@ -105,9 +105,26 @@ export function parseRich(body: string): Block[] {
   return blocks;
 }
 
-/** A plain note in the editor: every line as typed, no styles, no lists. */
-export const plainToBlocks = (text: string): Block[] =>
-  text.split("\n").map((line) => ({ type: "line", runs: line ? [{ text: line, marks: [] }] : [] }));
+/**
+ * A plain note (typed before formatting existed): every line as typed, never any styles, so "**" in a
+ * password stays "**". Lines typed as a list ("- milk", "1. eggs") show as a real list.
+ */
+export function plainToBlocks(text: string): Block[] {
+  const blocks: Block[] = [];
+  for (const line of text.split("\n")) {
+    const m = /^(?:([-*•])|(\d+)[.)]) (.*)$/.exec(line);
+    const runs = (t: string): Run[] => (t ? [{ text: t, marks: [] }] : []);
+    if (!m) {
+      blocks.push({ type: "line", runs: runs(line) });
+      continue;
+    }
+    const type = m[1] ? "ul" : "ol";
+    const last = blocks[blocks.length - 1];
+    if (last && last.type === type) last.items.push(runs(m[3]));
+    else blocks.push({ type, items: [runs(m[3])] });
+  }
+  return blocks;
+}
 
 /** The text without any styling, e.g. for a preview or a title suggestion. */
 export const blocksToText = (blocks: Block[]) =>

@@ -6,6 +6,7 @@ import {
   domToLines,
   parseInline,
   parseRich,
+  plainToBlocks,
   serializeRich,
   type DomLike,
   type Line,
@@ -138,6 +139,15 @@ test("an inner style can turn an outer one off", () => {
 
 test("the editor's zero-width caret spot is dropped", () => {
   assert.deepEqual(domToLines(el("DIV", [el("DIV", [txt("a\u200Bb")])])), [{ kind: "p", runs: [{ text: "ab", marks: [] }] }]);
+});
+
+test("plain notes: lines typed as lists become lists, nothing else changes", () => {
+  assert.deepEqual(plainToBlocks("Names\n- Mireya: a **wonder**\n- Lunara\n1. one\n2) two\n-not a list"), [
+    { type: "line", runs: [{ text: "Names", marks: [] }] },
+    { type: "ul", items: [[{ text: "Mireya: a **wonder**", marks: [] }], [{ text: "Lunara", marks: [] }]] },
+    { type: "ol", items: [[{ text: "one", marks: [] }], [{ text: "two", marks: [] }]] },
+    { type: "line", runs: [{ text: "-not a list", marks: [] }] },
+  ]);
 });
 
 test("editor HTML escapes text", () => {

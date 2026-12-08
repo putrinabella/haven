@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import {
   HIGHLIGHT,
   parseRich,
+  plainToBlocks,
   type Block,
   type Run,
 } from "../note-format-core";
@@ -47,7 +48,7 @@ function BlockView({ block }: { block: Block }) {
   );
 }
 
-/** A note's body: formatted notes with their styles and lists, plain notes exactly as typed. */
+/** A note's body: formatted notes with their styles and lists; plain notes as typed (typed lists as lists). */
 export function NoteText({
   note,
   className = "",
@@ -55,15 +56,12 @@ export function NoteText({
   note: Pick<Note, "body" | "format">;
   className?: string;
 }) {
-  if (note.format !== "rich")
-    return (
-      <div className={`whitespace-pre-line break-words ${className}`}>
-        {note.body}
-      </div>
-    );
   return (
     <div className={`break-words ${className}`}>
-      {parseRich(note.body).map((b, i) => (
+      {(note.format === "rich"
+        ? parseRich(note.body)
+        : plainToBlocks(note.body)
+      ).map((b, i) => (
         <BlockView key={i} block={b} />
       ))}
     </div>

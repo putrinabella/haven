@@ -83,10 +83,31 @@ function useNotePageChrome() {
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.notePage = "";
+    // Also hidden directly, not only by the globals.css rule, so the bar can never end up under it.
+    const nav = document.getElementById("hv-nav");
+    nav?.style.setProperty("display", "none", "important");
     return () => {
       delete root.dataset.notePage;
+      nav?.style.removeProperty("display");
     };
   }, []);
+}
+
+/**
+ * The title is text on the note, not a form field. Set inline with priority, so no style pack's field
+ * rule (Glass, Brutal) can give it a box or background, whatever stylesheet is loaded.
+ */
+function bareField(el: HTMLElement | null) {
+  if (!el) return;
+  for (const [k, v] of [
+    ["background", "transparent"],
+    ["border", "0"],
+    ["border-radius", "0"],
+    ["box-shadow", "none"],
+    ["outline", "none"],
+    ["padding", "0"],
+  ])
+    el.style.setProperty(k, v, "important");
 }
 
 function Page({ children }: { children: ReactNode }) {
@@ -324,6 +345,8 @@ function NoteDoc({ note }: { note: Note | null }) {
     // Only on open: later changes to `note` come from this page's own saves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => bareField(titleRef.current), []);
 
   // The title grows with its text instead of scrolling sideways.
   useEffect(() => {
@@ -592,7 +615,7 @@ function NoteDoc({ note }: { note: Note | null }) {
 
       {/* Phones: the bar sits on the keyboard (or at the bottom, in the navigation's place). */}
       <div
-        className="fixed inset-x-0 z-40 flex items-center justify-between gap-2 border-t border-line bg-surf px-2 pt-1.5 md:hidden"
+        className="fixed inset-x-0 z-50 flex items-center justify-between gap-2 border-t border-line bg-surf px-2 pt-1.5 md:hidden"
         style={{
           bottom: keyboard,
           paddingBottom: keyboard
