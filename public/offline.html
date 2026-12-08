@@ -7,15 +7,29 @@
 <title>Offline · Haven</title>
 <style>
   body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#FAF9F4;color:#1E2420;font-family:ui-rounded,system-ui,sans-serif;padding:24px;box-sizing:border-box;text-align:center}
-  .logo{width:64px;height:64px;border-radius:20px;background:#3F6B47;display:grid;place-items:center;margin:0 auto 16px;box-shadow:0 5px 0 -1px #2F5237}
-  h1{font-size:22px;font-weight:900;color:#3F6B47;margin:0 0 8px}
+  :root{--accent:#3F6B47;--accent-deep:#2F5237}
+  .logo{width:64px;height:64px;border-radius:20px;background:var(--accent);color:#fff;display:grid;place-items:center;margin:0 auto 16px;box-shadow:0 5px 0 -1px var(--accent-deep)}
+  .logo svg{width:40px;height:40px}
+  h1{font-size:22px;font-weight:900;color:var(--accent);margin:0 0 8px}
   p{color:#68706A;margin:0 0 20px;max-width:32ch}
-  button{font:inherit;font-weight:800;background:#3F6B47;color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer}
+  button{font:inherit;font-weight:800;background:var(--accent);color:#fff;border:0;border-radius:999px;padding:12px 22px;cursor:pointer}
 </style>
+<script>
+  // The theme colour chosen in the app (saved on this device), so this page is not always green.
+  // Same values as src/app/themes.css.
+  (function () {
+    var A = { sage: ["#3f6b47", "#2f5237"], ocean: ["#2f6378", "#224a5a"], plum: ["#6b4a7a", "#4f365c"],
+      rose: ["#9a4a5e", "#743745"], clay: ["#9c5a3c", "#76432c"], charcoal: ["#2f3a33", "#1e2420"] };
+    try {
+      var c = A[(JSON.parse(localStorage.getItem("haven-look") || "{}").accentTheme)];
+      if (c) { document.documentElement.style.setProperty("--accent", c[0]); document.documentElement.style.setProperty("--accent-deep", c[1]); }
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
 <main>
-  <div class="logo"><img src="/icons/icon.svg" width="64" height="64" alt=""></div>
+  <div class="logo"><svg viewBox="40 46 176 164" aria-hidden="true"><path d="M111 196v-32a17 17 0 0 1 34 0v32z" fill="#F4E3B2"/><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="18"><path d="M54 122l74-62 74 62"/><path d="M78 108v78a10 10 0 0 0 10 10h80a10 10 0 0 0 10-10v-78"/></g></svg></div>
   <h1>Kamu sedang offline</h1>
   <p>Haven butuh internet untuk memuat data rumah tangga. Coba lagi saat sinyal kembali.</p>
   <button onclick="location.reload()">Coba lagi</button>
