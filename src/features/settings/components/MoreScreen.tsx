@@ -2,223 +2,208 @@
 import { t } from "@/shared/i18n";
 import Link from "next/link";
 import {
-  BasketIcon,
-  BellIcon,
-  CalendarBlankIcon,
   CaretRightIcon,
-  CheckCircleIcon,
-  ForkKnifeIcon,
   GearIcon,
-  HeartIcon,
-  ListChecksIcon,
-  NotePencilIcon,
-  ReceiptIcon,
-  SparkleIcon,
-  TelevisionIcon,
-  WalletIcon,
+  TrashIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useReminderBell } from "@/shared/hooks/use-reminder-state";
-import { RemindersSheet } from "@/shared/layout/RemindersSheet";
+import { queryKeys } from "@/lib/queryKeys";
+import { buyItemsService } from "@/features/life/buy-items/buy-items.service";
+import { useTasksAll } from "@/features/life/tasks/hooks/useTasksAll";
+import { useBaseAll } from "@/shared/hooks/core/use-base-all";
+import { useReminders } from "@/shared/hooks/use-session";
+import { MODULES, SUB_TABS } from "@/shared/layout/nav";
 
-type Hub = [
-  title: string,
-  Icon: Icon,
-  href: string,
-  sub: string,
-  bg: string,
-  fg: string,
-  wide?: boolean,
-];
+const SECTIONS = MODULES.filter((m) => m.href !== "/settings");
 
-const SECTIONS: [string, Hub[]][] = [
-  [
-    "Care and food",
-    [
-      [
-        "Beauty",
-        SparkleIcon,
-        "/beauty",
-        "Stock, open bottles, wishlist",
-        "var(--color-blush)",
-        "var(--color-terra)",
-      ],
-      [
-        "Food",
-        ForkKnifeIcon,
-        "/food",
-        "Log, recipes, pantry, meal plan",
-        "var(--color-butter)",
-        "var(--color-gold-ink)",
-      ],
-    ],
-  ],
-  [
-    "Household",
-    [
-      [
-        "To-Do",
-        ListChecksIcon,
-        "/life",
-        "Tasks for two",
-        "var(--color-mint)",
-        "var(--color-forest)",
-      ],
-      [
-        "Chores",
-        CheckCircleIcon,
-        "/life?tab=chores",
-        "Sharing the housework",
-        "var(--color-mist)",
-        "var(--color-slate)",
-      ],
-      [
-        "Buy List",
-        BasketIcon,
-        "/life?tab=buy",
-        "Shopping list",
-        "var(--color-mint)",
-        "var(--color-forest)",
-      ],
-      [
-        "Events",
-        CalendarBlankIcon,
-        "/life?tab=events",
-        "Events and anniversaries",
-        "var(--color-butter)",
-        "var(--color-gold-ink)",
-      ],
-      [
-        "Notes",
-        NotePencilIcon,
-        "/life?tab=notes",
-        "Shared notes",
-        "var(--color-mist)",
-        "var(--color-slate)",
-      ],
-      [
-        "Memories",
-        HeartIcon,
-        "/life?tab=mem",
-        "Memories together",
-        "var(--color-blush)",
-        "var(--color-terra)",
-      ],
-      [
-        "Assets and electronics",
-        TelevisionIcon,
-        "/assets",
-        "QR labels, service and warranty",
-        "var(--color-mist)",
-        "var(--color-slate)",
-        true,
-      ],
-    ],
-  ],
-  [
-    "Money together",
-    [
-      [
-        "Bills to pay",
-        ReceiptIcon,
-        "/finance?tab=bills",
-        "Due dates and payments",
-        "var(--color-blush)",
-        "var(--color-terra)",
-      ],
-      [
-        "House money and allowance",
-        WalletIcon,
-        "/finance?tab=money",
-        "Income and budget",
-        "var(--color-mint)",
-        "var(--color-forest)",
-      ],
-    ],
-  ],
-];
+/*
+ * More = the four sections that don't fit in the bottom bar (the same four the desktop sidebar
+ * lists), each with a live hint, then the rarely used account rows. Life's tabs show as chips so
+ * it is clear they are one place, and each chip opens its tab directly.
+ */
 
-function HubCard([title, I, href, sub, bg, fg, wide]: Hub) {
+/** What each section says when nothing needs attention. */
+const CALM: Record<string, string> = {
+  "/beauty": "Stock and wishlist",
+  "/food": "Meals and pantry",
+  "/life": "Everyday things for two",
+  "/assets": "Warranty and service",
+};
+
+function useCounts() {
+  const reminders = useReminders();
+  const tasks = useTasksAll();
+  // Same cache as the Buy List tab, but read once here (the tab itself polls).
+  const buy = useBaseAll({
+    queryKey: queryKeys.life.buyItems.list(),
+    fetcher: () => buyItemsService.getAll(),
+  });
+  const kind = (k: string) =>
+    reminders.data?.filter((r) => r.kind === k).length ?? 0;
+  return {
+    beauty: kind("beauty_expiry"),
+    food: kind("pantry"),
+    assets: kind("assets"),
+    todo: tasks.data?.filter((x) => !x.completedAt).length ?? 0,
+    chores: kind("chores"),
+    buy: buy.data?.filter((x) => !x.checkedAt).length ?? 0,
+    events: kind("events"),
+  };
+}
+
+type Counts = ReturnType<typeof useCounts>;
+
+/** A live hint for a section, or null when nothing needs attention. */
+function attention(href: string, c: Counts): string | null {
+  if (href === "/beauty" && c.beauty)
+    return t("{n} expiring soon", { n: c.beauty });
+  if (href === "/food" && c.food) return t("{n} to use soon", { n: c.food });
+  if (href === "/assets" && c.assets)
+    return t("{n} to check", { n: c.assets });
+  return null;
+}
+
+function Tile({
+  href,
+  label,
+  Icon: I,
+  color,
+  ink,
+  hint,
+  alert,
+  className = "",
+}: {
+  href: string;
+  label: string;
+  Icon: Icon;
+  color: string;
+  ink: string;
+  hint: string;
+  alert: boolean;
+  className?: string;
+}) {
   return (
     <Link
-      key={title}
       href={href}
-      className={`tap hv-card p-4 text-left ${wide ? "col-span-2 flex items-center gap-3" : ""}`}
+      className={`tap hv-card flex min-w-0 items-center gap-3 p-3.5 ${className}`}
     >
       <span
-        className="grid h-11 w-11 flex-none place-items-center rounded-2xl"
-        style={{ background: bg, color: fg }}
+        className="grid h-10 w-10 flex-none place-items-center rounded-2xl"
+        style={{ background: color, color: ink }}
       >
-        <I className="h-6 w-6" />
+        <I className="h-5 w-5" />
       </span>
-      <span className={wide ? "" : "mt-3 block"}>
-        <b className="block text-sm">{t(title)}</b>
-        <span className="text-xs text-slate">{t(sub)}</span>
+      <span className="min-w-0 flex-1">
+        <b className="block truncate text-sm">{t(label)}</b>
+        <span
+          className={`line-clamp-2 block text-xs ${alert ? "font-bold text-terra" : "text-slate"}`}
+        >
+          {hint}
+        </span>
       </span>
     </Link>
   );
 }
 
+function LifeCard({ c }: { c: Counts }) {
+  const life = SECTIONS.find((m) => m.href === "/life")!;
+  const counts: Record<string, number> = {
+    todo: c.todo,
+    chores: c.chores,
+    buy: c.buy,
+    events: c.events,
+  };
+  return (
+    <div className="hv-card col-span-2 p-3.5 md:order-last md:col-span-3">
+      <Link href="/life" className="tap flex items-center gap-3">
+        <span
+          className="grid h-10 w-10 flex-none place-items-center rounded-2xl"
+          style={{ background: life.color, color: life.ink }}
+        >
+          <life.Icon className="h-5 w-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <b className="block text-sm">{t(life.label)}</b>
+          <span className="text-xs text-slate">{t(CALM["/life"])}</span>
+        </span>
+        <CaretRightIcon className="h-4 w-4 flex-none text-slate" />
+      </Link>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {SUB_TABS["/life"].map(([tab, label]) => (
+          <Link
+            key={tab}
+            href={`/life?tab=${tab}`}
+            className="tap flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-surf px-3 text-xs font-bold"
+          >
+            {t(label)}
+            {counts[tab] > 0 && (
+              <span className="grid h-5 min-w-5 place-items-center rounded-full bg-sage/60 px-1.5 text-[11px] text-forest">
+                {counts[tab]}
+              </span>
+            )}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Row({
+  href,
+  label,
+  sub,
+  Icon: I,
+}: {
+  href: string;
+  label: string;
+  sub: string;
+  Icon: Icon;
+}) {
+  return (
+    <Link href={href} className="tap flex items-center gap-3 p-3.5">
+      <I className="h-5 w-5 flex-none text-slate" />
+      <span className="min-w-0 flex-1">
+        <b className="block text-sm">{t(label)}</b>
+        <span className="text-xs text-slate">{t(sub)}</span>
+      </span>
+      <CaretRightIcon className="h-4 w-4 flex-none text-slate" />
+    </Link>
+  );
+}
+
 export function MoreScreen() {
-  const bell = useReminderBell();
+  const c = useCounts();
   return (
     <div className="fade-in">
-      <Link
-        href="/settings"
-        className="tap hv-card flex w-full items-center gap-3 p-4 text-left"
-      >
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-sage/50 text-forest">
-          <GearIcon className="h-6 w-6" />
-        </span>
-        <span className="flex-1">
-          <b className="block text-sm">{t("Settings")}</b>
-          <span className="text-xs text-slate">
-            {t("Notifications, install the app, household, account")}
-          </span>
-        </span>
-        <CaretRightIcon className="h-4 w-4 text-slate" />
-      </Link>
-      <div className="md:grid md:grid-cols-2 md:gap-x-6 xl:grid-cols-3">
-        {SECTIONS.map(([title, hubs]) => (
-          <section key={title}>
-            <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">
-              {t(title)}
-            </h3>
-            <div className="grid grid-cols-2 gap-3">{hubs.map(HubCard)}</div>
-          </section>
-        ))}
-        <section>
-          <h3 className="mt-6 mb-2.5 text-[15px] font-extrabold">
-            {t("Reminders")}
-          </h3>
-          <button
-            type="button"
-            onClick={bell.show}
-            className="tap hv-card flex w-full items-center gap-3 p-4 text-left"
-          >
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-sage/50 text-forest">
-              <BellIcon className="h-6 w-6" />
-            </span>
-            <span className="flex-1">
-              <b className="block text-sm">{t("Reminder centre")}</b>
-              <span className="text-xs text-slate">
-                {bell.unread
-                  ? t("{n} new, {total} in total", {
-                      n: bell.unread,
-                      total: bell.total,
-                    })
-                  : t("{n} active reminders", { n: bell.total })}
-              </span>
-            </span>
-            <CaretRightIcon className="h-4 w-4 text-slate" />
-          </button>
-        </section>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        {SECTIONS.map((m) => {
+          if (m.href === "/life") return <LifeCard key={m.href} c={c} />;
+          const hot = attention(m.href, c);
+          return (
+            <Tile
+              key={m.href}
+              {...m}
+              hint={hot ?? t(CALM[m.href] ?? "")}
+              alert={hot !== null}
+              className={m.href === "/assets" ? "col-span-2 md:col-span-1" : ""}
+            />
+          );
+        })}
       </div>
-      <RemindersSheet
-        open={bell.open}
-        onClose={bell.close}
-        fresh={bell.fresh}
-      />
+      <div className="hv-card mt-6 divide-y divide-line">
+        <Row
+          href="/settings"
+          label="Settings"
+          sub="Notifications, install the app, household, account"
+          Icon={GearIcon}
+        />
+        <Row
+          href="/settings?section=trash"
+          label="Trash"
+          sub="Bring deleted things back or erase them"
+          Icon={TrashIcon}
+        />
+      </div>
     </div>
   );
 }

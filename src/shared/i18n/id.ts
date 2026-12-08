@@ -1347,4 +1347,10 @@ export const ID: Record<string, string> = {
   "Anyone's turn": "Giliran siapa saja",
   "Done. Nice one!": "Selesai. Mantap!",
   "{1} is due": "{1} sudah waktunya",
+  "{n} to check": "{n} perlu dicek",
+  "{n} to use soon": "{n} segera dipakai",
+  "Stock and wishlist": "Stok dan wishlist",
+  "Meals and pantry": "Makanan dan dapur",
+  "Everyday things for two": "Keseharian berdua",
+  "Warranty and service": "Garansi dan servis",
 };
