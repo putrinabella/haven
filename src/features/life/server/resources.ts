@@ -181,6 +181,7 @@ export const notes = defineCrud({
     title: lifeNotes.title,
     body: lifeNotes.body,
     tone: lifeNotes.tone,
+    format: lifeNotes.format,
     iconSlug: lifeNotes.iconSlug,
     isPinned: lifeNotes.isPinned,
     createdAt: lifeNotes.createdAt,

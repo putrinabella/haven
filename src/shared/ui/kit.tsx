@@ -122,10 +122,13 @@ export function IconTile({
 export function AddBar({
   label,
   onClick,
+  href,
   children,
 }: {
   label: string;
-  onClick: () => void;
+  /** Opens a form here, or `href` goes to a page instead. */
+  onClick?: () => void;
+  href?: string;
   children?: ReactNode;
 }) {
   return (
@@ -135,6 +138,7 @@ export function AddBar({
         size="lg"
         icon={PlusIcon}
         onClick={onClick}
+        to={href}
         className="flex-1"
       >
         {t(label)}

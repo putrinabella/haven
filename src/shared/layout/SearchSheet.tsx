@@ -72,7 +72,10 @@ export function SearchSheet({
           </p>
         )}
         {data?.hits.map((h) => {
-          const [label, href] = TYPE_LINK[h.type] ?? ["", "/"];
+          const [label, listHref] = TYPE_LINK[h.type] ?? ["", "/"];
+          // A note opens on its own page; everything else on its list.
+          const href =
+            h.type === "life.notes" ? `/life/notes/${h.id}` : listHref;
           return (
             <Link
               key={`${h.type}-${h.id}`}

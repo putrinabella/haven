@@ -35,6 +35,7 @@ export const eventCategory = z.enum([
 ]);
 export const taskPriority = z.enum(["high", "medium", "low"]);
 export const noteTone = z.enum(["sage", "gold", "rain", "clay"]);
+export const noteFormat = z.enum(["plain", "rich"]);
 
 /* ---- tasks ---- */
 
@@ -143,6 +144,7 @@ export const noteCreate = z.object({
   title: z.string().trim().min(1).max(160),
   body: z.string().trim().min(1).max(10_000),
   tone: noteTone.default("sage"),
+  format: noteFormat.default("plain"),
   iconSlug: iconSlug.nullable().optional(),
   isPinned: z.boolean().default(false),
 });
@@ -151,6 +153,7 @@ export const noteUpdate = nonEmpty({
   title: z.string().trim().min(1).max(160),
   body: z.string().trim().min(1).max(10_000),
   tone: noteTone,
+  format: noteFormat,
   iconSlug: iconSlug.nullable(),
   isPinned: z.boolean(),
 });

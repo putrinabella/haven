@@ -1,13 +1,7 @@
 import type { Field, Option } from "@/shared/ui/form";
 import type { Priority } from "../tasks/tasks.types";
-import {
-  BUY_CATEGORIES,
-  EVENT_CATEGORIES,
-  NOTE_TONES,
-  PRIORITY,
-} from "./options";
+import { BUY_CATEGORIES, EVENT_CATEGORIES, PRIORITY } from "./options";
 import type { EventCategory } from "../events/events.types";
-import type { NoteTone } from "../notes/notes.types";
 
 /* Form definitions for <FormSheet> on the Life screens. */
 
@@ -85,28 +79,6 @@ export const eventFields: Field[] = [
   },
   { name: "location", label: "Location" },
   { name: "note", label: "Note", type: "textarea" },
-];
-
-export const noteFields: Field[] = [
-  {
-    name: "title",
-    label: "Title",
-    required: true,
-    placeholder: "Wi-Fi password",
-  },
-  { name: "body", label: "Content", type: "textarea", required: true },
-  {
-    name: "tone",
-    label: "Colour",
-    type: "chips",
-    required: true,
-    options: (Object.keys(NOTE_TONES) as NoteTone[]).map((tone) => ({
-      value: tone,
-      label: NOTE_TONES[tone][0],
-      swatch: NOTE_TONES[tone][1],
-    })),
-  },
-  { name: "isPinned", label: "Pin to top", type: "toggle" },
 ];
 
 export const memoryFields: Field[] = [

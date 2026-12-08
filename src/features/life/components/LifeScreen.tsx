@@ -1,5 +1,6 @@
 "use client";
 import { t } from "@/shared/i18n";
+import Link from "next/link";
 import { useState } from "react";
 import { MapPinIcon, PushPinIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMemberOptions } from "@/features/household/members/hooks/useMemberOptions";
@@ -29,7 +30,6 @@ import {
   buyFields,
   eventFields,
   memoryFields,
-  noteFields,
   taskFields,
 } from "../constants/fields";
 import {
@@ -47,15 +47,13 @@ import { useMemoriesDelete } from "../memories/hooks/useMemoriesDelete";
 import { useMemoriesForm } from "../memories/hooks/useMemoriesForm";
 import type { Memory } from "../memories/memories.types";
 import { useNotesAll } from "../notes/hooks/useNotesAll";
-import { useNotesDelete } from "../notes/hooks/useNotesDelete";
-import { useNotesForm } from "../notes/hooks/useNotesForm";
-import type { Note } from "../notes/notes.types";
 import { useTasksAll } from "../tasks/hooks/useTasksAll";
 import { useTasksDelete } from "../tasks/hooks/useTasksDelete";
 import { useTasksForm } from "../tasks/hooks/useTasksForm";
 import { useTasksToggle } from "../tasks/hooks/useTasksToggle";
 import type { Task } from "../tasks/tasks.types";
 import { ChoresTab } from "./ChoresTab";
+import { NoteText } from "./NoteText";
 import ActionButton from "@/shared/components/ActionButton";
 
 export function LifeScreen() {
@@ -499,12 +497,9 @@ function Events() {
 
 function Notes() {
   const notes = useNotesAll();
-  const form = useNotesForm();
-  const remove = useNotesDelete();
-  const ed = useEditor<Note>();
   return (
     <>
-      <AddBar label="Write a note" onClick={() => ed.create()} />
+      <AddBar label="Write a note" href="/life/notes/new" />
       <QueryView
         query={notes}
         empty="No notes yet. Wi-Fi password, clothing sizes, family recipes…"
@@ -512,10 +507,9 @@ function Notes() {
         {(rows) => (
           <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
             {rows.map((n) => (
-              <button
+              <Link
                 key={n.id}
-                type="button"
-                onClick={() => ed.edit(n)}
+                href={`/life/notes/${encodeURIComponent(n.id)}`}
                 className="tap mb-3 block w-full break-inside-avoid rounded-[22px] border border-line/60 p-4 text-left"
                 style={{ background: NOTE_TONES[n.tone][1] }}
               >
@@ -526,23 +520,15 @@ function Notes() {
                   />
                 )}
                 <b className="mt-1 block text-sm">{n.title}</b>
-                <span className="mt-1.5 line-clamp-6 block whitespace-pre-line text-xs text-ink/70">
-                  {n.body}
-                </span>
-              </button>
+                <NoteText
+                  note={n}
+                  className="mt-1.5 line-clamp-6 text-xs text-ink/70"
+                />
+              </Link>
             ))}
           </div>
         )}
       </QueryView>
-      <FormSheet
-        open={ed.open}
-        onClose={ed.close}
-        title={ed.item ? "Edit note" : "New note"}
-        fields={noteFields}
-        initial={ed.item ?? { tone: "sage", isPinned: false }}
-        onSubmit={ed.item ? form.update(ed.item.id) : form.create}
-        onDelete={ed.item ? remove(ed.item.id) : undefined}
-      />
     </>
   );
 }
